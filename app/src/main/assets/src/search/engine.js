@@ -1,39 +1,12 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   search/engine.js — MiniSearch engine facade (window.VotSearchMini)
-   ═══════════════════════════════════════════════════════════════════════
-   The public surface, method-compatible with the Classic engine so the UI can
-   call either one (see SearchScreen / SrchSnippet engine selection). A single
-   in-memory MiniSearch index over the narrow doc set (index-builder.js); NO
-   IndexedDB cache (the device is fast + single-user — rebuild fresh per session,
-   reuse in-memory for every search that session).
+/* search/engine.js: MiniSearch over the app's texts (index-builder.js), on the page as window.VotSearchMini.
 
-   Search pipeline (faithful to the audited multi-signal ranking, with BM25 as
-   the per-unit scorer + native fuzzy/prefix):
-     1. parse → command / reference / named-passage short-circuit to a nav card
-     2. stop-word filter + synonym expansion + word forms → search "units"
-     3. one MiniSearch BM25 search per unit (literal = fuzzy+prefix; synonym =
-        exact-only), accumulating per-doc score + a term-coverage bitmask
-     4. re-rank: KIND_BOOST · coverage multiplier · phrase-proximity boost ·
-        synonym-only demotion
-     5. filter (corpus / scope / quoted-phrase / +must / -mustNot) + dedup + cap
-     6. emit { score, doc, terms } — doc carries the routing/display contract
-        fields; terms carries the doc-side matched words (fuzzy/prefix-
-        corrected) for snippet highlighting. Classic results have no terms.
+   searchWords, one module a stage, in this order: stage-units.js (the words searched), stage-match.js (one BM25 search for
+   each), stage-typo.js (a slip), stage-rank.js (their ranking), stage-align.js (a quote remembered with slips), the filters
+   and doubles here, stage-titles.js (titles named), stage-meaning.js (the meaning fused with the words), stage-originals.js
+   (the original before its reprint), stage-passage.js (under a passage's card, the story's own), stage-finish.js (the cut,
+   the landings, the marks). One object a run (`ctx`) carries the state; the engine's helpers reach a stage as `ctx.eng`.
 
-   The stages of searchWords (audit 232), each in its own module and in this order: stage-units.js (the search
-   units), stage-match.js (one BM25 search per unit), stage-typo.js (the typo fallback), stage-rank.js (the words'
-   ranking), stage-align.js (a quote remembered with its slips), the filters and dedup here, stage-titles.js (the
-   titles named), stage-meaning.js (the meaning fused with the words), stage-originals.js (the original before its
-   reprint), stage-passage.js (under a passage's card, the story's own), stage-finish.js (the cut, the landings, the marks). One context object per run (`ctx`) carries the
-   state between them; the engine's own helpers and live state reach a stage as `ctx.eng` (ENGINE, below).
-
-   Switches:
-     - The alignment of a quote remembered with its slips (search200 B4, align.js)
-       is ON by default. Its emergency off switch is setAlign(false), for the
-       session: window.VotSearchMini.setAlign(false) in the app (setAlign(true)
-       puts it back), and SEARCH_ALIGN=off for the benchmarks
-       (tools/search-bench/corpus.mjs). Off, the ranking is B5's exactly.
-   ═══════════════════════════════════════════════════════════════════════ */
+   setAlign(false) turns the alignment off for the session, SEARCH_ALIGN=off in the benches. */
 
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
@@ -96,72 +69,38 @@ import { sideOf } from './page-order.js';
 // the meaning model runs on the search worker, where the page can have one
 configureSemantic({ worker: searchWorker });
 
-/**
- * The parse kinds a direct-nav card answers ALONE.
- *
- * A POSITIVE LIST, not `kind !== 'text'` (search-2). These three are addresses
- * and actions — an explicit chapter or verse, a volume/letter ref, a command —
- * and text hits beneath them would be noise. Everything else falls through to
- * the text pipeline, so a kind added later is VISIBLE rather than inheriting
- * silence from a catch-all `else`.
- */
+/** The kinds a card answers alone: an address or an action. Any kind added later has texts under its card. */
 const NAV_ONLY_KINDS = new Set(['ref-bible', 'ref-letter', 'command']);
 
-/**
- * How many text hits ride under a nav card. Five, the same count the search
- * screen's own preview slice uses — a bare `Psalms` matches thousands of verses,
- * and an uncapped wall of them reads as though the card had been buried.
- */
+/** Texts under a card, as many as a side shows of itself. */
 const NAV_TEXT_LIMIT = 5;
 
-/* A TEXT DESCRIBED, NOT QUOTED (search200 sealed2, 2026-10-22). A reader describing a text opens with what it is and how it
-   speaks ("letter saying now is the time for servants watchmen and trumpet", the panel's unsealed t498; "the part where
-   your own measure comes back to you"), and those words are none of the text's: "letter" and "saying" weighed as
-   subject words, and texts holding them led the one holding what the letter says. A query opening with a text's kind
-   (letter, passage, part, entry, verse, section) and a telling word (saying, says, that says, explaining, describing,
-   telling, where, about) is searched as what follows, two words or more. A kind typed alone ("the letter sent") is a
-   word of a title, and stays. */
+/* A text described: "letter saying now is the time for servants" is searched as what follows the telling word, two words
+   or more. A kind typed alone ("the letter sent") is a word of a title, and stays. */
 const DESCRIBED = /^\s*(?:the\s+|a\s+)?(?:letter|passage|part|entry|verse|section)\s+(?:saying|says|that\s+says|explaining|explains|describing|telling|where|about)\s+(?=\S+\s+\S)/i;
-/* ...but what follows may tell what the text is about, not what it says: "the letter where the lord speaks about
-   tithing" asks for the letter titled Tithing, and "the lord speaks about tithing", searched as the text's own words,
-   led a text where the Lord speaks and tithing is named in passing (the sealed2 red team, rt3-30..33). A speaking word
-   and "about" (of, on, concerning, regarding), up to three words in, tell a subject: the query is searched as typed. */
+/* ...but "the letter where the lord speaks about tithing" tells a subject: a speaking word and "about", up to three words
+   in, is searched as typed. */
 const SUBJECT_TOLD = /^(?:\S+\s+){0,3}?(?:speaks?|spoke|speaking|talks?|talked|talking|teach(?:es)?|taught|writes?|wrote|tells?|told|explains?|explained|warns?|warned|discuss(?:es)?|discussed)\s+(?:about|of|on|concerning|regarding)\s+\S/i;
-/* A QUESTION OR A DESCRIPTION IS NO QUOTE (search200 sweep). originalsFirst gives a reprint's place (an Answers topic,
-   a Words To Live By entry) to its original, which serves a reader remembering a line. A reader's question ("what
-   happens if we ...", "why does god ...": a wh-word and an auxiliary, or an auxiliary first, in a reader's voice) or a
-   description ("the short one about ...") typed no line: the words the two texts share are the subject's (James 4:14
-   took Regarding Forgiveness's #1 on "happen"; sw-questions-09), or the reprint is the one asked for (the short WTLB
-   entry, not its letter; sw-gist-27). Such a query keeps the order the words and the meaning gave, unless the reprint
-   holds the typed words as a quote. Any question opening was too broad (par-15, par-35, t239, t282 lost). */
+/* A question or a description quotes no line ("what happens if we ...", "the short one about ..."): the words its texts
+   share are the subject's, so originalsFirst leaves the order as it is unless the reprint holds the typed words as a quote.
+   Any question opening would be too broad. */
 const ASKED_OPEN = /^\s*(?:(?:whats|hows|whys|whos)\s+\S|(?:what|how|why|who|whom|whose|when|where|which)\s+(?:\S+\s+)?(?:is|isnt|are|arent|was|were|do|does|doesnt|did|didnt|dont|can|cant|could|should|shouldnt|would|will|wont|shall|may|must|am|happens?|happened|to)\s+\S|(?:is|isnt|are|arent|was|were|do|does|doesnt|did|didnt|dont|can|cant|could|should|shouldnt|would|will|wont|shall|may|must|am)\s+\S)/i;
 const READER_VOICE = /\b(?:i|im|ive|id|we|us|our|ourselves|god|gods|lord|lords|jesus|christ)\b/i;
 const DESCRIBED_ONE = /^\s*(?:the|that|this)\s+(?:\S+\s+){0,2}?one\s+(?:about|where|with|that|which|saying|says|on|when|of)\s+\S/i;
 /** A reader's question or a "the … one about …" description (no quote typed; see the block above). */
 const askedNotQuoted = (/** @type {string} */ q) => (ASKED_OPEN.test(q) && !TOLD_NOT.test(q) && READER_VOICE.test(q.replace(/['’]/g, ''))) || DESCRIBED_ONE.test(q);
-/** A query with its describing opening left off (DESCRIBED), unless what follows tells a subject (SUBJECT_TOLD) or is
-    small words alone. */
+/** A query without its describing opening, unless what follows tells a subject or is small words alone. */
 const undescribed = (/** @type {string} */ q) => {
   const rest = q.replace(DESCRIBED, '');
   return rest !== q && (SUBJECT_TOLD.test(rest) || isStopTerm(rest)) ? q : rest;
 };
 
-/* Typo tolerance is a FALLBACK (2026-09-22). MiniSearch rounds fuzzy 0.2 to ONE edit
-   on a three-letter word, so a correctly spelled "one" also matched "owe" and "gone",
-   "son" matched "sun", "peace" matched "place": verses the reader never asked for, with
-   the near-miss highlighted as if it were the hit. A literal unit now searches exact +
-   prefix first and retries with FUZZY only when that finds nothing, which is exactly the
-   typo ("shephard" -> shepherd). search/fuzzy-fallback.test.js pins both halves.
-
-   The retry corrects to ONE word (ux4, 2026-09-24): taking every word in reach at once
-   let "shephard" (8 letters, 2 edits) bring Chephar and Mount Shepher, place names in
-   one verse each that outrank a common word on BM25. searchCorrected() below. */
+/* A slip is looked for only when a word finds nothing as typed ("one" also matched "owe" and "gone"), and is mended to one
+   word: every word in reach brought Chephar and Mount Shepher for "shephard". */
 const FUZZY = 0.2;
 
-/**
- * The most of the typed words (counted as typed, a word typed twice twice) any stretch of `width` tokens holds.
- * @param {string[]} toks @param {string[]} typed @param {number} width
- */
+/** The most of the typed words (one typed twice counts twice) any stretch of `width` tokens holds.
+ *  @param {string[]} toks @param {string[]} typed @param {number} width */
 function typedHeld(toks, typed, width) {
   /** @type {Map<string, number>} */ const want = new Map();
   for (const t of typed) want.set(t, (want.get(t) || 0) + 1);
@@ -209,17 +148,8 @@ const SENTENCE_END = /[.!?]+/;
 /** True when `run` occurs in `toks` as consecutive tokens (an empty run always does). */
 const hasTokenRun = (/** @type {string[]} */ toks, /** @type {string[]} */ run) => tokenRunAt(toks, run) >= 0;
 
-/* SHORT WORDS, APOSTROPHES (search audit 2026-09-27). A literal word was also
-   searched as a prefix, so every one- and two-letter word ("a", "i", the "s" an
-   apostrophe leaves of "Lord's") and every stop word ("the" reaching these, them,
-   their) matched thousands of words, and the longest texts, holding all of them,
-   won: "a virgin shall conceive" ranked Isaiah 7:14 45th ("virgin shall conceive":
-   1st), "The Lord's Table" #8, "lord's supper" put four topics highlighting
-   "skillful" and "smoke" above 1 Cor 11:20. Only a word of three letters or more
-   that is not a stop word reaches forward now; the rest match whole words. A number
-   is whole too (search200 B2): "100" is not "1000", "144" not "144000". A stop word of the full list is a stop
-   word here too (search200 fix1): "who", "can" and "all", kept in a search for their meaning, reached "whole",
-   "canaan" and "altar"; the snippet already marked them whole only. */
+/* Only a word of three letters or more that is no small word is searched as a beginning too: "a", "i" and "the" reach
+   thousands of words, and the longest texts won. A number is whole ("100" is not "1000"). */
 /** @param {string} term */
 function prefixable(term) {
   const D = searchData();
@@ -237,16 +167,10 @@ function withoutPossessive(term) {
   const toks = kjvEncode(term);
   return toks.length >= 2 && toks[toks.length - 1] === 's' ? toks.slice(0, -1).join(' ') : term;
 }
-/* A QUESTION'S FRAME IS NOT ITS SUBJECT (search200 sweep, 2026-10-22). A reader asks "is halloween evil", "how do i
-   repent", "why should we fast": the opening words say it is a question, the rest says what about. Counted as subject
-   words, the frame closed the gates that turn the meaning model off: a subject of a word or two made a keyword search
-   ("is" aside, "halloween evil"), and a first result holding the frame with the subject in a row ("why should we ...")
-   was a quote found. The model, which reads a question well, had no vote. A short query (FRAME_MAX_WORDS or fewer)
-   that opens with a question word or an auxiliary is read by position: its lead words while they are frame words
-   (FRAME_WORDS: the question words, auxiliaries, subject pronouns and the "is it wrong to", "what happens when"
-   idioms) are its frame, the words after them its subject. The gates read the subject; the words are scored as typed
-   and the model reads the question whole. */
-/** "Do not worry about tomorrow" is a command, and a line the texts say: no question, though "do" opens one. */
+/* A question's frame is not its subject: in "is halloween evil", "why should we fast" the opening words say it is a question.
+   A short query that opens so is read by position: its lead words while they are FRAME_WORDS, then the subject. Whether the
+   meaning model has a vote is read off the subject; the words are scored as typed and the model reads the question whole. */
+/** "Do not worry about tomorrow" is a line the texts say, no question. */
 const TOLD_NOT = /^\s*(?:do\s+not|don['\u2019]?t)\b(?!\s+(?:i|we|you|they)\b)/i;
 /** A question's frame is read in this many typed words or fewer. */
 const FRAME_MAX_WORDS = 8;
@@ -257,11 +181,8 @@ const FRAME_OPENERS = new Set(['what', 'who', 'whom', 'whose', 'which', 'when', 
 /** The words its lead may go on with. */
 const FRAME_WORDS = new Set([...FRAME_OPENERS, 'i', 'we', 'you', 'it', 'they', 'there', 'be', 'to', 'if',
   'happen', 'happens', 'happened', 'wrong', 'okay', 'ok']);
-/**
- * A question's frame and the words searched for it, or null for a query that is no question so read.
- * @param {string} q  the query as typed, its contractions spelled out
- * @returns {{frame: string, rest: string}|null}
- */
+/** A question's frame and the words searched for it, null for no question.
+ *  @param {string} q  as typed, its contractions spelled out @returns {{frame: string, rest: string}|null} */
 function questionFrame(q) {
   const words = String(q).trim().split(/\s+/);
   if (words.length < 2 || words.length > FRAME_MAX_WORDS || TOLD_NOT.test(q)) return null;
@@ -279,10 +200,8 @@ function wantedQuery(q) {
   return String(q).split(/\s+/).filter((t) => !(t.length > 1 && t[0] === '-')).map((t) => (t.length > 1 && t[0] === '+' ? t.slice(1) : t)).join(' ');
 }
 const VERSE_WINDOW = 3;
-/** TWO WORDS OF ONE STORY (search200 sweep, meaning-fusion). A keyword search of two or more words that no one text
-   holds all of often names a person and a thing of their story ("<name> tree"): the story tells the name in one verse
-   and the thing in the next, and a text whose title says the common word outranked every verse of it. When no text
-   holds every typed word, a verse counts as held the typed words its chapter's verses within VERSE_WINDOW of it hold.
+/** Two words of one story ("<name> tree") often stand in two verses of it. When no text holds every typed word, a verse
+ *  counts as held the ones the verses within VERSE_WINDOW of it hold.
  * @param {string[]} ids
  * @param {Record<string, any>} lookup
  * @param {Record<string, number>} mask  the typed words each text holds (termMask)
@@ -312,16 +231,9 @@ function storyWindow(ids, lookup, mask, wanted, score) {
   }
 }
 
-/**
- * One unit's BM25 search, the body and the title scored apart and summed per text:
- * BM25 as published (BM25_PARAMS), or with MiniSearch's floor for a keyword search
- * (KEYWORD_BM25, where the reason is). A unit of several words (a quoted phrase)
- * matches when the body holds them all, or the title does.
- * @param {string} term
- * @param {Object} opts
- * @param {boolean} [keyword]
- * @returns {any[]}
- */
+/** One unit's BM25 search, body and title scored apart and summed: BM25 as published (BM25_PARAMS), or with MiniSearch's
+ *  floor for a keyword search (KEYWORD_BM25). A unit of several words matches when the body, or the title, holds them all.
+ * @param {string} term @param {Object} opts @param {boolean} [keyword] @returns {any[]} */
 function searchUnit(term, opts, keyword) {
   const V = twinNow();
   if (KEPT.ms !== msIndex || KEPT.twin !== V || KEPT.docs !== msIndex.documentCount) KEPT = keptFor(msIndex, V);
@@ -336,9 +248,8 @@ function searchUnit(term, opts, keyword) {
   for (const [k, v] of KEPT.units) { if (KEPT.n <= KEPT_HITS) break; KEPT.units.delete(k); KEPT.n -= v.length; }
   return hits;
 }
-/* THE SAME WORD, KEY AFTER KEY (2026-12-23). A line typed on holds the words of the key before it and one letter more:
-   each word's hits are kept for the next key ("lord" has 8,000), the last asked for, so many in all, and let go once
-   the typing rests. A stage adds to its own tables, never to a hit. */
+/* Each word's hits are kept for the next key ("lord" has 8,000), so many in all, and let go once the typing rests. A
+   stage adds to its own tables, never to a hit. */
 const KEPT_HITS = 50000;
 const KEPT_MS = 30000;
 /** @type {any} */ let LET_GO = 0;
@@ -348,7 +259,7 @@ let KEPT = keptFor(null, null);
 function readUnit(/** @type {string} */ term, /** @type {any} */ opts, /** @type {boolean|undefined} */ keyword, /** @type {any} */ V) {
   const bm25 = keyword ? KEYWORD_BM25 : BM25_PARAMS;
   const body = msIndex.search(term, { ...opts, fields: ['text'], bm25 }) || [];
-  // a verse's KJV wording, read on its own beside its edition's (kjv-twin.js; the search keeps the better reading)
+  // a verse's KJV wording beside its edition's: the search keeps the better reading
   if (V) kjvReading(V, body, term, opts, bm25, (id) => msIndex.getStoredFields(id));
   const title = msIndex.search(term, { ...opts, fields: ['title'], bm25 }) || [];
   if (!title.length) return body;
@@ -364,20 +275,11 @@ function readUnit(/** @type {string} */ term, /** @type {any} */ opts, /** @type
   return body;
 }
 
-/* EVERY VERSE IN ITS KJV WORDING TOO (search200 fix1 "ed", 2026-10-19). The index holds the reader's edition, and a
-   verse remembered in the KJV's words ("the earth was without form, and void", "whereof", "begat") lost to texts
-   holding its NKJV words: kjv-alias.js reached the KJV a word at a time, and only a word no text held at all. Every
-   verse now carries its KJV wording (kjv-twin.js, search-kjv-twin.json), read wherever its own is read, each wording
-   alone, and scored the better of the two, never their sum: BM25 (searchUnit), the token store (withKjv: the KJV
-   tokens after the verse's own, TWIN_GAP between), the passage lemmas, the originals' sentence keys, the alignment
-   (wordingsOf) and the windows (eachWording). A KJV reader's index holds the KJV itself: it reads no second wording
-   (twinView).
-   THE READER'S EDITION FIRST (search200 fix2). The card shows a verse in the reader's edition, and the KJV wording is
-   a second reading of it: a word a verse holds in its KJV wording alone counts as a form of the typed word does
-   (FORM_WEIGHT; "pollution": Ezekiel 22:10 says it in the KJV alone, and led the Answers topic on it); a pool read on
-   the best-scored few takes the reader's edition's best first (search(): pool); a text holding the typed run in the
-   words it shows leads a verse holding it in its KJV wording alone (THE RUN SHOWN FIRST); and a title saying a verse's
-   own words is not capped by that verse found in its KJV words (A TITLE THAT IS A VERSE IN THE READER'S EDITION). */
+/* EVERY VERSE IN ITS KJV WORDING TOO ("the earth was without form, and void" typed by a reader of another Bible): read
+   wherever its own is read, each wording alone, and scored the better of the two, never their sum. TWIN_GAP stands between
+   them in the token store. With the KJV as the reader's own there is no second wording (twinView).
+   The reader's own comes first: a word a verse holds in the KJV alone counts as a form of the typed word does (FORM_WEIGHT),
+   and a text holding the typed run in the words it shows leads one holding it in the KJV alone. */
 /** @type {import('./kjv-twin.js').KjvTwin|null} the KJV wording the caches were read with (adoptTwin) */ let TWIN_READ = null;
 /** @type {{ms: any, data: any, view: import('./kjv-twin.js').KjvView|null}|null} */ let TWIN_VIEW = null;
 /** A text's tokens with its KJV wording after them (warm-read.js withKjvView), with the wording in use. */
@@ -390,8 +292,7 @@ function twinNow() {
   if (!TWIN_VIEW || TWIN_VIEW.ms !== msIndex || TWIN_VIEW.data !== TWIN_READ) TWIN_VIEW = { ms: msIndex, data: TWIN_READ, view: twinView(TWIN_READ, msIndex) };
   return TWIN_VIEW.view;
 }
-/** The best of `read` over a text's wordings, each read alone: a verse's tokens or lemmas hold its KJV wording after
-    its own, TWIN_GAP between, and a window wider than the gap (a long quote's) would read the two as one text. */
+/** The best of `read` over a text's wordings, each alone: a wide window would read the two as one text. */
 function eachWording(/** @type {string[]} */ toks, /** @type {(t: string[]) => number} */ read) {
   if (toks.indexOf(TWIN_SEP) < 0) return read(toks);
   let best = 0;
@@ -438,10 +339,8 @@ function verseIds() {
   return VERSE_IDS;
 }
 
-/* WHAT A REFERENCE TYPED WITH WORDS IS CHECKED AGAINST (search200 fix1, ref-edge.js): the verses this index
-   holds, and whether a word is the Bible's (a verse of the Bible holds it; the Study Bible's restored Matthew is
-   the Volumes' text) or only the other texts', and a verse's words. Each word and verse is read once per index, from
-   the index's own postings and stored text. */
+/* What a reference typed with words is checked against (ref-edge.js): the verses this index holds, a verse's words, and
+   whether a word is the Bible's (the Study Bible's Matthew counts as the Volumes' text). Each is read once per index. */
 /** @type {{ms: any, bible: Map<string, boolean>, words: Map<string, string[]>}|null} */ let REF_FACTS = null;
 /** @returns {import('./ref-edge.js').RefFacts} */
 function refFacts() {
@@ -458,8 +357,7 @@ function refFacts() {
     }
     return false;
   };
-  // the KJV's form of a word the Bible holds is the Bible's ("believeth" believes, "whosoever" whoever): a KJV
-  // paste beside its reference ("... whosoever believeth in him ... john 3 16 kjv") is the verse's own words
+  // the KJV's form of a word the Bible holds is the Bible's ("believeth", "whosoever")
   const kjvForm = (/** @type {string} */ w) => modernForm(w) || (/^(?:wh[a-z]*|how)soever$/.test(w) ? w.replace('soever', 'ever') : null);
   /** A verse's words, by its doc id. @param {string} id */
   const wordsOf = (id) => {
@@ -510,8 +408,8 @@ function refFacts() {
     },
   };
 }
-/* A NEW WORDING IS TAKEN UP AT A WARM (warmOriginals): the file loaded late, or set (setKjvTwin). The caches read with
-   the old one go (as at an index's swap), and a search under way starts over at its next turn (search(): pause). */
+/* The KJV's wording loaded late, or set (setKjvTwin): what was read with the old one goes, and a search under way starts
+   over at its next turn. */
 function adoptTwin() {
   const t = kjvTwin();
   if (t === TWIN_READ) return;
@@ -547,13 +445,8 @@ function termExists(term) {
   return !!msIndex && msIndex._index.has(term);
 }
 
-/**
- * A word written as a compound the text spells in parts: "abednego" (Abed-Nego),
- * "mahershalalhashbaz", "immanuel" (Immanu El). The split into two to four indexed
- * words, each of two letters or more, fewest parts first; null when none.
- * @param {string} word
- * @returns {string[]|null}
- */
+/** A word the text spells in parts ("abednego": Abed-Nego), as two to four indexed words of two letters or more, fewest
+ *  first. @param {string} word @returns {string[]|null} */
 function splitCompound(word) {
   if (word.length < 6) return null;
   /** @type {Map<number, string[]|null>} */
@@ -577,8 +470,7 @@ function splitCompound(word) {
   return from(0, 4);
 }
 
-/* A SPACE LEFT OUT (2026-12-31). "the lordis my shepherd" was searched for lords, and "inthe beginning" for nothing: a small word made
-   the split a guess. It is none where some text says the two words with the ones typed beside them. */
+/* A space left out ("the lordis my shepherd"): the two words, where some text says them with the ones typed beside them. */
 /** The two words a word in no text is made of, as the texts say them next to the word typed before it or after it; `both`: next to
  *  both. @param {string} word @param {string[]|undefined} around  searchCorrected's @returns {{ two: string[], both: number, one: number }|null} */
 function spaceLeftOut(word, around) {
@@ -602,35 +494,25 @@ function spaceLeftOut(word, around) {
 }
 
 /**
- * The typo fallback for one literal unit that found nothing as typed.
- *
- * First a compound the text spells in parts (splitCompound), searched as those words
- * in a row. Then the nearest indexed word (near-word.js nearestWord: by the slip that
- * makes it, then by how many documents hold it). The edit budget is
- * MiniSearch's own, round(0.2 x length) capped at maxFuzzy, counted the Damerau way
- * (a swapped pair is one slip). That word is then searched as if typed, exact + prefix.
- * A multi-word unit (a quoted phrase) keeps the plain fuzzy retry.
- * `to` names what was searched in the typed word's place, so the screen can say so
- * ("Showing results for shepherd"); null for a phrase's fuzzy retry.
+ * A word that found nothing as typed: one the text spells in parts (splitCompound), else the nearest indexed word
+ * (near-word.js nearestWord), searched as if typed.
  * @param {string} term
  * @param {Object} opts  the unit's exact + prefix options
  * @param {boolean} [keyword]  searchUnit's
- * A real word no text holds (REAL_WORDS) is no slip of another word: `real`, nothing found. The text's own
- * spelling of it in parts is still that word.
  * @param {(w: string) => boolean} [accept]  only the nearest word it accepts (no split): a word only its forms found
- * `far`: nothing found, and the word two slips off that most texts hold, its first letter kept, to offer.
  * @param {string[]} [around]  the two words typed before it and the two after, as the index holds them ('' for none)
  * @param {boolean} [space]  whether it may be two words without their space
- * `stands`: the word stands beside one of them in some text.
  * @returns {{ res: any[], to: string | null, real?: boolean, far?: string | null, stands?: boolean }}
+ *   `to`: what was searched in its place, for the screen to say; null for a phrase's fuzzy retry. `real`: a real word no text
+ *   holds, no slip: nothing found. `far`: nothing found, and the word two slips off that most texts hold, to offer.
+ *   `stands`: the word stands beside one of them in some text.
  */
 function searchCorrected(term, opts, keyword, accept, around, space = !accept) {
   const tokens = kjvEncode(term);
   if (tokens.length !== 1) return { res: searchUnit(term, { ...opts, fuzzy: FUZZY }, keyword), to: null };
   let word = tokens[0];
   const parts = splitCompound(word);
-  // A split into a little word is a guess, not a name typed whole: "isreal" is Israel a letter
-  // swapped, not "is real" (search benchmark, 2026-10-05). The nearest word goes first then.
+  // A little word of its own is a guess: "isreal" is Israel, not "is real". The nearest word goes first then.
   const stop = searchData().STOP_WORDS_TRIMMED;
   const weakSplit = !!parts && parts.some((w) => w.length <= 2 || (stop && stop.has(w)));
   const split = () => {
@@ -641,8 +523,7 @@ function searchCorrected(term, opts, keyword, accept, around, space = !accept) {
   };
   if (!weakSplit && !accept) { const s = split(); if (s) return s; }
   if (realWord(REAL_WORDS, word) !== null) return { res: [], to: null, real: true };
-  // Two letters are a small word swapped ("fo") or a word still being typed ("be still and kn"): every short word is
-  // near them, and looking through its texts took half a second a key.
+  // Two letters are a small word swapped or a word still being typed: every short word is near them.
   if (word.length < 3) {
     const turned = word.slice(1) + word.slice(0, 1);
     return turned !== word && termExists(turned) ? { res: searchUnit(turned, opts, keyword), to: turned } : { res: [], to: null };
@@ -661,9 +542,8 @@ function searchCorrected(term, opts, keyword, accept, around, space = !accept) {
   if (best && (slipRank(word, best) < 4 || (!accept && sound(word) && sound(word) === sound(best)))) return { res: searchUnit(best, opts, keyword), to: best, stands: !!beside && beside(best) > 0 };
   const heard = accept ? null : heardAs(word, !best);
   if (heard) return { res: searchUnit(heard, opts, keyword), to: heard };
-  /* A name the text splits, typed whole AND a letter off: "abednigo" (Abed-Nego) is a split
-     plus a slip, beyond either alone (search benchmark, 2026-10-05). Two parts, one of them an
-     indexed word and the other one slip from one, both of three letters or more. */
+  /* A name the text splits, typed whole and a letter off ("abednigo"): two parts of three letters or more, one of them an
+     indexed word and the other one slip from one. */
   if (word.length >= 7 && !accept) {
     for (let i = 3; i <= word.length - 3; i++) {
       const a = word.slice(0, i);
@@ -720,8 +600,7 @@ function heardAs(word, nearly) {
   return best;
 }
 
-/** The words near a slip, each with the texts that hold it, and how they stand beside the words typed `around` it. Kept for
-    the next key, as a word's hits are (searchUnit): a slip stays in the line while the rest is typed. */
+/** The words near a slip, each with its texts, and how they stand beside the words typed `around` it. Kept for the next key. */
 function nearSlip(/** @type {string} */ word, /** @type {any} */ opts, /** @type {number} */ budget, /** @type {string[]|undefined} */ around) {
   const key = [word, budget, ...(around || [])].join('|');
   if (KEPT.ms === msIndex && KEPT.near.has(key)) return KEPT.near.get(key);
@@ -731,11 +610,11 @@ function nearSlip(/** @type {string} */ word, /** @type {any} */ opts, /** @type
   if (KEPT.ms === msIndex && storeNow()) KEPT.near.set(key, near);
   return near;
 }
-/** Times enough: a word that fits there is told from one that does not, the commoner of two that do is not ("the kyes of
+/** Times enough to tell a word that fits there from one that does not; the commoner of two that do is not told ("the kyes of
     the kingdom" are the keys, though "the eyes of the" stands sixty times). */
 const FITS = 5;
-/** How well each word of `words` stands between the words typed `around` a slip (two before it, two after), in the texts:
-    nearestWord's `beside`; undefined while their tokens are not read, or for a word alone. */
+/** How well each word of `words` stands between the words typed `around` a slip, in the texts; undefined while their tokens
+    are not read, or for a word alone. */
 function besideOf(/** @type {Record<string, number>} */ words, /** @type {string[]|undefined} */ around) {
   const S = storeNow();
   const [first, before, after, last] = (around || []).map((w) => (S && S.ids.get(w)) ?? -1);
@@ -759,9 +638,8 @@ function besideOf(/** @type {Record<string, number>} */ words, /** @type {string
   return (/** @type {string} */ w) => worth.get(w) || 0;
 }
 
-/* A SLIP OF A WORD ONLY READERS SAY (2026-12-23). "yaweh", "beattitudes" and "apocolypse" are a slip from words no text
-   holds and the search knows all the same: what is typed for the texts' own words and the names passages go by
-   (search-words.json), and the topics' names (worth.js). */
+/* A slip of a word only readers say ("yaweh", "apocolypse"): what is typed for the texts' own words, the names passages go
+   by (search-words.json) and the topics' names (worth.js). */
 /** @type {{ of: any, words: Record<string, number>, lines: string, names: Map<string, string[]>, stands: Map<string, string> }|null} */ let READERS = null;
 /** The words; the names of several (" holy ghost | burning bush "), a space around each word; and each name by what is left of
     it without one word ("holy _"); and the letters' word an everyday one stands for, with the topic of its verses. */
@@ -781,8 +659,7 @@ function gaps(line) {
   const words = asName(line).replace(/^the /, '').split(' ');
   return words.length < 2 ? [] : words.map((w, i) => [words.map((x, k) => (k === i ? '_' : x)).join(' '), w]);
 }
-/* A NAME SEARCH KNOWS, ONE SLIP OFF (2026-12-25). "last super", "loins den" and "hose on the rock" are words of the texts, and
-   gave Zechariah and 1 Samuel; "sremon on the mount" lost its card. A line no text says that is one slip from a name of
+/* A name search knows, one slip off ("last super", "loins den"): a line no text says that is one slip from a name of
    search-words.json is that name. A last word that only begins the name's is still being typed. */
 /** @param {string} line @returns {{ from: string, to: string }|null} */
 function nameSlip(line) {
@@ -799,9 +676,9 @@ function nameSlip(line) {
   }
   return best;
 }
-/* A WORD HEARD FOR ANOTHER (2026-12-25). "false profits", "alter of incense" and "pontius pilot" are words some text has, and gave
-   James's ships for Pilate. A line no text says, that a text says with a word sounding the same (search-words.json `alike`), is that
-   line; unless a title holds all of its words, or a text has the word as typed beside its neighbour: there it fits. */
+/* A word heard for another ("false profits", "alter of incense"): a line no text says, that a text says with a word sounding
+   the same (search-words.json `alike`), is that line; unless a title holds all of its words, or a text has the word as typed
+   beside its neighbour. */
 /** @param {string[]} run  the line's words, joined tokens @returns {{ from: string, to: string }|null} */
 function heardSlip(run) {
   const own = run.filter((w) => !isStopTerm(w));
@@ -826,20 +703,18 @@ function readersWord(word) {
 
 /** How many slips a word of its length may hold (round(0.2 x length), at least one, at most maxFuzzy). */
 const slipBudget = (/** @type {string} */ word) => Math.max(1, Math.min(MS_SEARCH_DEFAULTS.maxFuzzy, Math.round(word.length * FUZZY)));
-/** The texts holding a word near `word`, each with the words it holds (`terms`). A Levenshtein reach one wider than the
-    budget, so a swapped pair (two Levenshtein edits, one slip) is in reach; slipRank then keeps what is within it. */
+/** The texts holding a word near `word`, each with the words it holds (`terms`). The reach is one wider than the budget: a
+    swapped pair is one slip and two edits. */
 const nearHits = (/** @type {string} */ word, /** @type {any} */ opts, /** @type {number} */ budget) =>
   msIndex.search(word, { ...opts, prefix: false, fuzzy: Math.min(budget + 1, MS_SEARCH_DEFAULTS.maxFuzzy) }) || [];
 
-/** Two texts or more, and this many times what chance gives, must have a typed word near the near word, when none has
-    it in a row: "wheat and chafe" is chaff (2 of its 22 texts), "eat steak" is not speak (2 of 736). */
+/** Two texts or more, and this many times what chance gives, must have a typed word near the near word when none has it in a
+    row: "wheat and chafe" is chaff, "eat steak" is not speak. */
 const NEAR_LIFT = 10;
 /**
- * The held word a real word no text holds may be a slip of, for the screen to offer ("No text has the word “dessert”.
- * Search desert instead."); null when there is none. The words typed beside it say it best: where they stand beside
- * the near word in some text ("pontius pirate": Pontius Pilate), the one with the most of them in a row, then the
- * nearest slip, then the largest share of its texts; only near them (wheat, chaff) counts where that is no chance
- * (NEAR_LIFT). Else the word the list names (near-word.js realWord), when this index holds it.
+ * The held word a real word no text holds may be a slip of, for the screen to offer; null when there is none. The words typed
+ * beside it say it best ("pontius pirate"), then the nearest slip, then the largest share of its texts; only near them
+ * ("wheat and chafe") where that is no chance (NEAR_LIFT). Else the word the list names (near-word.js realWord).
  * @param {string} word
  * @param {string[]} before  the words typed before it, as the index tokenizes them
  * @param {string[]} after
@@ -884,14 +759,9 @@ function formMisspelt(/** @type {string[]} */ typed, /** @type {string|null} */ 
 
 /** @type {any} */ let msIndex = null;
 
-/* EVERY TEXT'S TOKENS, AS NUMBERS (search200 B3, 2026-10-18). The phrase ranking read the typed words in a row
-   in a text's tokens (kjvEncode with a possessive's "s" joined, text and title), kept in a cache of the texts it
-   read: the 500 best-scored, so a run of common words in a long letter that 600 short texts outscored on its one
-   content word was never read. The store holds every text's tokens, each as its word's number, in one array of numbers
-   with each text's span (by its MiniSearch short id), read with the originals at idle a slice at a time; a run is
-   then looked for in every text holding its rarest word (runHolders). A word with a possessive's "s" joined
-   ("god's") is a number of its own, its word "gods" and its stem kept (STORE.base), so a quoted phrase reads it as
-   the two words it was ("the name of the lord" holds in "the name of the Lord's house"). */
+/* Every text's tokens as numbers, one array with each text's span, read with the originals at idle: a typed run is looked for in
+   every text holding its rarest word (runHolders), not in the best-scored alone. A word with a possessive's "s" joined
+   ("gods") is a number of its own and keeps its stem (STORE.base): "the name of the lord" holds in "the Lord's house". */
 /**
  * @typedef {{ms: any, words: string[], ids: Map<string, number>, base: Int32Array, toks: Uint16Array|Uint32Array, from: Uint32Array, to: Uint32Array, sId: number}} TokenStore
  */
@@ -902,7 +772,7 @@ const storeBuilder = (/** @type {any} */ ms) => storeBuilderFor(ms, twinNow());
 function storeNow() {
   return STORE && STORE.ms === msIndex ? STORE : null;
 }
-/** The store of the index in use, read in one pass if it is not read yet (node; a search that raced a swap). */
+/** The store of the index in use, read in one pass if it is not read yet. */
 function tokenStore() {
   if (!msIndex) return null;
   const S = storeNow();
@@ -918,8 +788,7 @@ function storeSpan(/** @type {TokenStore|null} */ S, /** @type {string|undefined
   const sid = S.ms._idToShortId.get(id);
   return sid === undefined || sid >= S.from.length ? null : sid;
 }
-/* A text's tokens for the phrase ranking: kjvEncode's, a possessive's "s" joined (text and title), read from the
-   store; kjvEncode'd anew only for a text the store does not hold yet. */
+/* A text's tokens for the phrase ranking, a possessive's "s" joined (text and title), from the store where it holds them. */
 /** @param {string} id @param {{ text?: string, title?: string }} doc */
 function docTokens(id, doc) {
   const S = storeNow();
@@ -933,12 +802,8 @@ function docTokens(id, doc) {
   }
   return joinApostropheS(withKjv(msIndex, msIndex && msIndex._idToShortId.get(id), kjvEncode((doc.text || '') + ' ' + (doc.title || ''))));
 }
-/**
- * The numbers each typed token may be, in a row: the word, and the word joined from a possessive ("lords" from
- * "lord's"), as the phrase ranking reads them alike. null when a word is in no text (none holds the run).
- * @param {TokenStore} S @param {string[]} run  joined tokens (joinApostropheS)
- * @returns {Array<[number, number]>|null}
- */
+/** The numbers each typed token may be, in a row: the word, and the word joined from a possessive. null when one is in no text.
+ *  @param {TokenStore} S @param {string[]} run  joined tokens (joinApostropheS) @returns {Array<[number, number]>|null} */
 function runIds(S, run) {
   /** @type {Array<[number, number]>} */ const acc = [];
   for (const t of run) {
@@ -949,8 +814,8 @@ function runIds(S, run) {
   }
   return acc;
 }
-/* A WORD THE TEXTS PRINT WITH A HYPHEN, TYPED AS ONE (2026-12-31). The index has "nay-sayers" as naysayers too (search-config.js), but a
-   row of words is read by its parts: "woe to the naysayers", a letter's own line, had that letter fifth. */
+/* A word the texts print with a hyphen, typed as one: the index has "nay-sayers" as naysayers too, a row of words is read by
+   its parts. */
 /** @type {Map<string, string[]|null>} */ const PARTS = new Map();
 /** Of the texts that have a word, as many as are read for one that prints it so. */
 const PARTS_READ = 200;
@@ -1024,10 +889,9 @@ function storeRunAt(/** @type {TokenStore} */ S, /** @type {number} */ sid, /** 
   return -1;
 }
 /**
- * Where a run of words as kjvEncode reads them (a possessive's "s" a word of its own) first starts in a text's
- * tokens, the store's joined words read as their two ("god's" as god, s); -1 when it does not. The quoted
- * phrase's and the +/- words' test, as holdsWords read them on kjvEncode's own tokens.
- * `own`: in the words the text shows alone, a verse's KJV wording (after TWIN_GAP) not read (a -word's test).
+ * Where a run of words as kjvEncode reads them first starts in a text's tokens, the store's joined words read as their two
+ * ("god's" as god, s); -1 when it does not. The quoted phrase's and the +/- words' test.
+ * `own`: in the words the text shows alone, a verse's KJV wording not read (a -word's test).
  * @param {TokenStore} S @param {number} sid @param {number[]} r  the run's numbers (-1: a word in no text)
  * @param {boolean} [own]
  */
@@ -1057,7 +921,7 @@ function storeWordsAt(S, sid, r, own = false) {
   }
   return -1;
 }
-/** Where a text's own wording ends in its store span: at TWIN_GAP, before its KJV wording; the span's end else. */
+/** Where a text's own wording ends in its store span, before its KJV wording. */
 function ownEnd(/** @type {TokenStore} */ S, /** @type {number} */ sid) {
   const b = S.to[sid];
   const sep = S.ids.get(TWIN_SEP);
@@ -1066,10 +930,9 @@ function ownEnd(/** @type {TokenStore} */ S, /** @type {number} */ sid) {
   return b;
 }
 /**
- * The quoted phrase's and the +/- words' test on a text's tokens read anew (no store yet, or a text it does not
- * hold): the phrase and the + words in either wording, as the store reads them; a - word in the words the text shows
- * alone (its KJV wording is not on its card). `own` holds the text's own tokens (with its heading and ref), `kjv`
- * its KJV wording's (TWIN_GAP first), empty for a text of one wording.
+ * The same test on a text's tokens read anew (not in the store yet): the phrase and the + words in either wording, a - word
+ * in the words the text shows alone. `own`: its own tokens (with its heading and ref); `kjv`: its KJV wording's (TWIN_GAP
+ * first), empty for a text of one wording.
  * @param {string[]} own @param {string[]} kjv @param {string[]|null} phrase @param {string[][]} must @param {string[][]} mustNot
  */
 export function wordsHeld(own, kjv, phrase, must, mustNot) {
@@ -1078,14 +941,14 @@ export function wordsHeld(own, kjv, phrase, must, mustNot) {
   if (must.length && !must.every((run) => hasTokenRun(all, run))) return false;
   return !mustNot.some((run) => hasTokenRun(own, run));
 }
-/** How many texts the index finds the run's anchor in at most, for the store to read the run in all of them. */
+/** The most texts a run is looked for in. */
 const RUN_HOLDERS = 5000;
 /** A run of this many typed tokens or more is looked for in every text holding it (runHolders), and landed on. */
 const RUN_MIN = 3;
 /**
- * The texts holding the typed run in a row, wherever they rank: id -> the token index where it starts. Read in
- * every text the index finds the run's rarest word in, when no more than RUN_HOLDERS hold it; null when more do
- * (the phrase ranking's 500 best are read then), or with no store yet.
+ * The texts holding the typed run in a row, wherever they rank: id -> the token index where it starts. Read in every text
+ * that has the run's rarest word; null when more than RUN_HOLDERS do (the phrase ranking's 500 best are read then), or with
+ * no store yet.
  * @param {string[]} run  joined tokens @param {number} [least]
  * @returns {Map<string, number>|null}
  */
@@ -1095,9 +958,8 @@ function runHolders(run, least = RUN_MIN) {
   const acc = runIds(S, run);
   /** @type {Map<string, number>} */ const out = new Map();
   if (!acc) return out;
-  // the anchor: the word fewest texts hold (a joined word's texts: those holding its stem, and those holding it as
-  // written), in either wording of a verse. The bound is the index's own count: the KJV wording widens the texts a
-  // run is read in, never turns a run away (a run of common words, "and when you ... to me", stays read).
+  // the anchor: the word fewest texts hold, in either wording of a verse. The bound is the index's own count: the KJV's
+    // wording widens the texts a run is read in, never turns a run away.
   const V = twinNow();
   const count = (/** @type {number} */ j, /** @type {boolean} */ kjv) => {
     const t = run[j];
@@ -1130,11 +992,9 @@ function runHolders(run, least = RUN_MIN) {
   return out;
 }
 /**
- * Whether some text holds every one of `words`, each as typed or as a form of it (wordForms, and the index's words
- * it opens that share its lemma), within `width` tokens of each other and in the order given: read in the store, in
- * every text the index finds the rarest of them in, the texts in `mine` (doc ids) aside. null with no store yet
- * (search200 last2). The words in another order are another sentence, not the typed one with a word dropped ("made
- * to endure was spun" is no quote of "spun to endure"; search200 fix1).
+ * Whether some text holds every one of `words`, each as typed or in a form of it, within `width` tokens and in the order given,
+ * the texts in `mine` (doc ids) aside; null with no store yet. In another order it is another sentence ("made to endure was
+ * spun" is no quote of "spun to endure").
  * @param {string[]} words  distinct content words (joined tokens), in the typed order
  * @param {number} width
  * @param {Set<string>} mine
@@ -1205,10 +1065,7 @@ function holdsTogether(words, width, mine) {
 const RUN_LEAD_MIN = 3;
 /** A part of a title typed lifts its text to this share of the first text holding the typed run, at most. */
 const PART_UNDER_RUN = 0.99;
-/**
- * Where in `text` its joined token `at` starts (kjvEncodeAt, a possessive's "s" joined as the store joins it);
- * -1 past the text's own tokens (the title's).
- */
+/** Where in `text` its joined token `at` starts; -1 past the text's own tokens (the title's). */
 function tokenPlace(/** @type {string} */ text, /** @type {number} */ at) {
   const { tokens, starts } = kjvEncodeAt(text);
   let k = -1;
@@ -1218,10 +1075,8 @@ function tokenPlace(/** @type {string} */ text, /** @type {number} */ at) {
   }
   return -1;
 }
-/* A TITLE'S WORDS, READ ONCE (search200 B1, 2026-10-18). The title pass read every candidate's title through
-   kjvEncode on every query. A study chapter is titled "Study — Chapter" (index-builder.js), and a reader types the
-   chapter's title alone ("The Unleavened Loaves"): that part is a title of its own, typed whole. Keyed by the
-   title (a study's apart), so a text needs no id here; emptied with the index. */
+/* A title's words, read once. A study chapter is titled "Study — Chapter" and typed by the chapter's alone ("The Unleavened
+   Loaves"): that part is a title of its own. Keyed by the title, emptied with the index. */
 /** @type {Map<string, {all: string[], own: string[]|null}>} */
 const TITLE_TOKS = new Map();
 /** @param {{title?: string, kind?: string}} d */
@@ -1238,8 +1093,7 @@ function titleToks(d) {
   }
   return t;
 }
-/* EVERY TITLE AND ANSWERS HEADING, SCORED ON ITS OWN (search200 B5, 2026-10-18): titles.js, built once per index from
-   its stored fields (and the Answers entries' headings, read in ANSWERS), 25 ms on a desktop; emptied with the index. */
+/* Every title and Answers heading, scored on its own (titles.js); made once per index. */
 /** @typedef {{ ms: any, answers: any[]|null, words: any }} TitlesFrom  what the titles are read from: the index, the Answers entries, the word file's list */
 /** @type {(TitlesFrom & { ix: any })|null} */ let TITLES = null;
 /** Titles scored per query: a name's reprints and a numbered series are admitted together. */
@@ -1296,29 +1150,22 @@ function docFreq(term) {
   return n;
 }
 
-/* WHERE IT LANDS, BY MEANING (path to 500, 2026-10-05). A text the words found opens where the
-   typed words sit thickest (use-search matchExcerpt). For a reader who described the passage,
-   those words can sit in the wrong place: "everyone struggling and burdened come to me for rest"
-   cut its excerpt at a "come" two paragraphs from the passage. The first results open on the
-   passage the model matched instead, when it means the query clearly more nearly than the
-   passage holding the excerpt (LAND_MARGIN). A passage is three sentences and the reader's words
-   point at one of them (search sr10, 2026-10-14): a text opened on a passage opens on the sentence
-   of it holding most of the typed words, not on its first ("every preacher speaks blasphemy and
-   every church altar is corrupted" opened a sentence above "blasphemy is heard from every pulpit"). */
+/* WHERE IT LANDS, BY MEANING. A text the words found opens where the typed words sit thickest. For a passage described they
+   can sit in the wrong place ("everyone struggling and burdened come to me for rest"), so the first results open on the
+   passage the model matched, when it means the query clearly more nearly than the one holding the excerpt (LAND_MARGIN), and
+   there on the sentence holding most of the typed words. */
 const LAND_REACH = 3;
 const LAND_MARGIN = 0.04;
 /** The sentences of a matched passage read for the one the typed words point at. */
 const LAND_SENTENCES = 3;
 /** A comma or a word taken from the lines above moves a passage this far at most. */
 const LAND_NUDGE = 16;
-/** What stands before a passage: the pack cuts them at sentences, and at an Answers excerpt's heading (tools/semantic-units.mjs). */
+/** What stands before a passage: the pack cuts at sentences, and at an Answers excerpt's heading (tools/semantic-units.mjs). */
 const PASSAGE_OPENS = /(?:[.!?;\u2726\]]["\u201d\u2019)]*|Ears to Hear)\s*$/;
 /**
- * The start of the sentence, among a passage's first LAND_SENTENCES, holding most of the typed words, each by how rare it
- * is ("the church is estranged from god": the sentence saying estranged, not the one saying church and know); the first of
- * equals, and the passage's own start when none holds one.
- * A place inside a sentence is one the text has moved from since the pack was made (c89 took the first paragraph of
- * the Letters from Timothy): the sentences around it are read, as far as a passage goes.
+ * The start of the sentence, among a passage's first LAND_SENTENCES, holding most of the typed words, each by how rare it is;
+ * the first of equals, and the passage's own start when none holds one. A place inside a sentence is one the text has moved
+ * from since the pack was made: the sentences around it are read, as far as a passage goes.
  * @param {string} text
  * @param {number} start  the passage's start
  * @param {Map<string, number>} words  the typed content words, as lemmas, and what each weighs
@@ -1345,7 +1192,7 @@ export function sentenceAt(text, start, words, packs = false, share = 1) {
 }
 /** The typed words that say something, as lemmas, and what each weighs: how rare it is. @param {string[]} terms */
 const landWords = (terms) => new Map(terms.flatMap((t) => kjvEncode(t)).filter((w) => !isStopTerm(w)).map((w) => [lemma(w), Math.log(1 + (msIndex.documentCount || 1) / (docFreq(w) + 1))]));
-/** Where a line remembered opens, its first word met at `start`: not in a sentence before it that says one of its words or a part of it, and
+/** Where a line remembered opens, its first word met at `start`: not in a sentence before it that says one of its words, and
  *  not in its second sentence when it is of two. @param {string} text @param {number} start @param {string[]} terms */
 const lineAt = (text, start, terms) => sentenceAt(text, start, landWords(terms), false, 0.5);
 /**
@@ -1370,10 +1217,7 @@ function meaningLanding(out, idOf, sem, terms, stand) {
     const bestScore = Math.max(...ps.map((pp) => pp[1]));
     if (lex && bestScore - lex[1] > LAND_MARGIN && s.start !== lex[0]) e.placeStart = s.start;
   }
-  // Every text opened on a matched passage (here, or meaningFirst's own finds): on its sentence the words point at.
-  /* ...but not one a title named (search200 R1, the S22 look, 2026-10-18): a title typed with its collection's name
-     ("...Words To Live By Part Two") opened its entry at the top, and was moved to the first sentence saying "one" or
-     "two", a few lines down; the card quoted that sentence. A text found by its title, or a heading, opens on it. */
+  // Every text opened on a matched passage, on its sentence the words point at, but not one its title named: that opens on it.
   const words = landWords(terms);
   if (!words.size) return;
   for (const e of out) {
@@ -1412,18 +1256,14 @@ function passageFor(/** @type {any} */ ctx, /** @type {string} */ corpus) {
 
 /** How much text from a matched passage's start names its original (a unit is three sentences). */
 const MEANING_SPAN = 400;
-/** Runs it must share with an original to be its reprint: more than the typed-words rule's 2, since no typed word
-    vouches for the passage (2 and 3 moved a stray letter up; 4 only true copies, on the benchmark). */
+/** Runs it must share with an original to be its reprint: no typed word vouches for the passage, and 2 or 3 moved a stray
+    letter up. */
 const MEANING_VOTES = 4;
 
 
-/* THE ORIGINAL BEFORE ITS REPRINT (search benchmark, 2026-10-05). Answers, Holy Days and
-   the studies reprint letters, Words To Live By and verses word for word, and a long Answers
-   topic holds every word of most queries: a remembered letter sentence came back with the
-   topic that quotes it first and the letter below it (74 of the benchmark's 187 open
-   misses, 9 of them exact quotes). Every sentence of an original text (a verse, a letter,
-   Words To Live By, The Blessed) is keyed by its words; a reprint near the top whose matched
-   sentence is one of them gives its place to that original (ORIGINAL_TIER: who reprints whom). */
+/* THE ORIGINAL BEFORE ITS REPRINT. Answers, Holy Days and the studies reprint letters, Words To Live By and verses word for
+   word, and a long topic holds every word of most queries. Every sentence of an original text is keyed by its words; a
+   reprint near the top whose matched sentence is one of them gives its place to that original (ORIGINAL_TIER). */
 /** Reprints read for an original: the first this many results. */
 const ORIGINAL_REACH = 10;
 /** How far below an Answers topic a study or Holy Days text that holds the query as well is looked for. */
@@ -1431,44 +1271,38 @@ const STUDY_REACH = 3;
 /** Named titles read for one the query names more nearly than the first's, and by how much more. */
 const TITLE_REACH = 5;
 const TITLE_NEARER = 0.2;
-/** A text the query names guards against a title typed with one word wrong when its title holds this share of the
-    typed content words' weight (titles.js titleShare): an opening and small words shared name nothing (search200 fix1). */
+/** A text the query names guards against a title typed with one word wrong when its title holds this share of the typed
+    content words' weight (titles.js titleShare): an opening and small words shared name nothing. */
 const SWAP_NAMED_SHARE = 0.6;
-/** How far down a title typed whole (titleLevel) is looked for, to lead (search200 B1). */
+/** How far down a title typed whole is looked for, to lead. */
 const TITLE_ORDER_REACH = 30;
 /** A verse first that holds this many typed words in a row keeps its place over a title typed whole. */
 const VERSE_RUN_HELD = 4;
 /** Typed words, at least, for a stretch holding all of them but one to be read as a quote over a title remembered loosely. */
 const QUOTE_NEAR_MIN = 5;
-/** Typed words, at least, for a title's every word typed in another order to be the title typed whole (search200 R3). */
+/** Typed words, at least, for a title's every word in another order to be the title typed whole. */
 const TITLE_REORDER_MIN = 3;
-/* A QUOTE REMEMBERED WITH ITS SLIPS (search200 B4, 2026-10-18): align.js's knobs, read in search() below. */
-/** On by default (2026-10-18: tri open 577 -> 586 of 600, the 500's floor held); setAlign(false) is the off switch (header). */
+/* A quote remembered with its slips: align.js's knobs, read in search() below. */
+/** setAlign(false) turns it off. */
 let ALIGN_ON = true;
 /** @param {boolean} on */
 function setAlign(on) { ALIGN_ON = !!on; }
-/* THE SUBSTITUTION LEXICON (search200 B7, 2026-10-18). Word pairs a reader trades when quoting from memory
-   (creator for maker, tread for walk), each a share of a typed word's weight align.js gives the text that says
-   its partner in its place: a credit inside the alignment, never a query term, so a query some text holds as
-   typed is ranked as it was (the alignment does not run for it). The app's is WordNet's, kept to the corpus
-   (search-lexicon.json at the assets root, tools/build-wordnet-lex.mjs; tri open 591 -> 593 of 600, the 500's
-   floor held). It is fetched beside the index, on the first build: setAlignLexiconSource names the file
-   (ui/_entry-d.js; data-file.js). One that does not load leaves the alignment as it is without one, and the next build
-   tries again. setAlignLexicon (the benchmark, tests) sets one directly. */
+/* Word pairs a reader trades when quoting from memory (creator for maker, tread for walk), each a share of a typed word's
+   weight the alignment gives a text that says its partner; never a query term. WordNet's, kept to the corpus
+   (search-lexicon.json, tools/build-wordnet-lex.mjs), fetched beside the index (setAlignLexiconSource); one that does not
+   load is asked for again at the next build. */
 /** @type {Array<import('./lexicon.js').Lexicon>|null} the lexicons align.js credits; null, none */
 let ALIGN_LEXICON = null;
 const LEXICON = dataFile((j, live) => {
   if (typeof j.lexicon !== 'string' || !j.lexicon) throw new Error('no lexicon in it');
   return inShares(lexiconSteps(j.lexicon), live).then((lex) => { if (lex && live()) { ALIGN_LEXICON = [lex]; REAL_WORDS = j.words || ''; } });
 }, true);
-/* THE REAL WORDS NO TEXT HOLDS (2026-12-22): "york" and "pork" were searched as their nearest spelling, "work". The
-   lexicon file names the English words the app's texts do not hold (its `words`, tools/build-real-words.mjs; read by
-   near-word.js realWord). searchCorrected never searches one as another word; the search says no text holds it
-   (stage-typo.js), and names the word it may be a slip of (slipOf). A word one side says only in another form comes with
-   that form (near-word.js otherForm; stage-match.js). */
+/* The English words no text holds ("york" and "pork" are not "work"): the lexicon file's `words` (tools/build-real-words.mjs;
+   near-word.js realWord). One is never searched as another word; the page says no text holds it (stage-typo.js) and names
+   the word it may be a slip of (slipOf). */
 let REAL_WORDS = '';
 /**
- * Set the lexicons directly (null: none). The file named by setAlignLexiconSource is no longer read.
+ * Set the lexicons directly (null: none); the file is no longer read then.
  * @param {Array<import('./lexicon.js').Lexicon>|import('./lexicon.js').Lexicon|null} lex
  * @param {string} [words]  the file's real words (REAL_WORDS)
  */
@@ -1477,10 +1311,7 @@ function setAlignLexicon(lex, words) {
   REAL_WORDS = words || '';
   LEXICON.source(null);
 }
-/**
- * Name the lexicon file (relative to the page), fetched on the next build or text search; null: none.
- * @param {string|null} url
- */
+/** Name the lexicon file, fetched on the next build or text search; null: none. @param {string|null} url */
 function setAlignLexiconSource(url) {
   LEXICON.source(url);
   ALIGN_LEXICON = null;
@@ -1488,15 +1319,14 @@ function setAlignLexiconSource(url) {
 }
 /** Typed words, one of them a content word, that read as a quote when held in a row. */
 const SMALL_RUN_MIN = 4;
-/** Who reprints whom: a text yields only to an original of a LOWER tier (Words To Live By excerpts the letters). */
+/** Who reprints whom: a text yields only to an original of a lower tier. */
 const ORIGINAL_TIER = { verse: 0, letter: 0, wtlb: 1, blessed: 1, 'holy-day': 2, 'bible-study': 3, answers: 4 };
 /** @typedef {import('./warm-read.js').Keys} Keys  a Map, or what the worker packed (warm-read.js packedKeys) */
 /** @type {Keys|null} a sentence's keyNumber -> the originals holding it */ let ORIGINALS = null;
 /** @type {import('./warm-read.js').Docs|null} original doc id -> its stored fields */ let ORIGINAL_DOCS = null;
-/* ...and the Father's, in a verse (search200 fix1): the editions print "The LORD is my shepherd", so a reader's
-   "yahuwah is my shepherd" held no verse's run, and the phrase pass reads a verse with the typed names printed. */
+/* ...and the Father's, in a verse: the editions print "The LORD is my shepherd" for a reader's "yahuwah is my shepherd". */
 const RESTORED_FATHER = /^(?:yahuwah|yahweh|yhwh|jehovah|yahuah)$/;
-/* ...and the Anointed's (search200 fix2): "the love of mashiach" is "the love of Christ" in a verse. */
+/* ...and the Anointed's ("the love of mashiach"). */
 const RESTORED_ANOINTED = /^(?:hamashiach|mashiach)$/;
 const namesAsVersePrints = (/** @type {string} */ t) => {
   // a Spanish edition's ("senor": RVR prints "Jehová", search-data.js NAMES_PRINTED, i18n-text-n2)
@@ -1505,14 +1335,9 @@ const namesAsVersePrints = (/** @type {string} */ t) => {
   const n = restoredNameOf(t);
   return RESTORED_FATHER.test(n) ? 'lord' : RESTORED_ANOINTED.test(n) ? 'christ' : nameAsPrinted(n);
 };
-/* HIS NAMES, RESTORED OR PRINTED, ARE ONE NAME (search200 fix2). The editions print "Jesus", "Christ", "LORD"
-   and "God"; the Volumes print "YahuShua", "HaMashiach" and "YAHUWAH". A typed name met only the texts printing
-   it as typed (the synonym groups reach the others at half weight and demote a text found only so), so "for the
-   love of mashiach constraineth us" led a letter holding "Mashiach" and "love" over 2 Corinthians 5:14 ("the
-   love of Christ"), and "jesus christ is king" led Hebrews 13:8 over the letter "YahuShua HaMashiach Is King".
-   A typed name is searched as each of its other forms too, at full weight under its own word, as a name typed in
-   parts is. "lord" and "god" typed reach no restored form: they are in nearly every text, and the Volumes print
-   them as well. */
+/* His names, restored or printed, are one name: the editions print "Jesus", "Christ", "LORD", the Volumes "YahuShua",
+   "HaMashiach", "YAHUWAH". A typed name is searched as each of its other forms too, at full weight under its own word.
+   "lord" and "god" reach no restored form: nearly every text has them. */
 const NAME_FORMS = Object.assign(Object.create(null), {
   yahushua: ['jesus'], yeshua: ['yahushua', 'jesus'], yahshua: ['yahushua', 'jesus'], yahusha: ['yahushua', 'jesus'],
   jesus: ['yahushua'],
@@ -1520,19 +1345,17 @@ const NAME_FORMS = Object.assign(Object.create(null), {
   yahuwah: ['lord', 'god'], yahweh: ['yahuwah', 'lord', 'god'], yhwh: ['yahuwah', 'lord', 'god'],
   jehovah: ['yahuwah', 'lord', 'god'], yahuah: ['yahuwah', 'lord', 'god'],
 });
-/** One form for each of His names, restored or printed ("jesus" and "yeshua" are yahushua, "christ" hamashiach,
-    "jehovah" yahuwah; "lord" and "god" stay), for a title read against the typed words. */
+/** One form for each of His names ("jesus" and "yeshua" are yahushua, "christ" hamashiach, "jehovah" yahuwah; "lord" and
+    "god" stay), for a title read against the typed words. */
 function oneName(/** @type {string} */ t) {
   const n = restoredNameOf(t);
   const f = NAME_FORMS[n];
   if (!f) return t;
   return RESTORED_FATHER.test(n) ? 'yahuwah' : n === 'christ' || RESTORED_ANOINTED.test(n) ? 'hamashiach' : 'yahushua';
 }
-/* THE NAME A SPANISH BIBLE PRINTS BARE (i18n-text-n2). The Reina-Valera prints "Jehová" where the newer Spanish
-   Bibles print "el Señor", so a reader's "el Señor es mi pastor" is Psalm 23:1's "Jehová es mi pastor" in a row only
-   without its "el". In a Spanish edition the words the reader wants (the phrase pass's run) drop an article typed
-   before a name the edition prints otherwise (search-data.js NAMES_PRINTED, NAME_ARTICLES); the units still search
-   every word typed. Any other edition's query is returned as it came. */
+/* The Reina-Valera prints "Jehová" where newer Spanish Bibles print "el Señor": a reader's "el Señor es mi pastor" is Psalm
+   23:1 in a row only without its "el". In a Spanish edition the run drops an article before such a name (search-data.js
+   NAMES_PRINTED, NAME_ARTICLES); the units still search every word typed. */
 function bareNames(/** @type {string} */ q) {
   const D = searchData();
   const printed = D.NAMES_PRINTED;
@@ -1544,7 +1367,7 @@ function bareNames(/** @type {string} */ q) {
   return out.length === words.length ? q : out.join(' ');
 }
 /** @type {WeakMap<object, Record<string, string[]>>} */ const NAME_FORMS_WITH = new WeakMap();
-/** His names as the edition searched also names them (a Spanish one: "senor" is "jehova", search-data.js NAME_FORMS). */
+/** His names as the edition searched also names them (Spanish: "senor" is "jehova"). */
 function nameForms() {
   const more = searchData().NAME_FORMS;
   if (!more) return NAME_FORMS;
@@ -1552,11 +1375,11 @@ function nameForms() {
   if (!all) NAME_FORMS_WITH.set(more, all = Object.assign(Object.create(null), NAME_FORMS, more));
   return all;
 }
-/** His other names a typed name is also searched as (NAME_FORMS), for a card's why line (snippet.js whyMatched). */
+/** His other names a typed name is also searched as, for a card's why line (snippet.js whyMatched). */
 function hisNames(/** @type {string} */ t) {
   return NAME_FORMS[restoredNameOf(String(t || '').toLowerCase())] || [];
 }
-/** A restored name typed as a possessive without its apostrophe ("yahuwahs", "yahushuas") → the name; else the word. */
+/** A restored name typed as a possessive without its apostrophe ("yahuwahs") → the name; else the word. */
 function restoredNameOf(/** @type {string} */ t) {
   if (t.length > 4 && t.endsWith('s') && !NAME_FORMS[t]) {
     const n = t.slice(0, -1);
@@ -1581,15 +1404,10 @@ function originals() {
   ORIGINALS = O;
   return O;
 }
-/* THE ORIGINALS ARE READ A SLICE AT A TIME (sweep W68, 2026-10-14). Reading them is one pass over
-   every verse and letter, 440-500 ms on a desktop and seconds on a phone, and the first search after
-   each build made it in one block: the page froze under the reader's typing. In a browser they are
-   read from an idle moment after the index swaps in, SLICE_MS at a time with the page
-   running between slices, and a search that comes first waits for that read before it ranks (the
-   Answers coverage reads them as well as originalsFirst). They take effect whole, at the end: CITED
-   is built once from ORIGINAL_DOCS and must not be built from a half. Node (the bench, the tools)
-   reads them in one pass, as before. */
-/** How long a sliced read or ranking holds the page before it gives it a turn (W68, sr7). */
+/* The originals are read a slice at a time from an idle moment after the index swaps in (in one piece the page froze under
+   the typing), and a search that comes first waits for them. They take effect whole: CITED must not be built from a half.
+   Node reads them in one pass. */
+/** How long a sliced read or ranking holds the page before it gives it a turn. */
 const SLICE_MS = 8;
 /** @type {{ms: any, done: Promise<void>}|null} the read under way and the index it reads */ let ORIGINALS_BUILD = null;
 /** Give the page a turn: scheduler.yield where the browser has it, else a timer. */
@@ -1597,7 +1415,7 @@ function yieldToPage() {
   const s = /** @type {any} */ (globalThis).scheduler;
   return s && typeof s.yield === 'function' ? s.yield() : new Promise((r) => setTimeout(r, 0));
 }
-/** Read the originals of `ms` in slices; dropped when another index or KJV wording comes in, or a one-pass read finished first. */
+/** Read the originals of `ms` in slices; dropped when another index or wording comes in, or a one-pass read finished first. */
 async function readOriginals(/** @type {any} */ ms) {
   if (msIndex !== ms) return;
   const O = new Map();
@@ -1621,7 +1439,7 @@ async function readOriginals(/** @type {any} */ ms) {
   SHINGLES = S;
   ORIGINALS = O;
 }
-/** Read the token store of `ms` in slices, after the originals; dropped when another index or KJV wording comes in, or a one-pass read finished first. */
+/** The same for the token store, after the originals. */
 async function readStore(/** @type {any} */ ms) {
   const twin = TWIN_READ;
   const stale = () => msIndex !== ms || TWIN_READ !== twin || !!(STORE && STORE.ms === ms);
@@ -1639,11 +1457,8 @@ async function readStore(/** @type {any} */ ms) {
   if (stale()) return;
   STORE = b.done();
 }
-/* THE ANSWERS EXCERPTS ARE READ AT IDLE TOO (sr7, 2026-10-14). A first search split every Answers topic
-   it touched into its excerpts (excerptCover reads a topic one excerpt at a time): 64-140 ms of a first
-   search's ranking on a desktop, 1-3 ms of a later one's. After the originals they are read the same way,
-   a slice at a time from the idle read; a search that comes first reads those it needs in its own slices.
-   The first search filled this cache anyway: a session holds no more than it did. */
+/* The Answers topics are split into their excerpts at idle too, after the originals; a search that comes first reads those it
+   needs itself. */
 /** @type {any} the index whose Answers excerpts are read, or being read */ let EXCERPTS_FOR = null;
 async function warmExcerpts(/** @type {any} */ ms) {
   if (EXCERPTS_FOR === ms || msIndex !== ms) return;
@@ -1660,22 +1475,16 @@ async function warmExcerpts(/** @type {any} */ ms) {
     excerpts(ids.get(shortId), f.text);
   }
 }
-/** Resolves once the index in use has its originals and its token store read (or has been replaced), with the KJV
-    wording if its file loads in time (kjvTwinReady); never rejects. */
+/** Resolves once the index in use has its originals and its token store read (or has been replaced); never rejects. */
 function warmOriginals() {
   return kjvTwinReady().then(() => { adoptTwin(); return warmRead(); });
 }
-/* THE WARM READ RUNS ON THE SEARCH WORKER TOO (search200 h8 round 2, 2026-11-04). The originals' keys and the token
-   store (warm-read.js) are ~1.1 s of tokenizing on a desktop, read on the page in SLICE_MS slices after every swap, a
-   cold build's or a warm restore's, and a first search waited for them: 12.7 s at 4x CPU under load after a cold start.
-   The worker that built or restored the index keeps what it read of it (worker-ops.js 'warm') and reads them there,
-   with the KJV wording from the page's own file; the page takes the maps and the store as they come and makes the
-   docs map of its own stored fields. Anything else (no worker, a wording set directly, a worker that fails or has let
-   the index go) reads them on the page as before. */
+/* The warm read (warm-read.js, ~1.1 s on a desktop) runs on the search worker that built or restored the index
+   (worker-ops.js 'warm'), with the KJV wording from the page's own file; the page takes the maps and the store as they come.
+   Without a worker, or when it fails or has let the index go, the page reads them itself. */
 /** @type {{ms: any, key: string}|null} the index in use, kept by the worker that built or restored it */ let WORKER_INDEX = null;
-/** The wording a warm read on the worker would be asked with now (readWarmOnWorker), or with the file still loading (a
-    restore comes that early), named to a build-end or a restore so the worker reads them at once (worker-ops.js
-    warmAhead, W7c); undefined: none asked ahead. */
+/** The wording a warm read on the worker would be asked with, named to a build-end or a restore so the worker reads them at
+    once (worker-ops.js warmAhead); undefined: none asked ahead. */
 function warmHint() {
   if (typeof document === 'undefined') return undefined;
   const url = kjvTwinUrl();
@@ -1689,7 +1498,7 @@ async function readWarmOnWorker(/** @type {any} */ ms) {
   if (!k) return false;
   const w = searchWorker();
   if (!w) return false;
-  // not asked after all: the worker lets it go now, not at the session's end (its read is tens of MB; hub review 12-03)
+  // not asked after all: the worker lets its tens of MB go now
   const letGo = () => { w.request('let-go', { key: k.key }).catch(() => {}); return false; };
   if (k.ms !== ms || msIndex !== ms || typeof document === 'undefined') return letGo();
   const twin = TWIN_READ;
@@ -1704,7 +1513,7 @@ async function readWarmOnWorker(/** @type {any} */ ms) {
       else if (m.part === 'shingles') S = packedKeys(m.keys);
       else if (m.part === 'store') store = unpackStore(m.store);
       else if (m.part === 'excerpts' && msIndex === ms) {
-        // the Answers excerpts, read there too (W7d): the cache of this index only, never over one read here
+        // the Answers excerpts, read there too: the cache of this index only, never over one read here
         for (const [id, pieces] of m.entries) if (!EXCERPT_CACHE.has(id)) EXCERPT_CACHE.set(id, pieces.map((/** @type {any} */ p) => excerptPiece(p.toks, p.src)));
         stats.excerptsIn = 'worker';
       }
@@ -1757,8 +1566,8 @@ function excerpts(/** @type {string} */ id, /** @type {string} */ text) {
   }
   return pieces;
 }
-/** An excerpt read: its words once each, and its lemmas in order, both made when first asked for (the lemmas of the
-    cited ones only, by bestWindow: W7d); `text` its tokens in order, a space between, `src` the original it cites. */
+/** An excerpt read: its words once each, and its lemmas in order, both made when first asked for; `text` its tokens in order,
+    a space between, `src` the original it cites. */
 function excerptPiece(/** @type {string} */ text, /** @type {string|null} */ src) {
   /** @type {Set<string>|null} */ let set = null;
   /** @type {string[]|null} */ let lem = null;
@@ -1770,11 +1579,8 @@ function citedId(/** @type {string} */ piece) {
   const D = /** @type {Map<string, any>} */ (ORIGINAL_DOCS);
   return citedIn(piece, () => CITED || (CITED = citeIndex(D)), D);
 }
-/* AN ANSWERS TOPIC COVERS A QUERY ONE EXCERPT AT A TIME (search benchmark, 2026-10-05). A
-   topic of up to 127,000 characters holds nearly any query's every word somewhere, and coverage
-   (ranking.js coverageMultiplier, 15x for eight words) paid it as if it held them together: an
-   Answers topic came first in 47 of the 108 open misses, over the verse or letter meant. Its
-   coverage counts the query words its best single excerpt holds. */
+/* An Answers topic holds nearly any query's every word somewhere: its coverage counts the query words its best single excerpt
+   holds. */
 /**
  * @param {string} id  the Answers doc's id
  * @param {string} text
@@ -1793,8 +1599,8 @@ function excerptCover(id, text, hits) {
   }
   return best;
 }
-/** The query's content words as bestWindow reads them, rare words weighing more, and the window's reach;
-    `asTyped`: the words themselves, to read a text's tokens (docTokens) rather than its lemmas. */
+/** The query's content words as bestWindow reads them, rare words weighing more, and the window's reach; `asTyped`: the words
+    themselves, to read a text's tokens rather than its lemmas. */
 function passageQuery(/** @type {string[]} */ words, asTyped = false) {
   const n = msIndex.documentCount || 1;
   const seen = new Set();
@@ -1818,8 +1624,8 @@ function docLemmas(/** @type {string} */ id, /** @type {string} */ text) {
   }
   return lem;
 }
-/** A study or Holy Days text below an Answers topic holds what the topic does of the query: STUDY_HELD of the rarity
-    (log(1+N/df)) of the typed words the topic holds, its title included (search200 fix1). */
+/** A study or Holy Days text below an Answers topic holds what the topic does of the query: this share of the rarity of the
+    typed words the topic holds, its title included. */
 const STUDY_HELD = 0.75;
 function holdsTopic(/** @type {string} */ id, /** @type {any} */ d, /** @type {string} */ fid, /** @type {any} */ f, /** @type {string[]} */ words) {
   const tl = new Set(docLemmas(id, d.text || ''));
@@ -1842,12 +1648,8 @@ function holdsAsWell(/** @type {string} */ src, /** @type {ReturnType<typeof pas
   const f = /** @type {Map<string, any>} */ (ORIGINAL_DOCS).get(src);
   return !!f && eachWording(docLemmas(src, f.text), (t) => bestWindow(pq.query, t, pq.span)) >= share - CITE_SLACK;
 }
-/**
- * The original cited by the Answers excerpt that holds most of the query, or null when none holds half.
- * @param {string} id  the Answers doc's id
- * @param {string} text
- * @param {string[]} words  the query's words, encoded
- */
+/** The original cited by the Answers excerpt that holds most of the query, null when none holds half.
+ *  @param {string} id  the Answers doc's id @param {string} text @param {string[]} words  the query's words, encoded */
 function citedOriginal(id, text, words) {
   const pq = passageQuery(words);
   let best = 0.5;
@@ -1859,17 +1661,10 @@ function citedOriginal(id, text, words) {
   }
   return src && holdsAsWell(src, pq, best) ? src : null;
 }
-/* A WORDS TO LIVE BY ENTRY IS A LETTER CONDENSED (search benchmark, 2026-10-05). Its lines are
-   cut from one letter and joined by "...", re-broken and re-capitalized, so no sentence of it is
-   the letter's word for word and the matched place alone carries too few of the letter's runs
-   (10 open misses: the entry first, its letter below). The whole entry's runs vote once for its
-   letter.
-   AN ENTRY CUT FROM TWO LETTERS (search200 sealed2, 2026-10-22). Some entries join lines of two letters about evenly
-   (Words To Live By Part Two's "A Prophet": 18 of its runs are a Rebuke letter's, 10 a Little Flock letter's). The
-   letter had to lead the vote by twice the next one's, so that entry had no letter, and it led its original for a
-   line typed whole. A letter giving it CONDENSED_RUNS runs and more than half the leading letter's is one it is cut
-   from (the leader alone when it has twice the next one's, as before), most runs first; the first of them holding
-   the query as well as the entry does (originalsFirst) is its original there. */
+/* A Words To Live By entry is a letter condensed: lines cut from it, joined by "..." and broken anew, so the whole entry's runs
+   vote for its letter. Some are cut from two letters about evenly: a letter giving it CONDENSED_RUNS runs and more than half
+   the leading letter's is one it is cut from, and the first of them holding the query as well as the entry does is its
+   original there. */
 /** Runs an entry shares with a letter for that letter to be one it is cut from. */
 const CONDENSED_RUNS = 3;
 /** @type {Map<string, string[]>} entry id -> the letters it is cut from, most runs first (none: []) */
@@ -1887,9 +1682,8 @@ function condensedFrom(/** @type {string} */ id, /** @type {string} */ text, /**
   SOURCE_CACHE.set(id, src);
   return src;
 }
-/* A QUOTE THAT NAMES ITS VERSE (sr11, 2026-10-15). A study quotes Scripture as the KJV words it (“All have sinned,
-   and come short of the glory of God.” – Romans 3:23) and the edition the index holds words it otherwise ("fall
-   short"), so no key of the verse meets the study's sentence: the reference the study writes after it does. */
+/* A study quotes Scripture as the KJV words it, and writes the reference after it (“All have sinned, ...” – Romans 3:23): the
+   reference finds the verse where no key does. */
 const CITED_AFTER = /^[\s"'“”‘’)]*[–—-]\s*((?:[1-3]\s?)?[A-Z][A-Za-z]+(?: of [A-Z][a-z]+| [A-Z][a-z]+)?\.? \d{1,3}:\d{1,3}(?:\s?[-–]\s?\d{1,3})?)/;
 /** How many verses of a cited range are read for the one the sentence quotes. */
 const CITED_RANGE = 12;
@@ -1953,9 +1747,9 @@ function sentenceOriginal(text, ex, at, O, lower, keyWords, need, cite, rare = n
   return null;
 }
 /**
- * The sentence of the passage the model matched (MEANING_SPAN from `start`) holding the most of the query's words,
- * when it holds more of them than the sentences the excerpt falls in; else null. Its edge characters are left off,
- * so it touches no neighbouring sentence (sentenceOriginal reads every sentence an excerpt touches).
+ * The sentence of the passage the model matched (MEANING_SPAN from `start`) holding the most of the query's words, when it
+ * holds more of them than the sentences the excerpt falls in; else null. Its edge characters are left off, so it touches no
+ * neighbouring sentence.
  * @param {string} text
  * @param {number} start  where the model's passage starts
  * @param {string} ex  the excerpt
@@ -1976,8 +1770,8 @@ function meantSentence(text, start, ex, at, words) {
   }
   return best && best.text.length > 2 ? { text: best.text.slice(1, -1), start: best.start + 1 } : null;
 }
-/** Each typed word's synonyms and forms as the search read them (its units not as typed), and the near-synonyms a
-    title meets it by (titles.js nearWords: "holy" for "sacred", the title "Regarding The Holy Days of God"), encoded. */
+/** Each typed word's synonyms and forms as the search read them, and the near-synonyms a title meets it by (titles.js
+    nearWords), encoded. */
 function typedAlts(/** @type {Array<{term:string, origin:number, literal?:boolean, joined?:boolean}>} */ units, /** @type {string[]} */ filtered) {
   /** @type {Map<string, string[]>} */ const m = new Map();
   const add = (/** @type {string} */ w, /** @type {string[]} */ alt) => m.set(w, (m.get(w) || []).concat(alt));
@@ -2023,13 +1817,9 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
   const words = [...new Set(terms.flatMap((t) => kjvEncode(t)))];
   const keyWords = words.map(nameAsPrinted);
   const need = Math.min(3, Math.ceil(words.length / 2));
-  /* ONE COMMON WORD IS NO SENTENCE OF THE QUERY (search200 fix1, 2026-10-19). Where one typed word is enough for
-     `need` (a query of one or two words), the commoner word decided: an Answers topic its title names by the rare
-     word reprints a letter's line holding the common one ("people"), and the letter led the topic (hunt topical M4).
-     There the matched sentence (or window) holds half the typed words' rarity (log(1+N/df)) as well; a word the
-     index lacks weighs as the rarest (df 1), not nothing: "144" of "144 thousand" (the index holds 144000 whole).
-     A typed word counts held where a synonym or form the search read for it is, or a near-synonym a title meets it by
-     ("holy days" for "the sacred days"). */
+  /* Where one typed word is enough for `need`, the commoner one decided ("people"): the matched sentence holds half the typed
+       words' rarity (log(1+N/df)) as well. A word the index lacks weighs as the rarest, and a typed word counts as held where a
+       synonym or form the search read for it is ("holy days" for "the sacred days"). */
   let rare = null;
   if (need <= 1) {
     const n = (msIndex && msIndex.documentCount) || 1;
@@ -2041,20 +1831,10 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
       return h >= 0.5 * all;
     };
   }
-  /* AN ORIGINAL HOLDING THE RUN UP TO A WORD'S FORM (search200 R1, 2026-10-18). A reprint holding the typed run whole
-     gives way only to an original holding it as well (B3, below), and "as well" read the words as typed: an Answers
-     topic printing a letter's line with one word in another form ("My prophets" where the letter says "My prophet")
-     held the run, the letter did not, and the topic led its original. An original holding every typed word in a row,
-     each as typed or in another form of it (passage.js lemma), holds it as well.
-     ...OR WITH THE WORDS ITS REPRINT CUT (search200 sealed2, 2026-10-22). A Words To Live By entry prints a letter's line
-     with a small word or two cut ("I have written it on tablets of stone", where the letter says "For I have indeed
-     written it, even on tablets of stone"): the reader typing the entry's words held its run whole, the letter did not,
-     and the entry led its original. An original holding every typed word in order, so, within RUN_CUT words more than
-     were typed, holds it as well...
-     ...WITHIN ONE SENTENCE (sealed2 red team, rt3-08). The words a reprint cut sit inside its line: "the harlot has
-     deceived you" was read held by a letter's "the harlot! She has deceived you", two sentences, and the letter led
-     the Answers topic holding the line whole. The words between are counted within a sentence of the original (its
-     KJV wording read whole, as it has no sentence marks). */
+  /* An original holds the run as well as its reprint when it has every typed word in order, each as typed or in a form of it
+       (passage.js lemma: "My prophet" for "My prophets"), within RUN_CUT words more than were typed (an entry cuts a small word:
+       "I have written it on tablets of stone", "For I have indeed written it, even on tablets of stone") and within one sentence
+       ("the harlot! She has deceived you" is no "the harlot has deceived you"). The KJV wording has no sentence marks. */
   const typedLemmas = typed.map(lemma);
   /** Does text `x` hold the typed words as nearly as a reprint holding `own` of them in a row (near, 0..1)? */
   const asWell = (/** @type {string} */ x, /** @type {any} */ d, /** @type {number} */ own) => {
@@ -2071,30 +1851,24 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
     const e = out[i];
     const tier = ORIGINAL_TIER[e.doc.kind];
     if (!tier || !e.doc.text || named(e.doc)) continue;
-    // The typed words alone here, not their engine-matched forms the landing reads too: a form tipped one
-    // reprint's tie onto a sentence of another letter and the original lost first place (sr11, t158).
+    // The typed words alone here, not their engine-matched forms the landing reads too: a form tips a tie onto a sentence of
+        // another letter.
     let ex = matchExcerpt(e.doc.text, terms);
     let at = ex ? e.doc.text.indexOf(ex) : -1;
     const lower = (/** @type {string[]|undefined} */ ids) => (ids || []).filter((x) => D.has(x) && ORIGINAL_TIER[D.get(x).kind] < tier);
-    // A study's citation names the original of a quote of it, not of a passage described in other words
-    // ("passover study about the lamb when god struck the egyptians" asks for the study, not Exodus 12:27).
+    // A study's citation names the original of a quote of it, not of a passage described in other words ("passover study about
+          // the lamb when god struck the egyptians").
     const quoted = near(idOf.get(e) || '', e.doc) >= NEAR_PHRASE_MIN;
-    // A reprint holding the typed run whole (RUN_MIN words or more) gives way only to an original holding it as
-    // well (search200 B3, the tri bench: exact quotes led by a text holding part of them). The letter a sentence's
-    // key, its shingles or a cited verse names often words the typed stretch otherwise: the run crosses into a
-    // sentence the letter has not, or the reprint changed a word. A run both hold keeps the original first, and
-    // with none kept the topic is read as a topic (a letter just below holding the run comes up). A study's verse
-    // stays its original: a study quotes Scripture word for word, in the KJV or with His name restored, where the
-    // index prints the NKJV (a study quoting Acts 20:16 as the KJV words it).
+    // A reprint holding the typed run whole (RUN_MIN words or more) gives way only to an original holding it as well: the
+        // letter a key or a cited verse names often words the stretch otherwise. With none kept the topic is read as a topic.
+        // A study's verse stays its original: a study quotes Scripture in the KJV, the index prints the reader's Bible.
     const whole = typed.length >= RUN_MIN ? near(idOf.get(e) || '', e.doc) : 0;
-    /* A reprint holding the quote with its slips (search200 B4) gives way only to an original holding it as well: the
-       letter or verse a sentence's key, its shingles, a cite or the model's passage names may hold another of its lines
-       (a study's sentence beside the quote, or the verse a study quotes in another translation's words). */
+    /* A reprint holding the quote with its slips gives way only to an original holding it as well: what a key, a cite or the
+           model's passage names may hold another of its lines. */
     const holds = aligned && aligned.has(idOf.get(e) || '') ? aligned : null;
     if (asked && !holds && whole < NEAR_PHRASE_MIN) continue;   // a question or a description is no quote (above)
-    // ...a study held as a clear best (under ALIGN_HELD) gives way to the verse it quotes, its original, as keep() has it
-    // below: the study prints the verse's reference beside the quote ("John 3:16 For God so loved the world"), and the
-    // reference's numbers typed with the quote held the study clear of the verse (search200 sealed2, hunt rt1-shapes-27)
+      // ...a study held as a clear best (under ALIGN_HELD) gives way to the verse it quotes: it prints the reference beside the
+      // quote, and the reference's numbers typed with it held the study clear of the verse
     const quotes = holds && holds.bar < ALIGN_HELD && e.doc.kind === 'bible-study';
     const fit = (/** @type {string[]|null} */ f) => {
       if (!f || !holds) return f;
@@ -2108,16 +1882,14 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
       return k.length ? k : null;
     };
     let found = keep(sentenceOriginal(e.doc.text, ex, at, O, lower, keyWords, need, quoted, rare));
-    // A reprint the model found is read where it matched, when that sentence holds more of the query than the
-    // excerpt's does and names an original of its own (sr11 t324): the excerpt is the stretch thickest with typed
-    // words, and in an Answers topic that was a line of another letter it quotes, which then led the search.
+    // A reprint the model found is read where it matched, when that sentence holds more of the query than the excerpt's does
+          // and names an original of its own: in a topic the excerpt may be a line of another letter.
     if (typeof e.meaningStart === 'number' && e.meaningStart >= 0 && at >= 0) {
       const m = meantSentence(e.doc.text, e.meaningStart, ex, at, words);
       const f = m && keep(sentenceOriginal(e.doc.text, m.text, m.start, O, lower, keyWords, need, quoted, rare));
       if (m && f) { found = f; ex = m.text; at = m.start; }
     }
-    // A quote held nearly word for word sits where its small words are too ("blessed be the name of our lord":
-    // the content words sit thickest in "Blessed are those who Bless the name of The Lord", a line above it).
+    // A quote held nearly word for word sits where its small words are too ("blessed be the name of our lord").
     if (!found && typed.length > terms.length && quoted) {
       const ex2 = matchExcerpt(e.doc.text, typed);
       const at2 = ex2 ? e.doc.text.indexOf(ex2) : -1;
@@ -2136,8 +1908,7 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
         if (votes.size) found = keep([...votes.keys()].sort((a, b) => /** @type {number} */ (votes.get(b)) - /** @type {number} */ (votes.get(a))));
       }
     }
-    // A reprint the meaning brought up (meaningFirst noted the passage it matched): that passage's
-    // own runs name its original, with no typed word in it to cut an excerpt by.
+    // A reprint the meaning brought up: the matched passage's own runs name its original, with no typed word to cut by.
     if (!found && typeof e.meaningStart === 'number' && e.meaningStart >= 0) {
       const from = passageFrom(e.doc.text, e.meaningStart, lower);
       if (from.length) found = keep(from);
@@ -2155,28 +1926,23 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
       const pq = passageQuery(words);
       const share = srcs.length ? eachWording(docLemmas(id, e.doc.text), (t) => bestWindow(pq.query, t, pq.span)) : 0;
       const own = srcs.length ? near(id, e.doc) : 0;
-      // The entry is cut from its letter: whatever of the query it holds, a letter holding as much comes first
-      // (sr11, 2026-10-15: a bar of half the query kept "history has an end and christ is coming" on the entry at
-      // 0.46 with its letter holding the same 0.46; Corbin, DECISIONS 10-14: the original first, the reprint second).
-      // Cut from two letters: the first of them holding it so (sealed2).
+      // The entry is cut from its letter: a letter holding as much of the query comes first (the original first, the reprint
+            // second). Cut from two letters: the first of them holding it so.
       const src = share > 0 ? srcs.find((x) => holdsAsWell(x, pq, share) && (own < NEAR_PHRASE_MIN || asWell(x, D.get(x), own))) : undefined;
       if (src) found = fit([src]);
     }
-    // The keys hold one run of SHINGLE words in four: a line typed as long is that run itself, and a text below that
-    // holds it whole is its original ("for these have already passed from judgment into life": the letter, then The Blessed).
+    // The keys hold one run of SHINGLE words in four: a line typed as long is that run itself, and a text below that holds it
+          // whole is its original.
     if (!found && whole >= 1 && typed.length >= SHINGLE) {
       const f = lower(out.slice(i + 1, ORIGINAL_REACH).map((x) => idOf.get(x) || '')).filter((x) => asWell(x, D.get(x), whole));
       if (f.length) found = fit(f);
     }
     if (!found && e.doc.kind === 'answers') {
-      // A study or Holy Days text just below that holds the query as well, in one passage and in a row: it is what Answers reprints.
-      // A topic holding none of it (the model found it) is no measure: any text below held "as much" (sr11, 2026-10-15).
-      // A topic its title names by a typed word gives way to a study or Holy Days text only, holding what the topic holds
-      // of the rarer typed words (search200 fix1): a verse or letter below holding one or two typed words, or a study
-      // holding the common ones, took the place of "Regarding Demons" for "what about demons". A topic its title does not
-      // name still gives way to any original below holding the query as well: the letter or verse a quote is from.
-      // So does a topic its title names, when the reader typed a run of its words (RUN_MIN or more, NEAR_PHRASE_MIN
-      // held in a row): a quote's opening words find the letter it is from first ("for the great and terrible day of the").
+      // A study or Holy Days text just below that holds the query as well, in one passage and in a row, is what Answers reprints;
+            // a topic holding none of it (the model found it) is no measure.
+            // A topic its title names by a typed word gives way to such a text only, holding what the topic holds of the rarer typed
+            // words ("what about demons" is "Regarding Demons"). One its title does not name gives way to any original below holding
+            // the query as well, and so does a named one when the reader typed a run of its words.
       const id = idOf.get(e) || '';
       const pq = passageQuery(words);
       const share = eachWording(docLemmas(id, e.doc.text || ''), (t) => bestWindow(pq.query, t, pq.span));
@@ -2213,14 +1979,9 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
       entry = { score: e.score, doc: reshapeDoc(D.get(id)), terms: e.terms || [] };
       idOf.set(entry, id);
     }
-    /* THE VERSE IT QUOTES STAYS ABOVE IT (search200 fix1, the hunt bench). A verse holding the quote as well as the
-       reprint is the original's own original, so the lift does not put the original over it ("what is truth": John
-       18:38 sat between an Answers topic and John 18:37, the verse the topic's sentence names, and 18:37 was lifted
-       over it). The verses ranked between the reprint and the original, or within ORIGINAL_REACH of an original
-       brought in from outside, that hold the quote the way the original had to (B4's fit, else near and asWell)
-       and at least as nearly as the original does, by each measure, move up with it and stay above it, in their own
-       order. A verse holding less of it is no original of it: a query of small words ("the presence of the lord is
-       an", "he is risen the from the") finds many verses holding most of it, and they stay below. */
+    /* The verse an original quotes stays above it: the verses between the reprint and the original (or within ORIGINAL_REACH of
+           one brought in from outside) that hold the quote at least as nearly as it does, by each measure, move up with it in
+           their own order ("what is truth": John 18:38). One holding less of it stays below. */
     const end = j > i ? j : Math.min(out.length, ORIGINAL_REACH);
     const oid = idOf.get(entry) || '';
     const oNear = near(oid, entry.doc);
@@ -2241,23 +2002,18 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
     i++;   // the reprint now sits under it
   }
 }
-/* THE REPRINT RIGHT AFTER ITS ORIGINAL (sr11, 2026-10-15). Corbin (DECISIONS 10-14) on a letter that Words To Live
-   By later excerpts: "what surfaces first? The original, yes. But both should surface, with WTLB being second."
-   With the original first, a reprint of the passage it was found by sat anywhere below it (#7, #15, #100 on the
-   benchmark). The first text below that holds the passage's words in a row comes up second. A verse first keeps
-   its order: the letters quoting it are no reprints of it. */
+/* The reprint right after its original (Corbin: "The original, yes. But both should surface, with WTLB being second"): the
+   first text below that holds the passage's words in a row. A verse first keeps its order: the letters quoting it are no
+   reprints of it. */
 /** How far below the first result a reprint of its passage is looked for. */
 const REPRINT_REACH = 200;
 /** Words in a row a reprint shares with the passage (fewer when the sentence is shorter, five at least). */
 const REPRINT_RUN = 8;
 /** The results the screen shows first (its Best Matches): a verse quoted among them is shown. */
 const BEST_SHOWN = 5;
-/* THE VERSE A PASSAGE QUOTES, SHOWN WITH IT (search200 R1, 2026-10-18). A letter's line that quotes Scripture ("Or have
-   you forgotten this Scripture: For everyone to whom much is given...") was found by the letter's own words, and the
-   verse it quotes never came up: the reader saw the letter and not the Scripture it names. A clause of the passage
-   that is a verse's sentence word for word (QUOTED_KEY_MIN words or more, His name as printed, and one verse's, not a
-   formula many verses say) is that verse quoted: it comes up second, after a reprint of the passage's own words when
-   one is shown. A text holding only the quoted words is no reprint of the passage: it quotes the verse too. */
+/* The verse a passage quotes, shown with it: a clause of the passage that is a verse's sentence word for word (QUOTED_KEY_MIN
+   words or more, one verse's, no formula many say) comes up second, after a reprint of the passage's own words. A text
+   holding only the quoted words is no reprint of the passage. */
 /** Words, at least, of a clause that names the verse it quotes by its sentence. */
 const QUOTED_KEY_MIN = 8;
 /** The verses (one, or Matthew's two printings of it) whose sentence a passage clause is: [] when none or a formula. */
@@ -2270,12 +2026,8 @@ function quotedVerses(/** @type {string} */ clause) {
   const where = new Set(ids.map((id) => { const f = D.get(id); return (f.bookId === 'matthew-plain' ? 'matthew' : f.bookId) + ':' + f.chapterNum + ':' + f.verseNum; }));
   return where.size === 1 ? ids : [];
 }
-/* AN ANSWERS TOPIC FIRST: ITS PASSAGE'S REPRINT, THEN THE LETTER IT CITES (search200 R1, 2026-10-18). An Answers topic
-   that leads (its title typed, a heading of its own) opens on a passage it prints, a heading over a letter's excerpt
-   closed by its source ("~ [From “...” ~ Volume 2]"), and neither the other topic printing that passage nor the
-   letter came up: the reader saw one reprint, and not its original. As after a letter, the first text below holding
-   the passage's words in a row comes up second (the topic's own heading line, the letter's heading cut, HEADING);
-   then the text the excerpt cites, unless it is shown already. */
+/* An Answers topic first: the other topic printing its passage comes second, then the letter the excerpt cites by its source
+   line ("~ [From “...” ~ Volume 2]"), unless it is shown already. The topic's own heading line is cut (HEADING). */
 /** HEADING, one match at a time (no lastIndex carried between calls). */
 const HEADING_AT = new RegExp(HEADING.source, 'i');
 /**
@@ -2324,8 +2076,8 @@ function reprintSecond(out, terms, idOf, allowed) {
   const at = spans.findIndex((x) => x.end > st);
   const sp = at >= 0 ? spans[at] : null;
   let toks = sp ? kjvEncode(sp.text) : [];
-  // an Answers topic's sentence running into the heading of the letter it prints: the topic's own line before it
-  // (its heading), else the letter's words after it; the letter's heading is no one's words (HEADING)
+  // a topic's sentence running into the heading of the letter it prints: the topic's own line before it, else the letter's
+    // words after it
   if (topic && sp) {
     const h = HEADING_AT.exec(sp.text);
     if (h) toks = kjvEncode(h.index > 0 ? sp.text.slice(0, h.index) : sp.text.slice(h[0].length));
@@ -2345,16 +2097,13 @@ function reprintSecond(out, terms, idOf, allowed) {
       if (/[.!?]\s*$/.test(s)) break;
     }
   }
-  /* a reprint of the passage's own words: the first text below holding a run of them, the one holding the most of its
-     runs first (search200 sealed2, 2026-10-22: a letter sharing only the sentence's last words, "for they have refused
-     to accept Me as I truly am", came up second, and the Answers topic reprinting the whole sentence stayed at #12) */
+  /* a reprint of the passage's own words: the first text below holding a run of them, the one holding the most of its runs first
+       (not one sharing only the sentence's last words) */
   let slot = 1;
   if (toks.length >= 5) {
     const runs = toks.length <= REPRINT_RUN ? [toks] : [0, (toks.length - REPRINT_RUN) >> 1, toks.length - REPRINT_RUN].map((i) => toks.slice(i, i + REPRINT_RUN));
-    /* search200 audit n217 (s07.6): this scan cost 1.29 ms a search on a desktop over the open tri and hunt queries
-       (20 ms at most), up to 200 long texts and three patterns each. A word edge looked behind for, not matched, lets
-       the pattern start on its first letter (about a third less a text), and a text stops being read once the patterns
-       left cannot carry it past the best so far. The same text comes up. */
+    /* Up to 200 long texts, three patterns each: a word edge looked behind for, not matched, lets the pattern start on its
+           first letter, and a text stops being read once the patterns left cannot carry it past the best so far. */
     const res = runs.map((run) => new RegExp('(?<![a-z0-9])' + run.map(escapeRe).join('[^a-z0-9]+') + '(?![a-z0-9])', 'i'));
     let best = 0;
     let most = 0;
@@ -2387,9 +2136,7 @@ function reprintSecond(out, terms, idOf, allowed) {
 let ready = false;
 /** @type {Error|null} */ let buildError = null;
 /** `sig`: what the index was built from (cache.js dataSignature), for the check that it still is. */
-/** `restoredIn`: where a warm index was read, the search worker or the page (sr9). */
-/** `builtIn`: 'worker' when a cold build ran on the search worker (h8); `warmIn`: 'worker' when its warm read did;
-    `excerptsIn`: 'worker' when the Answers excerpts came with it (W7d). */
+/** `restoredIn`, `builtIn`, `warmIn`, `excerptsIn`: where each was read or made, the search worker or the page. */
 /** @type {{docCount?:number, buildMs?:number, collectMs?:number, insertMs?:number, cached?:boolean, translation?:string, sig?:string, restoredIn?:string, builtIn?:string, warmIn?:string, excerptsIn?:string, without?:string[]}} */ let stats = {};
 
 function now() {
@@ -2406,10 +2153,8 @@ function reshapeDoc(r) {
   return doc;
 }
 
-/** Put a built or restored index in use. The caches read from the last one go with it: a new index is
-    new texts behind the same ids (a translation change), and the phrase ranking's token cache must not
-    outlive the index it was read from. Cleared here, at the swap, not when the build starts: a search on
-    the old index while the new one builds would fill them again with the old texts. */
+/** Put a built or restored index in use. The caches read from the last one go with it: new texts stand behind the same ids.
+    Here, not when the build starts: a search on the old index meanwhile would fill them again. */
 function swapIn(/** @type {any} */ ms, /** @type {typeof stats} */ st) {
   WORKER_INDEX = null;
   STORE = null;
@@ -2436,28 +2181,21 @@ function swapIn(/** @type {any} */ ms, /** @type {typeof stats} */ st) {
   if (typeof document !== 'undefined') onIdle(() => { warmOriginals().then(() => warmExcerpts(ms)).then(passagesNow).then(yieldToPage).then(() => { const T = passagesNow(); if (T) T.named(); }).catch(() => {}); }, { timeout: 2000, fallbackDelay: 300 });
 }
 
-/* THE WARM INDEX IS READ ON THE SEARCH WORKER (sr9, 2026-10-14). MiniSearch.loadJSON restored it in one block on
-   the page's thread: JSON.parse of ~21 MB, then a Map per document field and per term, 244-262 ms on the S22
-   inside init. The search worker (worker-client.js) reads and parses it and hands it over in parts
-   (index-transfer.js), each received in a short task here. Where there is no worker (node, a WebView that does
-   not hand one the app's files, a worker that failed or does not answer) the page reads it, as before.
-   The worker is given up when it sends nothing for RESTORE_QUIET_MS: each part starts the wait again, so a slow
-   phone's restore is never cut off while its parts are still coming (sr9 refuter r1). */
+/* The warm index is read and parsed on the search worker (worker-client.js) and handed over in parts (index-transfer.js): in
+   one piece it held the page for 250 ms. Without a worker the page reads it. The worker is given up when it sends nothing for
+   RESTORE_QUIET_MS; each part starts the wait again. */
 const RESTORE_QUIET_MS = 20000;
-/* "REBUILD THE INDEX" BUILDS IT (sweep 2026-10-14 v100). rebuild() dropped the warm cache without waiting, and the
-   build it started read the cache before the delete landed and swapped the same index back in. The next build
-   after a rebuild() reads no cache, whichever call starts it (a search waiting on the index can). */
+/* The next build after a rebuild() reads no cache, whichever call starts it: the cache's delete may not have landed yet. */
 let coldNext = false;
 
-/* A BUILD THE APP STARTS AT LAUNCH RUNS IN IDLE TIME (search200 wave 3, U10.3). init({ background: true })
-   builds a chunk per idle turn (bounded by IDLE_TURN_MS), so a reader turning pages meanwhile is never behind
-   it. Any other init (the Search screen, a search) takes the build to full speed from its next chunk. */
+/* The app's build at launch ({ background: true }) runs a chunk per idle turn (bounded by IDLE_TURN_MS). Any other init takes
+   it to full speed from its next chunk. */
 const IDLE_TURN_MS = 1000;
 let paceIdle = false;
 /** @type {null | (() => void)} ends the idle turn a background build is waiting on */
 let hurryTurn = null;
 /** The wait between two chunks of a build: the next task, or the next idle turn for a background build.
-    @returns {Promise<any>} the idle turn's deadline when one came (requestIdleCallback's), else null */
+    @returns {Promise<any>} the idle turn's deadline when one came, else null */
 function buildTurn() {
   if (!paceIdle) return new Promise((r) => setTimeout(() => r(null), 0));
   return new Promise((r) => {
@@ -2467,7 +2205,7 @@ function buildTurn() {
     hurryTurn = () => { cancel(); end(); };
   });
 }
-/** The cached index for `sig`, or null when there is none; `key` names it on the worker that read it (its warm read).
+/** The cached index for `sig`, or null; `key` names it on the worker that read it.
     @returns {Promise<{ms: any, where: string, key?: string}|null>} */
 async function restoreIndex(/** @type {string} */ sig) {
   const w = searchWorker();
@@ -2487,22 +2225,15 @@ async function restoreIndex(/** @type {string} */ sig) {
   return { ms: asm.ms, where: 'page' };
 }
 
-/* A COLD BUILD RUNS ON THE SEARCH WORKER (search200 h8, 2026-11-04). On the page a cold build was the reader's
-   index ready ~11.7 s after a cold start at 4x CPU (headless Chrome): MiniSearch's inserts, ~1M tokens, paced to the
-   page's idle turns so a page turn is never behind them. The worker does them at its own full speed, beside the page:
-   the page collects the docs (buildDocs, it holds the corpora), sends them a part at a time, and assembles the index
-   from the parts the worker posts back as a restore's (index-transfer.js), each a short task. The worker writes the
-   warm cache itself, so the page never writes it either. Where there is no worker, or it fails part way,
-   the page builds as before. */
+/* A cold build runs on the search worker, at its own full speed beside the page: the page collects the docs (it holds the
+   corpora), sends them a part at a time, and assembles the index from the parts posted back. The worker writes the warm cache
+   itself. Without a worker, or when it fails part way, the page builds. */
 const BUILD_PART_DOCS = 1000;
 /** Names an index built or restored on the worker (buildOnWorker, restoreIndex). */
 let buildSeq = 0;
-/**
- * @param {any[]} docs
- * @param {string|null} save  the signature to keep the index under in the warm cache, null to keep it out
- * @param {((done:number, total:number) => void)|undefined} onProgress
- * @returns {Promise<{ms: any, insertMs: number, key: string}|null>} null: build it on the page
- */
+/** @param {any[]} docs @param {string|null} save  the signature to keep the index under, null to keep it out
+ *  @param {((done:number, total:number) => void)|undefined} onProgress
+ *  @returns {Promise<{ms: any, insertMs: number, key: string}|null>} null: build it on the page */
 async function buildOnWorker(docs, save, onProgress) {
   const w = searchWorker();
   if (!w) return null;
@@ -2521,8 +2252,7 @@ async function buildOnWorker(docs, save, onProgress) {
   }
 }
 
-/** Build the in-memory index for one translation (chunked for onProgress). `persist: false` keeps it
-    out of the warm cache (a corpus failed to load: that index must not replace a whole one there). */
+/** Build the index for one translation, in chunks. `persist: false` keeps it out of the warm cache (a corpus failed to load). */
 async function build(options) {
   options = options || {};
   const code = editionAsked(options) || 'nkjv';
@@ -2545,10 +2275,8 @@ async function build(options) {
     } catch { /* corrupt / blocked cache — fall through to a fresh build */ }
   }
 
-  // Cold build: collect docs (fast, ~55ms) then index (the slow part, 2 s on the S22 —
-  // chunked so the progress bar animates and the UI stays responsive). The
-  // signature is read again with the docs, in the same task: a corpus that
-  // arrived while the cache was read is in both or in neither.
+  // Cold build: collect the docs (~55 ms), then index them (2 s on the S22). The signature is read again with the docs, in the
+    // same task: a corpus that arrived while the cache was read is in both or in neither.
   const t0 = now();
   const builtSig = signatureOf(code);
   const docs = buildDocs({ translation: shownEdition(code) });
@@ -2563,10 +2291,8 @@ async function build(options) {
     return;
   }
   const ms = new MiniSearch(buildMiniSearchOptions());
-  // 500 at a time: a chunk of 2,000 held the main thread for about a second on a
-  // slow phone (UI audit 2026-09-27), and the box stalled under the reader's typing.
-  // A background build adds what its idle turn has room for (SLICE_MS when the turn timed out on a busy page):
-  // 500 at once held the S22 for 130-350 ms a chunk under the Scripture Web's pan (measure:s22, 2026-10-29).
+  // 2,000 at a time held a slow phone for a second. A background build adds what its idle turn has room for (SLICE_MS when the
+      // turn timed out on a busy page).
   const CHUNK = 500;
   /** @type {any} */ let turn = null;
   for (let i = 0; i < docs.length;) {
@@ -2593,32 +2319,22 @@ async function build(options) {
     sig: builtSig,
   });
   if (!persist) return;
-  // Persist for next session (fire-and-forget) once the reader is not waiting on it:
-  // serializing the index is one long task (1.7 s on a slow phone), and it ran the
-  // moment the build finished, so the first search froze behind it (UI audit
-  // 2026-09-27). It is written in shares of the page's frames now (cache.js saveKept).
+  // Kept for the next session once the reader is not waiting on it, in shares of the page's frames (cache.js saveKept):
+      // serializing the index is one long task.
   onIdle(() => { void saveKept(KEPT_INDEX, builtSig, indexParts(ms), () => msIndex === ms); }, { timeout: 15000, fallbackDelay: 3000 });
 }
 
-/* EVERY TEXT, FOR THE READER'S EDITION, BEFORE THE INDEX IS BUILT (sweep W2, 2026-10-13). buildDocs
-   reads the lazy corpus globals and skips, silently, any not loaded yet. Search waited for them on
-   mount only, so a query already there ("search this", a restored tab) or typed while they loaded
-   built from what had arrived: VOT letters, Answers or the studies could be missing from every search
-   for the session, and that partial index was cached over the whole one. A mount with no edition
-   built NKJV for a KJV reader, and a search during it was answered in NKJV words. So init loads the
-   corpora itself, whoever calls it, and builds for the edition asked; an index built from other data
-   than the corpora hold now (the signature differs: another edition, a corpus loaded since) is built
-   again, and a build under way for other data is followed by one for this, never returned for it. */
+/* EVERY TEXT, FOR THE READER'S EDITION, BEFORE THE INDEX IS BUILT. buildDocs skips any corpus not loaded yet, so init loads
+   them itself, whoever calls it, and builds for the edition asked. An index built from other data than the corpora hold now
+   (the signature differs) is built again, and a build under way for other data is followed by one for this. */
 /** The lazy loaders of every corpus the index reads (index.html, translations.js), each a window global. */
 const CORPUS_LOADERS = ['__loadBibleCorpus', '__loadMatthewCorpus', '__loadVotCorpus', '__loadAnswersCorpus', 'loadBibleStudies'];
-/** The side a reader misses when one of them did not load; the Bible is there without the Study Bible's notes. */
+/** The side a reader misses when one of them did not load. */
 const LOADER_SIDE = /** @type {Record<string, string>} */ ({ __loadBibleCorpus: 'scriptures', __loadVotCorpus: 'volumes', __loadAnswersCorpus: 'volumes', loadBibleStudies: 'volumes' });
 
-/** Load every corpus and the edition's own text, then the word files. `all`: every corpus loaded; a failed load
-    leaves its global out, which the signature records, so the index is built again once it loads. `without`: the sides it left out.
-    A background build takes one file at a time and lets a recording the reader asked for go first (12-24: all at once, a
-    first visit's letter spoke 59 to 95 s after his tap at 1.5 Mbit/s, 31 to 49 so). Search opened meanwhile calls init
-    itself, which waits for none of this. */
+/** Load every corpus and the edition's own text, then the word files. `all`: every corpus loaded; a failed load is in the
+    signature, so the index is built again once it loads. `without`: the sides it left out. A background build takes one file
+    at a time and lets a recording the reader asked for go first. */
 function loadCorpora(/** @type {string} */ code, background = false) {
   /** @type {Promise<any>} */ let turn = Promise.resolve();
   const inTurn = (/** @type {() => any} */ load) => (background ? (turn = turn.then(() => new Promise((go) => whenLineFree(() => go(null)))).then(load)) : load());
@@ -2629,8 +2345,7 @@ function loadCorpora(/** @type {string} */ code, background = false) {
   if (code !== 'nkjv' && typeof loadTranslation === 'function') {
     loads.push(call(loadTranslation, [code]).then((ok) => ok && !!w['BIBLE_' + code.toUpperCase()]));
   }
-  // the alignment's lexicon (B7), the KJV wording (kjv-twin.js), what readers type (search-data.js), which verses matter most
-  // (worth.js): a text search waits for them, not the build
+  // what a text search waits for, not the build
   for (const load of [() => (LEXICON.start(true) || {}).done, () => (loadKjvTwin(true) || {}).done, readerWords, worthReady]) void inTurn(load);
   return Promise.all(loads).then((oks) => ({ all: oks.every(Boolean), without: [...without] }));
 }
@@ -2638,15 +2353,12 @@ function loadCorpora(/** @type {string} */ code, background = false) {
 /** The Bible the New Testament is read in: the edition itself, but beside the Septuagint. @param {string} code */
 const ntOf = (code) => bibleFor(code, 'john');
 
-/* THE EDITION THE READER CAN SHOW (search200 wave 3, RC.6, 2026-10-23). The Bible shows an edition only while its
-   text is in memory (translations.js isTranslationLoaded), else NKJV. Offline, WEB picked and not on the phone, the
-   index was built "for WEB": NKJV words badged WEB, and a sparse overlay without its own text read its base's words,
-   which the reader never shows. The docs are built from the edition shown; the signature still names the one picked
-   with its text absent, so the index is built again the moment that text is in memory. */
+/* The Bible shows an edition only while its text is in memory (isTranslationLoaded), else NKJV. The docs are built from the
+   edition shown; the signature names the one picked with its text absent, so the index is built again once it is there. */
 /** @param {string} code */
 const shownEdition = (code) => (isTranslationLoaded(code) && isTranslationLoaded(ntOf(code)) ? code : 'nkjv');
-/** What an index for this edition would be built from now (cache.js). Beside the Septuagint the Bible read before it belongs to that:
-    KJV, then LXX, then BSB, then LXX found the index kept the first time, with the KJV's words in the New Testament. @param {string} code */
+/** What an index for this edition would be built from now (cache.js). Beside the Septuagint the Bible read before it belongs
+    to that. @param {string} code */
 const signatureOf = (code) => dataSignature(code) + (ntOf(code) === code ? '' : '|nt:' + ntOf(code) + (isTranslationLoaded(ntOf(code)) ? 1 : 0));
 
 /** The edition a call names. A reader of the Hebrew and Greek types English: he searches the NKJV. */
@@ -2666,9 +2378,8 @@ function isCurrent(/** @type {{translation?:string}|undefined} */ options) {
 }
 
 /**
- * Build (or rebuild) the index for an edition from every corpus. Concurrent calls
- * for the same data share one build. SearchScreen calls this on mount; the app calls it at launch
- * with `background: true` (search/warm-at-launch.js), which builds in idle time until another call asks.
+ * Build (or rebuild) the index for an edition from every corpus; concurrent calls for the same data share one build. The
+ * app calls it at launch with `background: true` (search/warm-at-launch.js), idle time only until another call asks.
  * @param {{translation?:string, onProgress?:(done:number,total:number)=>void, background?:boolean}} [options]
  * @returns {Promise<boolean>}
  */
@@ -2678,8 +2389,7 @@ function init(options) {
   const opts = { ...options, translation: code };
   // someone is waiting for this index now: a background build goes at full speed from here
   if (!opts.background && paceIdle) { paceIdle = false; if (hurryTurn) hurryTurn(); }
-  // One build at a time (each swaps in its index): this call is looked at again when it ends.
-  // A build for this edition that fails fails this call; one for another edition does not.
+  // One build at a time: this call is looked at again when it ends. A build for this edition that fails fails this call.
   if (building) return buildingFor === code ? building.then(() => init(opts)) : building.then(() => init(opts), () => init(opts));
   return loadCorpora(code, !!opts.background).then(({ all, without }) => {
     if (building) return init(opts); // another call started one while the corpora loaded
@@ -2693,12 +2403,10 @@ function init(options) {
   });
 }
 
-/** The meaning search loads once the words index is up, when the page is idle (the browser only: node callers start it).
- *  Its files are ~45 MB on the web, renamed with each meaning pack (platform-2, audit 2026-11-23): on Data Saver, mobile
- *  data or a phone that cannot tell (download-gate bulkDownloadsOk), launch starts nothing, and the first text search
- *  the model was not ready for starts it, behind that search (meaningHeld). Files already kept on the phone cost
- *  nothing, so they load at launch on any link: held, the first search showed a list found by its words alone and
- *  swapped it about a second later, on every open away from Wi-Fi (S22, 2026-12-22). */
+/** The meaning search loads once the words index is up, when the page is idle (the browser only). Its files are ~45 MB: on
+ *  Data Saver, mobile data or a phone that cannot tell (download-gate bulkDownloadsOk) the first text search it was not ready
+ *  for starts it, behind that search. Files already on the phone load at launch on any link: held, the first search's list
+ *  was swapped a second later. */
 let meaningHeld = false;
 function startMeaningWhenIdle() {
   if (typeof document === 'undefined') return;
@@ -2807,10 +2515,8 @@ function headedPassage(query, bookId) {
   return { kind: 'named-passage', bookId: book, bookTitle: (searchData().BOOK_DISPLAY || {})[book] || s.title, chapter: s.ch, chapterEnd: null, verseStart: s.v, verseEnd: s.ve, label: s.heading };
 }
 
-/**
- * Whether a line goes on past a passage's name in small words, and only a verse elsewhere says so much: "in the beginning was the"
- * is John 1:1, still being typed, and no name of Genesis 1. @param {string} query @param {any} p @returns {boolean}
- */
+/** Whether a line goes on past a passage's name in small words, and only a verse elsewhere says so much: "in the beginning was
+ *  the" is John 1:1, still being typed. @param {string} query @param {any} p @returns {boolean} */
 function typedPast(query, p) {
   const run = joinApostropheS(kjvEncode(query)), said = run.length > RUN_MIN && isStopTerm(run[run.length - 1]) ? runHolders(run) : null;
   const verses = [...(said || new Map()).keys()].map((id) => msIndex.getStoredFields(id)).filter((/** @type {any} */ d) => d.kind === 'verse');
@@ -2820,71 +2526,51 @@ function typedPast(query, p) {
 /**
  * Execute a search.
  * @param {string} query
- * `limit` caps the hits in all; `perVolume`, when given, caps each collection's own
- * (doc.volumeId: 'bible', 'v7', 'answers'...). A single total let the Bible's verses
- * fill the whole budget in the All corpus: "love" kept 90 of its 379 volume hits and
- * "lord" 125 of 890, with no sign anything was missing. `capped` names every
- * collection that hit its cap (it may hold more), `truncated` says the total did.
- * `_corrected` and `_apart` are the engine's own: this search is the re-run of a corrected query, or of a line as the texts print it (asPrinted).
- * `nearWords`: a near spelling the search did not use ({ from, to }), for the screen to offer as "Did you mean".
- * `absent`: each typed word that is a real word no text holds; the results are what the other words found.
- * `lost`: each typed word no text holds, no real word the search knows and near none it holds.
- * `lacks`: the typed words no verse says, and those no text of the Volumes says.
- * `instead`: for an absent word that may be a slip of a held one ({ from, to }), that word, for the screen to offer.
  * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string,chapters?:[number,number]}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _apart?:boolean, _unquoted?:boolean, _printed?:boolean, _topic?:boolean, _story?:boolean, _side?:string|null, _what?:boolean, _typed?:string, signal?:{aborted:boolean}}} [options]
- * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
- * `corrections` lists each typed word that found nothing of its own and was
- * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
- * `meaningLater`: a text search the meaning model was not ready for ran on the words alone; whenMeaningReady() says when to ask again.
- * `passage`: the Bible story asked for, found whole (passages.js); page-order.js places it among the verses.
- * `side`: that of the book or collection named beside the words (searchNamed).
+ *   `limit` caps the hits in all, `perVolume` each collection's own (doc.volumeId): a total alone let the Bible's verses fill it.
+ *   `signal`: when it is aborted the search stops at its next turn: `aborted: true`, no results.
+ *   Those with a "_" are the engine's own: the re-run of a corrected query, of a line as the texts print it (asPrinted) ...
  * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, passage?:ReturnType<typeof bestPassage>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], lost?:string[], lacks?:{scriptures:string[], volumes:string[]}, stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean, side?:string}>}
+ *   `capped`: every collection that hit its cap; `truncated`: the total did.
+ *   `corrections`: each typed word searched as the nearest indexed one instead ({ from: 'shephard', to: 'shepherd' }).
+ *   `nearWords`: a near spelling the search did not use, to offer. `absent`: each typed word that is a real word no text holds;
+ *   `instead`: a held word one of those may be a slip of. `lost`: each typed word no text holds, near none it holds.
+ *   `lacks`: the typed words no verse says, and those no text of the Volumes says.
+ *   `meaningLater`: the meaning model was not ready; whenMeaningReady() says when to ask again.
+ *   `passage`: the Bible story asked for (passages.js); page-order.js places it among the verses.
+ *   `side`: that of the book or collection named beside the words (searchNamed).
  */
 async function searchWords(query, options) {
   options = options || {};
   let limit = options.limit || 200;
   const corpus = options.corpus || 'all';
 
-  /* THE PARSE GOES FIRST, BECAUSE IT NEEDS NO INDEX (search-6). `parseReference`
-     reads only the `searchData()` tables, which ship in bundle-a and are loaded
-     before the app renders — the suggest box already relies on that, answering at
-     one character with no index at all.
-
-     `await ensureReady` used to sit above this line, so a command and every
-     structured reference waited for a cold build and then returned
-     `results: []` without ever touching MiniSearch. The reader typed "gen 1" and
-     got nothing till it was done, for a lookup the index has no part in.
-
-     ONLY THE TEXT BRANCH WAITS NOW, and it waits in the same place it always did
-     — the wait was moved, not removed. A case asserts a text query still builds,
-     because "the index was not built" is otherwise satisfied by a search() that
-     stopped building for everything. */
+  /* The parse goes first: parseReference needs no index, and a reference answers while the index is still being built. Only a
+       text query waits for it, below. */
   query = expandContractions(query);
   await readerWords(); // the named passages it may be: a small file, waited for once
   setSearchEdition(editionOf(options)); // a Spanish edition reads its own small words, synonyms and books (search-data.js)
   // (what something is, "what is pentecost", asks for no place by that name: its texts, not the card)
   let parsed = options._what ? parseTextQuery(query) : readReference(query, { corpus });
   if (!parsed) return { parsed: null, results: [] };
-  // Command + structured references (bible / book / letter / named-passage) are
-  // answered by a direct-nav card built in the UI — skip text search entirely.
-  // ...unless the reference may be words too ("rebuke one": ref-parser's alsoText), which are searched under the card.
+  // A command or a structured reference is its card's (the page's), with no text search, unless it may be words too ("rebuke
+    // one": ref-parser's alsoText), which are searched under it.
   if (NAV_ONLY_KINDS.has(parsed.kind) && !parsed.alsoText) return { parsed, results: [], parsedTerms: [], textQuery: null };
 
   await ensureReady(options);
   await warmOriginals();
   await LEXICON.ready();
   await worthReady();
-  // a search the screen moved past while it waited to start stops here, not at its first page turn (search200 bugcheck #11)
+  // a search the screen moved past while it waited to start stops here
   if (options.signal && options.signal.aborted) return { parsed, results: [], aborted: true };
-  // rebuild() dropped the index while this search waited (sweep 2026-10-14 v061): it waits for the new one
+  // rebuild() dropped the index while this search waited: it waits for the new one
   if (!msIndex) return searchWords(query, options);
   if (parsed.kind === 'text' && !options._apart) {
     const printed = asPrinted(query);
     if (printed !== query) return searchWords(printed, { ...options, _apart: true });
   }
-  /* A REFERENCE TYPED WITH WORDS (search200 fix1, ref-edge.js): "john 3 16 for god so loved the world" is the
-     verse's card, and the words beside the reference are what is searched under it (`textQ`), not its numbers and
-     book name as words a text must hold. Read here, once the index can say the verse is there. */
+  /* A reference typed with words ("john 3 16 for god so loved the world") is the verse's card, and the words beside it are what
+       is searched under it (`textQ`). Read here, once the index can say the verse is there. */
   if (parsed.kind === 'text') {
     const edge = edgeReading(query, { corpus }, refFacts());
     if (edge) parsed = edge;
@@ -2899,10 +2585,8 @@ async function searchWords(query, options) {
   if (parsed.kind === 'named-passage' && typedPast(query, parsed)) parsed = parseTextQuery(query);
   const typedQ = typeof parsed.text === 'string' && parsed.text.trim() ? parsed.text : query;
   const textQ = parsed.kind === 'named-passage' ? asPrinted(undescribed(typedQ)) : undescribed(typedQ);
-  /* A question read by its frame (questionFrame), for the gates that turn the meaning on. Not a query some text holds
-     word for word, whole ("who do men say that i am" is Mark 8:27 asked, not a question about men): that is a quote.
-     Nor a run too common to settle it (runHolders null): a short question of common words is more likely a quote than
-     a subject. Nor one with operators or a quoted phrase. */
+  /* A question read by its frame (questionFrame), for the gates that turn the meaning on. Not one some text holds word for
+       word ("who do men say that i am"), nor a run too common to settle it (runHolders null), nor one with operators or quotes. */
   let frame = parsed.kind === 'text' && options.useStopWords !== false && !/["+]|(^|\s)-\S/.test(textQ) ? questionFrame(textQ) : null;
   // a topic taken out of its question (search, ask.js) is a subject still: two words or more, the meaning reads it
   const topical = !!options._topic && parsed.kind === 'text' && textQ.split(/\s+/).filter((w) => !isStopTerm(w)).length > 1;
@@ -2912,18 +2596,14 @@ async function searchWords(query, options) {
   }
   if (topical && !frame) frame = { frame: '', rest: textQ };
 
-  /* THE RANKING GIVES THE PAGE TURNS (sr7, 2026-10-14). With the originals read, a first search still
-     ranked in one block: 110-400 ms on a desktop, about 350 ms on the S22, under the reader's typing. In
-     a browser it gives the page a turn whenever SLICE_MS is spent, in its loops over units, hits and
-     candidates (node, the bench and the tools, ranks in one pass). An index swapped in meanwhile (another
-     edition) starts the search over on it; a search the screen has moved past (`signal` aborted) stops
-     at its next turn instead of ranking for nobody. */
+  /* A ranking gives the page a turn whenever SLICE_MS is spent (node ranks in one pass). An index swapped in meanwhile starts
+       the search over on it; a search the screen has moved past (`signal` aborted) stops at its next turn. */
   const inUse = msIndex;
   const twinInUse = TWIN_READ;
   const sliced = typeof document !== 'undefined';
   let sliceEnd = now() + SLICE_MS;
   const spent = () => sliced && now() >= sliceEnd;
-  /** The page's turn: null to go on, else what this search returns (stopped, or run again on the new index or KJV wording). */
+  /** The page's turn: null to go on, else what this search returns (stopped, or run again on the new index or wording). */
   const pause = async () => {
     await yieldToPage();
     sliceEnd = now() + SLICE_MS;
@@ -2932,28 +2612,13 @@ async function searchWords(query, options) {
     return null;
   };
 
-  /* search-2— A BARE BOOK NAME AND A NAMED-PASSAGE KEY KEEP THEIR CARD AND ALSO
-     RUN THE TEXT PIPELINE. Until now every non-text parse returned `results: []`,
-     so a reader who typed "Revelation" got a card to the book and not one verse
-     containing the word. The cost landed on the book names that are also ordinary
-     English words: Numbers, Judges, Kings, Chronicles, Job, Psalms, Proverbs,
-     Song, Acts, Revelation, Lamentations, James, Jude.
-
-     The card is untouched — SearchScreen already renders direct entries ABOVE the
-     results list — so the reader who wanted the book loses nothing and the reader
-     who wanted the word stops being told there is nothing. Agent design
-     (2026-09-06): card first, text below, capped; the full results stay reachable.
-
-     `parsed` stays the NAV kind, because that is what builds the card; the text
-     pipeline needs the same query parsed as TEXT, which is what `p` is. Two
-     readings of one query, and the return carries both. */
+  /* A bare book name or a passage's name keeps its card and has texts under it: Numbers, Judges, Acts, Job and Mark are words
+       too. `parsed` stays the card's kind; `p` is the same query read as text. */
   const navAlso = parsed.kind !== 'text';
   const useStop = options.useStopWords !== false;
   const read = navAlso || textQ !== typedQ ? parseTextQuery(textQ) : parsed;
-  /* A BARE WORD BESIDE A QUOTED PHRASE IS A WORD THE TEXT HOLDS (sweep 2026-10-14 v001). Only the phrase was
-     searched, so '"love one another" brethren' showed every text holding the phrase, ranked and marked as if
-     "brethren" was never typed. It narrows the phrase as a +word does (a small word aside); a phrase and word
-     no text holds together fall back to the words unquoted, as a quote nothing holds does. */
+  /* A word beside a quoted phrase narrows it as a +word does (a small one aside); a phrase and word no text holds together
+       fall back to the words unquoted. */
   let p = read.phrase && read.terms && read.terms.length
     ? { ...read, must: read.must.concat(read.terms.map(withoutPossessive).filter((t) => !(useStop && isStopTerm(t)))), terms: [] }
     : read;
@@ -2962,13 +2627,11 @@ async function searchWords(query, options) {
   const D = searchData();
   const terms = (p.phrase ? p.phrase.split(/\s+/) : p.terms.map(withoutPossessive)).concat(p.must);
 
-  // All-stop-word query → no searchable content. Not a quoted phrase: "and it was so" (Genesis 1), quoted,
-  // means those words in that order, which the phrase filter checks (sweep 2026-10-14 v016). One small word
-  // in quotes ("the") is no run of words: it is in nearly every verse, quoted or not.
+  // All small words: nothing to search. Not a quoted phrase ("and it was so"), which is those words in that order; one
+    // small word in quotes is no run of words.
   const quotedRun = !!p.phrase && kjvEncode(p.phrase).length >= 2;
-  /* ...but SMALL_RUN_MIN small words or more, unquoted, are a run of words (search200 B3): "and it was so" found
-     nothing unless quoted. They are searched as the run, as if quoted (every text shown holds it), and the card marks
-     the run; a run no text holds is the small words alone, as before. */
+  /* ...but SMALL_RUN_MIN small words or more, unquoted, are searched as the run, as if quoted; one no text holds is the small
+       words alone. */
   // (the words as typed: the parse eats "AND", "OR" and "NOT" typed in capitals as operators)
   const smallRun = useStop && !quotedRun && !p.phrase && !options._unquoted && !p.must.length && !p.mustNot.length &&
     terms.length && terms.every(isStopTerm) && kjvEncode(textQ).length >= SMALL_RUN_MIN ? String(textQ).trim() : '';
@@ -2980,19 +2643,16 @@ async function searchWords(query, options) {
   else { filtered = terms.filter((t) => !isStopTerm(t)); if (!filtered.length) filtered = terms; }
   if (!filtered.length && !p.phrase) return { parsed, results: [], parsedTerms: filtered, textQuery: p };
 
-  // Build search units (literal + synonyms): search/stage-units.js. `ctx` is the run's state, read and written by each stage.
+  // `ctx` is the run's state, read and written by each stage
   /** @type {any} */ const ctx = { options, p, filtered, D, navAlso, spent, pause, eng: ENGINE };
   searchUnits(ctx);
   const { units } = ctx;
 
-  /* What the reader wants found: a -word is ruled out, not typed, and a +word is its word (sweep 2026-10-14 v002).
-     Read as typed, "Q -x" asked the texts to hold the run "Q x", so the passage quoted lost its phrase and
-     original boosts to a word the reader excluded; and the -word counted toward the words that make a keyword
-     search, so "to the false prophets -x" was searched as a passage. */
+  /* What the reader wants found: a -word is ruled out, not typed, and a +word is its word. With the -word read as typed the
+       passage quoted lost its run, and a keyword search became a passage. */
   const wanted = bareNames((p.must && p.must.length) || (p.mustNot && p.mustNot.length) ? wantedQuery(textQ) : textQ);
-  /* A word or two is a keyword search, and a word in a title is the strongest sign of
-     the text meant ("144000", "false prophets"). More is a passage or a title typed out,
-     and the original of a passage comes before the texts that reprint it. */
+  /* A word or two is a keyword search, and a word in a title the strongest sign of the text meant. More is a passage or a title
+       typed out, and the original of a passage comes before the texts that reprint it. */
   const STOP_TRIMMED = D.STOP_WORDS_TRIMMED;
   const contentWords = p.phrase
     ? kjvEncode(p.phrase).filter((t) => !(STOP_TRIMMED && STOP_TRIMMED.has(t))).length
@@ -3005,11 +2665,7 @@ async function searchWords(query, options) {
   // THE TYPO FALLBACK: search/stage-typo.js
   { const r = await typoFallback(ctx); if (r) return r; }
   /** @type {Array<{from: string, to: string}>} */ const corrections = ctx.corrections;
-  /* A CORRECTED QUERY IS SEARCHED AS THAT QUERY (2026-09-27). "Showing results for
-     shepherd" showed 152 results where "shepherd" shows 171 (the UI walk): the
-     corrected word was searched bare, without the synonyms, forms and phrase ranking
-     the same word gets when typed. Re-run the query with the corrections put in, and
-     report them. */
+  /* A corrected query is searched as that query, with the synonyms, forms and phrase ranking it gets when typed. */
   if (corrections.length && !options._corrected) {
     const fixedQuery = applyCorrections(query, corrections);
     if (fixedQuery !== query.trim()) {
@@ -3021,7 +2677,7 @@ async function searchWords(query, options) {
   // THE WORDS' RANKING: search/stage-rank.js
   { const r = await rankWords(ctx); if (r) return r; }
   const { rankedIds, run } = ctx;
-  // A QUOTE REMEMBERED WITH ITS SLIPS (search200 B4): search/stage-align.js
+  // a quote remembered with its slips
   { const r = await alignQuote(ctx); if (r) return r; }
   // THE VERSES THAT MATTER MOST, for a word or a topic: search/worth.js
   byWorth(ctx);
@@ -3032,10 +2688,7 @@ async function searchWords(query, options) {
   const out = [];
   /** @type {Map<any, string>} */ const idOf = new Map();
   const seen = Object.create(null);
-  // A quoted phrase and +/- words match WORDS, on the index's own tokens
-  // (kjvEncode folds case, accents and both apostrophes, and splits on every
-  // punctuation mark). The raw substring test this replaces missed "shepherd; I"
-  // and the curly "Lord’s", and read "heart" as containing "art" (v07-02).
+  // A quoted phrase and +/- words match words, on the index's own tokens: no "art" in "heart", and "Lord’s" either way.
   const phraseToks = p.phrase ? kjvEncode(p.phrase) : null;
   const hasMust = !!(p.must && p.must.length);
   const hasMustNot = !!(p.mustNot && p.mustNot.length);
@@ -3050,17 +2703,12 @@ async function searchWords(query, options) {
   const volCount = Object.create(null);
   const capped = Object.create(null);
 
-  /* ONE TEST OF WHAT A SEARCH MAY SHOW (sweep W1, 2026-10-13). After this loop the meaning search
-     adds the model's best texts and originalsFirst puts an original above its reprint, and both took
-     documents straight from the index: a Scriptures-only search, a book or volume scope, the link
-     picker's corpus chip or a -word let up to ten texts from outside it into the top 30. Every
-     document a search shows passes `allowed` (the reader's collection and scope, and the quoted, +
-     and - words), and shows once; what the meaning and originalsFirst add counts in its collection's cap. */
+  /* ONE TEST OF WHAT A SEARCH MAY SHOW: every document, those the meaning search and originalsFirst bring too, passes `allowed`
+       (the reader's collection and scope, and the quoted, + and - words), shows once, and counts in its collection's cap. */
   const inScope = (/** @type {any} */ d) => (!corpusFilter || d.corpus === corpusFilter) &&
     (!scopeBookId || (d.bookId === scopeBookId && (!fromCh || (d.chapterNum >= fromCh && d.chapterNum <= toCh)))) && (!scopeVolumeId || d.volumeId === scopeVolumeId);
-  /* ...read in the token store (search200 B3): kjvEncode'ing every text the loop below passes over, a quoted phrase
-     of common words read thousands of texts anew per search. The store holds text and title; a heading and a ref
-     (a collection's name, "John 3:16") are read apart, with the title, where the store has not the run. */
+  /* ...read in the token store, which holds text and title; a heading and a ref are read apart, with the title, where the
+       store has not the run. */
   const S = storeNow();
   const asIds = (/** @type {string[]} */ run) => run.map((t) => { const id = S && S.ids.get(t); return id === undefined || id === null ? -1 : id; });
   /** A phrase or a word as typed, and with what the texts print with a hyphen in its parts ("+bethel": Beth-el). */
@@ -3070,8 +2718,7 @@ async function searchWords(query, options) {
     if (!phraseToks && !hasMust && !hasMustNot) return true;
     const sid = S ? storeSpan(S, d.id) : null;
     if (!S || sid === null) {
-      /* read as the store reads it (nightly 11-01 #3): the phrase and + words in the KJV wording too, so a search
-         before the store is read finds the texts it finds after */
+      /* read as the store reads it: the phrase and + words in the KJV wording too */
       const own = kjvEncode((d.text || '') + ' ' + (d.title || '') + ' ' + (d.heading || '') + ' ' + (d.ref || ''));
       const twin = phraseToks || hasMust ? withKjv(msIndex, msIndex && msIndex._idToShortId.get(d.id), kjvEncode((d.text || '') + ' ' + (d.title || ''))) : [];
       const gap = twin.indexOf(TWIN_SEP);
@@ -3082,7 +2729,7 @@ async function searchWords(query, options) {
     const holds = (/** @type {ReturnType<typeof ways>} */ typed, own = false) => typed.some(({ run, ids }) => storeWordsAt(S, sid, ids, own) >= 0 || hasTokenRun(sideToks(), run));
     if (phraseToks && !holds(phraseWays)) return false;
     if (!mustWays.every((w) => holds(w))) return false;
-    // a -word in the words the card shows alone: a verse's KJV wording is not on it (nightly 11-01 #3)
+    // a -word in the words the card shows alone
     return !mustNotWays.some((w) => holds(w, true));
   };
   const allowed = (/** @type {any} */ d) => inScope(d) && holdsWords(d);
@@ -3094,9 +2741,8 @@ async function searchWords(query, options) {
     return true;
   };
 
-  /* A TEXT HOLDING ONLY THE SMALL WORDS ANSWERS NOTHING (2026-12-23): "rapture of the church" listed 1,726, most of them
-     for "of the", and "the nephilim", a word in none, 373 letters for "the". Kept: the typed words in a row or nearly, a
-     word in none by its other forms ("yahusha"), and a topic's own verses (worth.js), which need hold none. */
+  /* A text holding only the small words answers nothing ("rapture of the church" listed 1,726, most of them for "of the").
+       Kept: the typed words in a row or nearly, a word in none by its other forms ("yahusha"), and a topic's own verses. */
   const { termMask, kjvMask, saidIn, runAt, nearOf } = ctx;
   const content = contentBits(units), told = content & (saidIn.scriptures | saidIn.volumes) || content;
   const small = (/** @type {string} */ id) => !!told && id in termMask && !((termMask[id] | (kjvMask[id] || 0)) & told) && !(id in runAt) && !((nearOf[id] || 0) >= NEAR_PHRASE_MIN);
@@ -3107,9 +2753,8 @@ async function searchWords(query, options) {
     const id = rankedIds[h];
     const doc = docLookup[id];
     if (!doc || !inScope(doc) || (small(id) && !(ctx.inTopic && ctx.inTopic({ doc })))) continue;
-    // Before the word filters, which tokenise the whole doc: a full collection
-    // costs nothing more to pass over. (A doc the filters would have refused can
-    // mark its collection capped, so "400+" may mean exactly 400; never fewer.)
+    // Before the word filters, which read the whole doc: a full collection costs nothing more to pass over. (A doc the filters
+        // would have refused can mark it capped, so "400+" may mean exactly 400; never fewer.)
     const vid = doc.volumeId || '';
     if (perVolume && (volCount[vid] || 0) >= perVolume) { capped[vid] = true; continue; }
     if (!holdsWords(doc) || !fresh(doc)) continue;
@@ -3129,11 +2774,11 @@ async function searchWords(query, options) {
   { const r = await meaningFuse(ctx); if (r) return r; }
   keepTopic(ctx);   // a known topic's verses lead the verses still (worth.js)
   /** @type {Awaited<ReturnType<typeof semanticDocs>>} */ const sem = ctx.sem;
-  /** A search the model was not ready for: its words' order stands, and says the meaning comes later (semanticReady). */
+  /** The model was not ready: the words' order stands, and says the meaning comes later. */
   const meaningLater = ctx.meaningLater;
   if (meaningLater && meaningHeld) { meaningHeld = false; void startSemantic(); }
-  // THE ORIGINAL BEFORE ITS REPRINT, the collections' caps, Matthew once: search/stage-originals.js
-  // ("a letter about ..." describes the letter: its original leads, as for a quote)
+  // the original before its reprint, the collections' caps, Matthew once ("a letter about ..." describes the letter: its
+    // original leads, as for a quote)
   Object.assign(ctx, { typedQ, topical: !!options._topic && options._side !== 'volumes', inScope, perVolume, capped });
   originalsStage(ctx);
   keepTopic(ctx);   // (and once an original has taken its reprint's place)
@@ -3146,11 +2791,7 @@ async function searchWords(query, options) {
   { const r = await finishResults(ctx); if (r) return r; }
   /** Texts were left past the limit. */
   const over = ctx.over;
-  /* A QUOTED PHRASE NOTHING HOLDS IS SEARCHED AS ITS WORDS (search audit 2026-09-27).
-     A quote remembered one word off ("the earth shall grow old like a garment", where
-     the letter says "will") showed "No results" with the letter a word away; the
-     reader had to know to take the quote marks off. `unquoted` names the phrase, so
-     the screen can say what it did. */
+  /* A quoted phrase nothing holds is searched as its words, and `unquoted` names it, so the screen can say so. */
   if (smallRun) return out.length ? { parsed, results: out, parsedTerms: [], textQuery: { ...p, phrase: null, run: smallRun.trim().replace(/\s+/g, ' ').toLowerCase() }, capped: Object.keys(capped), truncated: over || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], meaningLater } : stopOnly;
   if (p.phrase && !out.length && !options._unquoted) {
     const again = await searchWords(String(query).replace(/["\u201C\u201D\u201E\u201F]/g, ' '), { ...options, _unquoted: true });
@@ -3169,13 +2810,9 @@ function lacking(/** @type {any} */ ctx) {
   return { scriptures: of(saidIn.scriptures), volumes: of(saidIn.volumes) };
 }
 
-/* A BOOK OR COLLECTION NAMED BESIDE THE WORDS (search200 sweep, scope-word.js). "malachi tithes", "faith in hebrews",
-   "answers only god can give hell": the name was a word the text must hold, so a verse naming the prophet, a study
-   citing the book or the collection's front page led, and the verses in the book or the topics in the collection sat
-   far down (Malachi 3:10 25th, Hebrews 11 past the 90th). The rest of the words are searched kept to the book or
-   collection, beside the query as typed, and ALL ITS TEXTS HOLDING AS MANY OF THEM COME FIRST (2026-12-25: three of them
-   did, and none when one led already, so "sabbath volume 3" showed one letter of Volume Three among five). The plain
-   reading stands when its lead holds more of the words, or holds them typed in a row ("john the baptist"). */
+/* A book or collection named beside the words ("malachi tithes", "faith in hebrews", "sabbath volume 3"): the rest of the words
+   are searched in it, beside the query as typed, and all its texts holding as many of them come first. The plain reading
+   stands when its lead holds more of the words, or holds them typed in a row ("john the baptist"). */
 /** How many of the place's texts lead, at most. */
 const SCOPE_LIFT = 60;
 /** A text's identity across two searches (each reshapes its own documents). @param {any} d */
@@ -3187,19 +2824,18 @@ const nameWords = (t) => foldAccents(String(t || '').toLowerCase()).replace(/['�
 const asName = (q) => (/["\u201C-\u201F]/.test(q) ? '' : nameWords(q));
 
 /**
- * EVERYDAY WORDS (2026-12-23). "horoscope", "gambling", "purgatory" are in no letter, which say new age, covetousness
- * and the state of the dead: a search for one is a search for the other (search-words.json `everyday`), the verses the
- * typed word's own (worth.js `_typed`), or, for a word that is no topic there, those of the topic its row names. The
- * whole search only: inside a longer one the meaning reads the word.
+ * Everyday words: "horoscope", "gambling", "purgatory" are in no letter, which say new age, covetousness and the state of the
+ * dead. A search for one is a search for the other (search-words.json `everyday`), the verses the typed word's own (worth.js
+ * `_typed`) or those of the topic its row names. The whole search only: inside a longer one the meaning reads the word.
  * @param {string} q @returns {[string, string?]|undefined}  the letters' word, and the verses' topic
  */
 const everyday = (q) => (searchData().EVERYDAY || {})[asName(q)];
 /** The most words of a name on the list. */
 const EVERYDAY_LONGEST = 5;
 /**
- * A longer line with an everyday word no text says, searched in the letters' words for it: "russia and israel" as nations and israel,
- * and as the everyday word alone when nothing else in the line is said ("horoscope and tarot", "ufos and aliens") or what is found
- * is only the one word beside it ("stress at work"). `r` when it has none, or more is said beside it ("is the vaccine the mark of the beast").
+ * A longer line with an everyday word no text says, searched in the letters' words for it ("russia and israel" as nations and
+ * israel), and as the everyday word alone when nothing else in the line is said ("horoscope and tarot") or only the one word
+ * beside it ("stress at work"). `r` when it has none, or more is said beside it ("is the vaccine the mark of the beast").
  * @param {string} query @param {any} r  the line as searched @param {any} options @returns {Promise<any>}
  */
 async function inTheirWords(query, r, options) {
@@ -3228,8 +2864,8 @@ async function inTheirWords(query, r, options) {
 const SAID_FEW = 5;
 
 const ASKS = /^(?:who|what) (?:is|are|was|were) /;
-/** Whether a text is titled with the question typed, or nearly ("who was first": the letter "Who Is First"; "what is
- *  purity": "What Is Pure?"): it is that text, not a topic. @param {string} q @returns {boolean} */
+/** Whether a text is titled with the question typed, or nearly ("who was first": "Who Is First"): it is that text, no topic.
+ *  @param {string} q @returns {boolean} */
 function titleAsks(q) {
   const read = (/** @type {string} */ s) => { const t = s.toLowerCase(); return ASKS.test(t) ? kjvEncode(t.replace(ASKS, '')).filter((w) => !isStopTerm(w)) : []; };
   const typed = read(q);
@@ -3261,13 +2897,13 @@ function searchDate(query, when) {
 }
 
 /**
- * Execute a search: a question about a topic as the topic (ask.js), an everyday word as the letters' own for it, any
- * other as typed. `asked`: the topic searched in place of what was typed (`from`: the everyday word it stands for), and
- * the side it named, which the page shows first (page-order.js); the screen says so. `without`: the sides whose texts did not
- * load, which nothing here speaks for. `options.asTyped` searches the typed words themselves.
+ * Execute a search: a question about a topic as the topic (ask.js), an everyday word as the letters' own for it, any other as
+ * typed (`options.asTyped`: always so).
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1] & { asTyped?: boolean }} [options]
  * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string, says?: string }, dated?: { label: string, exact: boolean, n: number }, added?: boolean, without?: string[] }>}
+ *   `asked`: the topic searched in place of what was typed (`from`: the everyday word it stands for) and the side it named,
+ *   which the page shows first. `without`: the sides whose texts did not load.
  */
 async function search(query, options) {
   const spoken = await inTongue(query, options);
@@ -3288,9 +2924,9 @@ async function search(query, options) {
 }
 
 /** The Bible the last line typed in its language still waits for. @type {Promise<boolean>|null} */ let coming = null;
-/** A line typed in Spanish, Greek or Hebrew, in the app's Bible of that language (other-tongues.js); null for any other. `comes`: that Bible is
- *  on its way, and no English text answers in its place (the nearest by meaning were any verses at all): the page waits for it. `without`: it did
- *  not come. @param {string} query @param {any} options @returns {Promise<any>} */
+/** A line typed in Spanish, Greek or Hebrew, in the app's Bible of that language (other-tongues.js); null for any other.
+ *  `comes`: that Bible is on its way, and the page waits for it: no English text answers in its place. `without`: it did not come.
+ *  @param {string} query @param {any} options @returns {Promise<any>} */
 async function inTongue(query, options) {
   coming = null;
   const o = options || {}, at = o.scope || {};
@@ -3352,8 +2988,8 @@ function otherBibles(query, options) {
 function inOtherBibles(r, got, line, query, mended = false) {
   if (got.late) return { ...r, othersLate: true };
   const p = r.textQuery || r.parsed || {}, quoted = !!(p.phrase || r.unquoted) && lineAsCompared(query).length > 1;
-  if ((p.must || []).length || (p.mustNot || []).length) return r;   // (words left out, or insisted on, are looked for in his own)
-  // a story asked for by its name, a date, and what a reader says of himself have their own answers
+  if ((p.must || []).length || (p.mustNot || []).length) return r;   // (words left out, or insisted on, are looked for in his own; a story asked for by its name, a date, and what a reader says
+    // of himself have their own answers)
   const named = r.dated || (r.asked && r.asked.from) || (r.parsed && r.parsed.kind !== 'text');
   const [first, second] = readsIn({ translation: stats.translation }), own = (/** @type {[string, number, number]} */ p) => ((searchData().NT_BOOK_IDS || []).includes(p[0]) ? second : first);
   const found = got.found.filter((f) => (f.how === 'line' ? f.in !== own(f.place) : !(named || quoted)));
@@ -3413,8 +3049,8 @@ function inOtherBibles(r, got, line, query, mended = false) {
  * The typed words as a line, and the texts that hold it (typed-line.js): null for a reference, a command, a date, a line no text
  * holds, and words too few to be more than a name.
  * @param {string} query @param {any} options
- * @returns {Promise<{ held: Map<string, { id: string, at: number, on: boolean, kjv: boolean }>, run: string[], half: string, ask: string }|null>}  `half`: the
- *  words before one half typed; `ask`: those to search in place of what is typed
+ * @returns {Promise<{ held: Map<string, { id: string, at: number, on: boolean, kjv: boolean }>, run: string[], half: string, ask: string }|null>}
+ *   `half`: the words before one half typed; `ask`: those to search in place of what is typed
  */
 async function typedLine(query, options) {
   const plain = expandContractions(query).trim(), o = options || {};
@@ -3442,8 +3078,8 @@ async function typedLine(query, options) {
     const head = words.length ? runIds(S, words) : null;
     for (const [sid, h] of head ? lineHolders(S, head, ends, S.ids.get(TWIN_SEP), next) : []) if (!all.has(sid) || h.whole) all.set(sid, h);
   };
-  // The last word as its letters stand, and as what it may become is read: "tw" is 2, 12 or 20, "ye" year before it is you, "for ev" every
-  // before it is forever. A number is printed in every text; the King James's words are looked for where no text goes on so.
+  // The last word as its letters stand, and as what it may become is read ("tw" is 2, 12 or 20, "for ev" forever). A number is
+    // printed in every text; the King James's words are looked for where no text goes on so.
   const [, word = '', letters = ''] = /(?:^|[^a-z0-9'\u2018\u2019\u02bc]|([a-z]+)[\s-]+)([a-z0-9]+)$/.exec(plain.toLowerCase()) || [], begun = own || letters;
   const before = own || !begun ? run : rowOf(joinApostropheS(kjvEncode(plain.slice(0, -begun.length)))), same = before.join(' ') === run.join(' ');
   const { alone, one } = readAs(begun || last, word);
@@ -3456,9 +3092,8 @@ async function typedLine(query, options) {
   }
   // (small words with one other are no name either: "then he sent", "walk in the")
   const small = run.every(isStopTerm), long = run.length + 1 >= LINE_LEADS || run.concat(last).filter((w) => !isStopTerm(w)).length < 2;
-  // the last word is typed whole when a text says the line with it, it is a word of some length, or the line is a name search knows
-  // ("the lions den", beside "the lions' dens" of the Song). A line that is a name, said whole, is ranked as one; a last word
-  // of a letter or two may go on yet ("The water i")
+  // The last word is typed whole when a text says the line with it, it is a word of some length, or the line is a name search
+    // knows ("the lions den"). A line that is a name, said whole, is ranked as one; a last word of a letter or two may go on yet.
   const size = (/[^\s\u2014-]+$/.exec(plain) || [''])[0].length;   // (as typed: "three" is read as 3)
   const two = run.length < LINE_MIN - 1, said = [...all.values()].some((h) => h.whole);
   const whole = said || kind === 'named-passage' || !!everyday(plain) || (size > 3 && !(two && small) && termExists(last));
@@ -3483,7 +3118,7 @@ const SOMEONE = /^(?:i|he|she|we|you|they|my|your|his|her|our|their)$/;
 const LINE_BRINGS = 60;
 /**
  * The texts holding the line first, in the search's own order; a verse that goes on into the next before what reprints them. An
- * original that words it nearly so keeps its lead over a reprint of it, a title over a line, and a verse its place after another.
+ * original that words it nearly so keeps its lead over a reprint, a title over a line, and a verse its place after another.
  * @param {any} r @param {NonNullable<Awaited<ReturnType<typeof typedLine>>>} line
  */
 function lineFirst(r, { held, run, half }) {
@@ -3568,8 +3203,8 @@ async function searchTopic(query, options) {
   // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on, or an everyday word ("is getting drunk a sin")
   const plainly = free && !ask ? plainTopics(plain) : [];
   const known = plainly.find((t) => topicVerses(t.topic).length > 2 || everyday(t.topic)) || plainly.map((t) => ({ topic: undone(t.topic), whole: false })).find((t) => everyday(t.topic));
-  // One word it is about, or an everyday one, is what is searched ("is hell real"). A longer question is asked of the
-  // letters whole ("should i spank my children"), and its topic only says which verses come first.
+  // One word it is about, or an everyday one, is what is searched ("is hell real"). A longer question is asked of the letters
+      // whole ("should i spank my children"), and its topic only says which verses come first.
   if (known && (everyday(known.topic) || (known.whole && known.topic.split(' ').filter((w) => !isStopTerm(w)).length < 2))) ask = { topic: known.topic, side: null, kind: 'topic' };
   const topic = ask && !isStopTerm(ask.topic) ? ask.topic : plain;
   const word = free ? everyday(topic) : undefined;
@@ -3640,8 +3275,8 @@ async function ownWords(query, plain, row, options) {
 }
 
 /**
- * A subject's letters (worth.js subjectOf) lead the Volumes' texts, in the Volumes' places among the verses. A text whose title is the
- * subject keeps the lead, and the few that say its words in a row. Where no letter says a word of it ("video games"), the subject's are all there is to show.
+ * A subject's letters (worth.js subjectOf) lead the Volumes' texts, in the Volumes' places among the verses. A text whose title
+ * is the subject keeps the lead, and the few that say its words in a row. Where no letter says a word of it, they are all.
  * @template {{ results: any[], parsed?: any, lacks?: any }} R
  * @param {R} r @param {string} topic @param {any} options @param {number} [at]  where they go when the Volumes had none
  * @returns {R}
@@ -3717,9 +3352,9 @@ async function searchNamed(query, options) {
   /** How many of the rest's words a text was found by (its own forms, or the word's start). @param {any} e */
   const held = (e) => forms.filter((f, i) => (e.terms || []).some((/** @type {string} */ t) => f.has(t) || (want[i].length >= 4 && t.startsWith(want[i])))).length;
   const top = Math.max(...kept.map(held));
-  /* A LETTER THAT HOLDS MORE LEADS STILL; among the verses the book's come first (2026-12-23): "isaiah virgin birth" led its
-     verses with "the servants of King Hezekiah came to Isaiah", Isaiah 7:14 far down. A name that is a word or a man too means
-     that where a text says it with the rest ("beast mark", "peter denied"), or the whole is a topic ("job loss"). */
+  /* A letter that holds more leads still; among the verses the book's come first ("isaiah virgin birth" is Isaiah 7:14). A name
+       that is a word or a man too means that where a text says it with the rest ("beast mark", "peter denied"), or the whole is a
+       topic ("job loss"). */
   if (!top || (sw.wordish && topicVerses(query).length)) return plain;
   const keeps = (/** @type {any} */ e) => held(e) > top || (sw.wordish && held(e) === top && !inScope(e.doc) && sw.name.split(' ').every((w) => wordsIn(e).includes(w)));
   let at = 0;
@@ -3738,9 +3373,8 @@ async function searchNamed(query, options) {
   return { ...plain, results, passage: story, side: sw.books ? 'scriptures' : 'volumes' };
 }
 
-/* A CHAPTER TYPED WITH A WORD OF IT (2026-12-23). "genesis 1 light", "isaiah 53 wounds", "acts 2 pentecost": one who remembers
-   where it stands and a word of it means that verse. Its card is the chapter's, and the word was looked for under it in every
-   text, five of them shown: of 300 such searches 128 never showed the verse. The chapter's verses saying the words come first. */
+/* A chapter typed with a word of it ("genesis 1 light", "isaiah 53 wounds"): one who remembers where it stands and a word of it
+   means that verse. The chapter's verses saying the words come first, under its card. */
 /** The most of them. */
 const CHAPTER_LIFT = 20;
 /** @param {any} plain  the search as typed @param {any} options @returns {Promise<any>} null when no chapter was typed with words */
@@ -3760,11 +3394,8 @@ async function chapterFirst(plain, options) {
   return own.length ? { ...plain, results: own.concat(plain.results.filter((/** @type {any} */ e) => !mine.has(docKey(e.doc)))) } : null;
 }
 
-/* A COLLECTION'S NAME TYPED ALONE OPENS IT (search200 wave 3, U02.5, 2026-10-23). "letters from timothy" led with a
-   Bible study and Answers topics saying "letters", "from" and "Timothy" often, the collection's own first page nowhere
-   near the top. A collection's full name typed alone (scope-word.js collectionNamed) puts its front page first: the
-   text titled with the name (Answers Only God Can Give's main page), else its preface, else its first letter. A search
-   kept to a scope, or to a corpus the collection is not in, is left alone. */
+/* A collection's full name typed alone (scope-word.js collectionNamed) puts its front page first: the text titled with the
+   name, else its preface, else its first letter. Not in a scope, or a corpus the collection is not in. */
 /** @returns {ReturnType<typeof searchWords>|null} */
 function frontPageFirst(/** @type {string} */ query, /** @type {any} */ options, /** @type {any} */ plain) {
   const o = options || {};
@@ -3792,7 +3423,7 @@ function frontPageFirst(/** @type {string} */ query, /** @type {any} */ options,
   return { ...plain, results: results.length > cap ? results.slice(0, cap) : results };
 }
 
-/** Whether the index holds a word (search200 ideas G: "Try fewer words" keeps the words some text holds). */
+/** Whether the index holds a word ("Try fewer words" keeps those some text holds). */
 function knows(/** @type {string} */ word) {
   if (!msIndex) return false;
   const toks = kjvEncode(String(word || ''));
@@ -3800,11 +3431,9 @@ function knows(/** @type {string} */ word) {
 }
 
 /**
- * THE NEAREST TEXTS BY MEANING ALONE (search200 ideas G). A search that found nothing ("photosynthesis" under the
- * Scriptures) shows the texts the on-device model ranks nearest what was typed, each with its cosine (`meaning`), so
- * the screen can show those above its floor. The words play no part: no typed word reached them. Kept to the corpus
- * and scope the search was, one text per passage (a reprint of one shown is left out), at most `limit`. Empty while
- * the model is not ready, or for an index another edition swapped in meanwhile.
+ * The nearest texts by meaning alone, for a search that found nothing, each with its cosine (`meaning`), so the screen can show
+ * those above its floor. Kept to the corpus and scope, one text per passage, at most `limit`. Empty while the model is not
+ * ready, or for an index another edition swapped in meanwhile.
  * @param {string} query
  * @param {{corpus?:string, scope?:{bookId?:string, volumeId?:string}|null, limit?:number}} [options]
  * @returns {Promise<Array<{score:number, meaning:number, doc:any, terms:string[], placeStart?:number}>>}
@@ -3829,7 +3458,7 @@ async function nearest(query, options) {
     const f = msIndex.getStoredFields(s.id);
     // (a verse of the Study Bible's Matthew is no text of the Volumes here: page-order.js sideOf)
     if (!f || (corpusFilter && (f.corpus !== corpusFilter || (corpusFilter === 'volumes' && f.kind === 'verse'))) || (bookId && f.bookId !== bookId) || (volumeId && f.volumeId !== volumeId)) continue;
-    // The whole text: letters that only open alike ("This question was asked of The Lord, ...") are not reprints.
+    // The whole text: letters that only open alike are no reprints.
     const key = String(f.text || '');
     if (seen.has(key)) continue;
     seen.add(key);
@@ -3840,18 +3469,14 @@ async function nearest(query, options) {
   return out;
 }
 
-/* STUDY NOTES, CHAPTER SUMMARIES AND HEADINGS (Corbin 2026-10-23, DECISIONS item 5): searched in an index of their own
-   (notes-index.js), so search() and its ranking are untouched; the screen lists them as one group after the collections.
-   Built on the first call from the corpora the main index loaded (ensureReady), again only when a corpus object is
-   replaced (another load), never cached. */
+/* Study notes, chapter summaries and headings have an index of their own (notes-index.js); the screen lists them as one group
+   after the collections. Made on the first call, and again only when a corpus object is replaced. */
 /** @type {{ books: any, plain: any, mt: any, restored: any, searcher: Promise<Awaited<ReturnType<typeof notesSearcherAsync>>>, size: number, buildMs: number } | null} */
 let NOTES = null;
-/**
- * The study notes, chapter summaries and headings holding the typed words, best first, kept to the corpus and scope.
+/** The study notes, chapter summaries and headings holding the typed words, best first, kept to the corpus and scope.
  * @param {string} query
  * @param {{useStopWords?: boolean, corpus?: string, scope?: {bookId?: string, volumeId?: string}|null, limit?: number, translation?: string}} [options]
- * @returns {Promise<Array<{score: number, doc: any, terms: string[]}>>}
- */
+ * @returns {Promise<Array<{score: number, doc: any, terms: string[]}>>} */
 async function searchNotes(query, options) {
   const q = String(query || '').trim();
   if (!q) return [];
@@ -3879,9 +3504,8 @@ function notesStats() {
 let NAMES = null;
 /** @type {{ ms: any, done: Promise<object|null> } | null} their reading under way */ let NAMING = null;
 const knownBy = () => worthOf('john', 3, 16);   // 0 until its file is read: no verse is offered by its words before that
-/** Resolves to the names of the index in use, once `suggest` offers them (null: none yet). They are read when the box
- *  asks, in shares of the page's frames and after what a first search waits for: in one piece, as the box first drew with
- *  the index in, they kept the first results 0.6 s on a slow phone (12-23). @returns {Promise<object|null>} */
+/** Resolves to the names of the index in use, once `suggest` offers them (null: none yet). Read when the box asks, in shares of
+ *  the page's frames and after what a first search waits for. @returns {Promise<object|null>} */
 function whenNamed() {
   const ms = ready ? msIndex : null;
   if (!ms || (NAMES && NAMES.ms === ms && NAMES.worth === knownBy())) return Promise.resolve(NAMES && NAMES.names);
@@ -3924,10 +3548,7 @@ function rebuild(options) {
     clearCached().catch(() => {});
     return init({ translation: code });
   };
-  /* A BUILD UNDER WAY IS WAITED FOR FIRST (nightly 11-01 U4). Asked mid-build (the launch's background build, often a
-     warm restore), init() joined that build, found its index current and built nothing: the cache the reader asked to
-     drop was what they got, and coldNext stayed set for the next build, whichever it was (another edition's skipped
-     its warm cache). The build ends, then the index is dropped and built cold. */
+  /* A build under way is waited for first: joined, it found its index current and built nothing. */
   return building ? building.then(go, go) : go();
 }
 
@@ -3950,9 +3571,8 @@ function getStats() {
 }
 
 /**
- * The key a result is shown once by: one text in one place. Its unit is in it (search200 bugcheck #5): five pairs
- * of Answers topics open with the same dated header, so the 60 characters a key read alone hid one topic of each
- * pair ("Regarding Sin" under "Regarding Forgiveness"). A verse has no unit: the same verse twice still folds.
+ * The key a result is shown once by: one text in one place. Its unit is in it: pairs of Answers topics open with the same dated
+ * header. A verse has no unit: the same verse twice still folds.
  * @param {any} d
  * @returns {string}
  */
@@ -3960,7 +3580,7 @@ export function dedupKey(d) {
   return d.kind + '|' + (d.ref || '') + '|' + (d.kind === 'verse' ? '' : d.letterId || '') + '|' + (d.text || '').slice(0, 60);
 }
 
-/** The Answers excerpts read this session, by doc id (tests: those read on the worker are the ones the page reads). */
+/** The Answers excerpts read this session, by doc id (tests). */
 export function excerptsHeld() { return EXCERPT_CACHE; }
 export const VotSearchMini = {
   init,
@@ -3969,8 +3589,7 @@ export const VotSearchMini = {
   meaningStatus: semanticStatus,
   startMeaning: startSemantic,
   whenMeaningReady: semanticReady,
-  // every translation's words, on the search worker (other-bibles.js): the app names the file, Search asks for it as it opens; the
-  // benchmark and tests give the Bibles read
+  // every translation's words, on the search worker (other-bibles.js): the app names the file; the benches give the Bibles read
   setWordingsSource,
   setWordings,
   readyWordings,
@@ -3987,31 +3606,29 @@ export const VotSearchMini = {
   whenNamed,
   snippet,
   snippetAt,
-  // one place for a card's quote and its landing (2026-12-23)
+  // one place for a card's quote and its landing
   landingSpot,
   snippetAround,
   matchExcerpt,
   morePlaces,
   findPlaces,
   highlightSpans,
-  // why a card the typed words did not find as typed is there (search200 ideas E): read when the card renders, never in the search
+  // why a card the typed words did not find as typed is there: read when the card is drawn
   whyMatched: (/** @type {string} */ text, /** @type {string[]} */ terms, /** @type {string[]} */ typed, /** @type {{kjv?: boolean, meaning?: boolean}} */ how) =>
     whyMatched(text, terms, typed, { ...how, names: hisNames }),
   fuzzyBookSuggest,
   getState,
   getStats,
-  // B4's alignment of a quote remembered with its slips: on by default, setAlign(false) its emergency off switch
+  // a quote remembered with its slips: setAlign(false) turns it off
   setAlign,
-  // B7's substitution lexicon (lexicon.js), credited inside the alignment only: the app names its file
-  // (setAlignLexiconSource, ui/_entry-d.js); the benchmark and tests set one directly (setAlignLexicon)
+  // word pairs traded in quoting (lexicon.js): the app names the file (ui/_entry-d.js), the benches set one directly
   setAlignLexicon,
   setAlignLexiconSource,
-  // every verse's KJV wording, read beside the reader's edition (kjv-twin.js): the app names its file
-  // (setKjvTwinSource, ui/_entry-d.js); the benchmark and tests set one directly (setKjvTwin, parsed: parseKjvTwin)
+  // every verse's KJV wording (kjv-twin.js): the same
   setKjvTwin,
   setKjvTwinSource,
-  // what readers type for what the texts say (search-data.js): the app names its file, the benchmark gives the words;
-  // readerWords() loads them for a box that reads named passages without a search (the Scripture Web's)
+  // what readers type for what the texts say (search-data.js): the same; readerWords() loads it for a box that reads named
+    // passages without a search (the Scripture Web's)
   setReaderWordsSource,
   setReaderWords: takeReaderWords,
   // which verses matter most (worth.js): the app names its file, the benchmark gives the table
