@@ -6,7 +6,7 @@
 // _entry.js (renderer), index.html top-level decls + window.X = …,
 // src/data/*.js top-level UPPER_CASE_DECL, plus a hand-maintained
 // VENDOR list inside the generator script.
-// Total: 471 distinct identifiers.
+// Total: 468 distinct identifiers.
 
 export const projectGlobals = {
   ANSWERS: "readonly",
@@ -117,7 +117,6 @@ export const projectGlobals = {
   HIDDEN_MANNA_TITLES: "readonly",
   HL_COLORS: "readonly",
   HOLY_DAYS: "readonly",
-  HighlightStore: "readonly",
   HighlightableText: "readonly",
   HighlightsScreen: "readonly",
   HistoryEntryCard: "readonly",
@@ -362,7 +361,6 @@ export const projectGlobals = {
   getBuildVersion: "readonly",
   getRecentSearches: "readonly",
   groupWordStats: "readonly",
-  hasAnyPendingStores: "readonly",
   hasTextDestination: "readonly",
   heldByOtherTab: "readonly",
   hideToast: "readonly",
@@ -406,7 +404,6 @@ export const projectGlobals = {
   segmentsDomText: "readonly",
   setStoreWriteFence: "readonly",
   showToast: "readonly",
-  snapRangeToWords: "readonly",
   snapSelectionRange: "readonly",
   songClock: "readonly",
   songsFrameTitle: "readonly",

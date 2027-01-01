@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 471 distinct identifiers.
+// Total: 468 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -118,7 +118,6 @@ declare const GardenWarningFlagStore: any;
 declare const HIDDEN_MANNA_TITLES: any;
 declare const HL_COLORS: any;
 declare const HOLY_DAYS: any;
-declare const HighlightStore: any;
 declare const HighlightableText: any;
 declare const HighlightsScreen: any;
 declare const HistoryEntryCard: any;
@@ -356,7 +355,6 @@ declare const gardenUrl: any;
 declare const getBuildVersion: any;
 declare const getRecentSearches: any;
 declare const groupWordStats: any;
-declare const hasAnyPendingStores: any;
 declare const hasTextDestination: any;
 declare const heldByOtherTab: any;
 declare const hideToast: any;
@@ -400,7 +398,6 @@ declare const runV3AndroidExport: any;
 declare const segmentsDomText: any;
 declare const setStoreWriteFence: any;
 declare const showToast: any;
-declare const snapRangeToWords: any;
 declare const snapSelectionRange: any;
 declare const songClock: any;
 declare const songsFrameTitle: any;
@@ -549,7 +546,6 @@ interface Window {
   HIDDEN_MANNA_TITLES: any;
   HL_COLORS: any;
   HOLY_DAYS: any;
-  HighlightStore: any;
   HighlightableText: any;
   HighlightsScreen: any;
   HistoryEntryCard: any;
@@ -878,7 +874,6 @@ interface Window {
   getRecentSearches: any;
   groupWordStats: any;
   handleAndroidBack: any;
-  hasAnyPendingStores: any;
   hasTextDestination: any;
   heldByOtherTab: any;
   hideToast: any;
@@ -922,7 +917,6 @@ interface Window {
   segmentsDomText: any;
   setStoreWriteFence: any;
   showToast: any;
-  snapRangeToWords: any;
   snapSelectionRange: any;
   songClock: any;
   songsFrameTitle: any;

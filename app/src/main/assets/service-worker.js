@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-287a32112b';
+const CACHE_VERSION = 'v1.0.2-01fa87a15d';
 const CORPUS_VERSION = 'c101'; // c100->c101 (2026-12-31): fix(bibles): 38 misread words of the Geneva Bible. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = 'ba35f5c0c1da';
+const WORKER_FINGERPRINT = '99e6b60fb165';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -236,17 +236,17 @@ const LETTERS = './dist/bundle-a-vot.js';
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': 'fe63273e8d8a8f85f12e8f217644689e5b1f300b49be8adee5849b07149ce5ab',
+  './': '1c79696bc3cd77b730c8fceb4c9508c4a735cfa969229bb6b80aa4f3820525df',
   './dist/app.min.css': '36f8036136f97ba65aa5d557fc93f31a056deb572071bfc109d4c320ed196a30',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'f1bfdcaa1fd8f6b31a916f3d6d729f7cfcb54eac357f90020ac58fb6363cbc0f',
-  './dist/bundle-c.js': 'db80972daba248920cfe1c4eae4500bcb91c39b118c8b9f529d34f89f065415c',
-  './dist/bundle-d.js': 'e114242331555eabfa21404295c4c082ecafdd89f2e375f427ba538b0ce37e83',
+  './dist/bundle-b.js': 'dbefe105578196b4cbf83deea9efbaf227d11a0cd9765063405c7f835a7f0573',
+  './dist/bundle-c.js': 'b4c582d2c7e191b13e26ba372238ad226b46659609433150fc8b9c89b29e6692',
+  './dist/bundle-d.js': '6470bc58568e2cd4903ac3875d3f9033c162558b86c123541990497d6e7bcbd7',
   './dist/bundle-w.js': '6302f3d1f9b318467a0f8207295dcfc1a2c282691f2b42dee16b0f87954daeb1',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
-  './index.html': 'fe63273e8d8a8f85f12e8f217644689e5b1f300b49be8adee5849b07149ce5ab',
+  './index.html': '1c79696bc3cd77b730c8fceb4c9508c4a735cfa969229bb6b80aa4f3820525df',
   './lines-asv.json': 'ee026521d9a4cda8e80a8432dc36f5e4e53631a85a11b63e06335cdbbcbb8133',
   './lines-bsb.json': 'fd9e8c4bb7e99875f82813d880b1bcb986525375d9754df397507fb67f8e628c',
   './lines-ebr.json': '9e661c7b7f0b1a084ed4dcaeb248b5d1149de822b27bf01f0f68c832707ae18d',
