@@ -1270,7 +1270,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             )}
             <SettingsRow
               label="Poetry in lines"
-              desc="The Psalms and the prophets, set as in a printed Bible"
+              desc="The Psalms and the prophets, in the NKJV, BSB, NET, WEB, HNV, ASV and LSV"
               find="psalm psalms poem poems song songs isaiah verse lines paragraph line break print"
               checked={!!settings.poemLines}
               onToggle={() => onToggle("poemLines")}
