@@ -18,13 +18,13 @@ import { searchWorker } from './worker-client.js';
 import { KEPT_MS } from './wordings.js';
 import { alignClasses, alignScore } from './align.js';
 import { REPRINT_KINDS } from './ranking.js';
-import { asLine } from './worth.js';
+import { asLine, standsAlone } from './worth.js';
 import { lineAsCompared, textAsCompared, asTyped, printsAs, namesIn } from './compared.js';
 
 /** @typedef {import('./wordings.js').Ask} Ask */
 /** @typedef {import('./wordings.js').Answer} Answer */
-/** @typedef {{ place: [string, number, number], in: string, text: string, how: 'line'|'near'|'words', cov: number, span: number, names: string[] }} Other
- *   a verse, the translation it is shown in and its text there; `cov`: how much of the line it holds; `span`: the words the typed ones stand in;
+/** @typedef {{ place: [string, number, number], in: string, text: string, how: 'line'|'near'|'words', cov: number, span: number, stands: boolean, names: string[] }} Other
+ *   a verse, the translation it is shown in and its text there; `cov`: how much of the line it holds; `span`: the words the typed ones stand in; `stands`: by themselves (worth.js);
  *   `names`: His Name as it is printed there, when the line says it */
 
 /** Typed words, at least, for a line to be looked for with its slips. */
@@ -116,7 +116,8 @@ function shownIn(ask, line, cls, a) {
   const pick = (v, how, says = v.says.map((say) => ({ say, cov: 1 }))) => {
     const x = says.map((s) => ({ ...s, as: printsAs(raw, s.say[1].split(' ').slice(s.say[2], s.say[3]), !!his(s.say[0])) })).sort((p, q) => q.as - p.as || his(q.say[0]) - his(p.say[0]))[0];
     // (a word printed in two is one there: wordings.js)
-    return { place: v.place, in: x.say[0], text: x.say[1].replace(/\u00a0/g, ' '), how, cov: x.cov, span: x.say[3] - x.say[2], names: namesIn(line, x.say[1]) };
+    const [, text, a, z] = x.say, words = text.split(' ');
+    return { place: v.place, in: x.say[0], text: text.replace(/\u00a0/g, ' '), how, cov: x.cov, span: z - a, stands: standsAlone(words.slice(0, a).join(' '), words.slice(a, z).join(' ')), names: namesIn(line, text) };
   };
   if (a.line.length) return a.line.map((v) => pick(v, 'line'));
   // THE LINE WITH ITS SLIPS: one verse far ahead of every other, or a few that say the same (the gospels); one his own Bible words
@@ -166,7 +167,7 @@ export function withOthers(results, found, eng) {
   const at = new Map(results.map((e, i) => [eng.key(e), i])), own = new Set(results.slice(0, PAGE).filter(says));
   /** @type {Map<any, any>} his own Bible's that say it, in another's words */ const worded = new Map();
   // the words standing nearest together first, then the most read (the near ones are in order)
-  const by = how === 'near' ? found : found.map((f) => ({ f, s: how === 'words' ? f.span : 0, w: how === 'line' ? asLine(eng.worth(f.place), f.span, eng.begins(f.text, f.place) || f.text.split(/\s+/).length, !!eng.begins(f.text, f.place)) : eng.worth(f.place) })).sort((a, b) => a.s - b.s || b.w - a.w).map((x) => x.f);
+  const by = how === 'near' ? found : found.map((f) => ({ f, s: how === 'words' ? f.span : 0, w: how === 'line' ? asLine(eng.worth(f.place), f.span, eng.begins(f.text, f.place) || f.text.split(/\s+/).length, !!eng.begins(f.text, f.place), f.stands) : eng.worth(f.place) })).sort((a, b) => a.s - b.s || b.w - a.w).map((x) => x.f);
   /** @type {Array<{ e: any, base: any }>} */ const others = [];
   for (const f of line ? by : by.slice(0, WORDS_MOST)) {
     const i = at.get(eng.keyOf(f.place)), base = i === undefined ? eng.entry(f) : results[i];

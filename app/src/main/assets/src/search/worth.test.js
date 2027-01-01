@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import SHIPPED from '../../search-worth.json';
 import './search-tables.fixture.js';
-import { byWorth, isTopicWord, keepTopic, setWorth, topicKey, topicVerses, topicWords, worthOf } from './worth.js';
+import { byWorth, isTopicWord, keepTopic, setWorth, standsAlone, topicKey, topicVerses, topicWords, worthOf } from './worth.js';
 
 const T = { worth: { genesis: ['0a'], matthew: ['z0'], psalms: ['55'] }, topics: { worry: '1.1.1 2.1.2', 'end tim': '0.1.2' } };
 /** The run's state as the stages hand it on: five texts found by the words, a letter among the verses. */
@@ -13,7 +13,7 @@ const run = (/** @type {any} */ over = {}) => {
   return {
     p: { phrase: null, must: [], mustNot: [] }, keyword: true, options: {}, wanted: 'light',
     scoreMap: { l: 20, g1: 10, g2: 9, p1: 8, x: 1 }, docLookup: { ...docs }, rankedIds: ['l', 'g1', 'g2', 'p1', 'x'], matchedTerms: {}, units: [{ term: 'light', literal: true }], runAt: {}, typedTokens: ['light'], heldWhole: [], runInKjv: new Set(),
-    eng: { isStopTerm: (w) => w === 'the', index: () => ({ getStoredFields: (id) => stored[id] }), verseIds: () => new Map([['matthew:1:1', 'm1'], ['psalms:1:2', 'p2']]) },
+    eng: { tokenPlace: (/** @type {string} */ t, /** @type {number} */ at) => { const w = [...t.matchAll(/[a-z]+/gi)][at]; return w ? w.index : -1; }, isStopTerm: (w) => w === 'the', index: () => ({ getStoredFields: (id) => stored[id] }), verseIds: () => new Map([['matthew:1:1', 'm1'], ['psalms:1:2', 'p2']]) },
     ...over,
   };
 };
@@ -120,9 +120,24 @@ describe('byWorth', () => {
     expect(line({ runAt: at })).toEqual(['a', 'b', 'c', 'd']);
     expect(line({ runAt: { ...at, c: 1 } })[0]).toBe('c');
     expect(line({ runAt: at, runInKjv: new Set(['a']) })).toEqual(['b', 'c', 'a', 'd']);
+    // (two that say it only there go by how much they are read, however long they are as he has them)
+    const long = { a: { ...verse(1, 2, 'genesis'), text: 'one '.repeat(900) }, b: verse(1, 1), c: verse(1, 2), d: verse(1, 1, 'genesis') };
+    expect(line({ docLookup: long, runAt: at, runInKjv: new Set(['a', 'b', 'c', 'd']) })[0]).toBe('a');
     // (a psalm begins after the title some Bibles print in its first verse)
     const psalm = { a: verse(1, 2, 'genesis'), b: { ...verse(1, 1), text: 'For the choirmaster. A Psalm of David. You shall not covet, nor steal.' }, c: verse(1, 2), d: verse(1, 1, 'genesis') };
     expect(line({ docLookup: psalm, runAt: { ...at, b: 7 } })[0]).toBe('b');
+  });
+  it('one that says it by itself before a better known one whose sentence goes on ("Woman, why are you weeping?")', () => {
+    const verse = (bookId, verseNum, text) => ({ kind: 'verse', bookId, chapterNum: 1, verseNum, text });
+    setWorth({ worth: { genesis: ['0a'], psalms: ['88'] }, topics: {} });
+    const c = run({ heldWhole: ['a', 'b', 'c'], wanted: 'why are you weeping', typedTokens: ['why', 'are', 'you', 'weeping'], scoreMap: { a: 9, b: 8, c: 7 }, rankedIds: ['a', 'b', 'c'], runAt: { a: 3, b: 4, c: 2 },
+      docLookup: { a: verse('genesis', 2, 'Then he said, Why are you weeping and breaking my heart?'), b: verse('psalms', 1, 'Then they said, Woman, why are you weeping?'), c: verse('psalms', 2, 'Tell me why are you weeping here?') } });
+    byWorth(c);
+    expect(order(c)).toEqual(['b', 'a', 'c']);
+  });
+  it('by itself: a mark before it, and its sentence ends with it', () => {
+    const line = [['“Woman, ', 'why are you weeping?” '], ['', 'Come and see.'], ['be troubled; ', 'do not be afraid; '], ['“', 'Why are you weeping and '], ['', 'Trust in the LORD, '], ['Tell me ', 'why are you weeping?']];
+    expect(line.map(([before, said]) => standsAlone(before, said))).toEqual([true, true, true, false, false, false]);
   });
   it('a longer line as well ("honour thy father and thy mother"); a verse that is the line before one that has it in it ("Thou shalt not kill.")', () => {
     const verse = (chapterNum, verseNum, text = 'honor your father and mother and live long') => ({ kind: 'verse', bookId: 'genesis', chapterNum, verseNum, text });

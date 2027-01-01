@@ -40,6 +40,10 @@ describe('where another Bible’s verse stands', () => {
     expect(order(placed([verse('b 1')], [other('a 8'), other('c 8', { text: 'And so it begins, and what more is said' })], { begins: (/** @type {string} */ t) => (t.startsWith('And so') ? 9 : 0) }))).toEqual(['c 8 net', 'a 8 net', 'b 1']);
   });
 
+  it('of two, the one that says it by itself before one read a little more whose sentence goes on', () => {
+    expect(order(placed([verse('b 1')], [other('a 9'), other('c 8', { stands: true })]))).toEqual(['c 8 net', 'a 9 net', 'b 1']);
+  });
+
   it('a letter whose name is what he typed stays first', () => {
     expect(order(placed([letter('L 1', { titled: true }), verse('b 1')], [other('a 9')]))).toEqual(['L 1', 'a 9 net', 'b 1']);
   });
@@ -147,7 +151,7 @@ describe('asking the other Bibles', () => {
 
   it('shows a verse in the one that prints most of it as typed; of two, in the best known', async () => {
     B.setWordings({ find: () => /** @type {any} */ (found(say('net', 'The LORD will keep your light'), say('kjv', 'The LORD will keep thy light'), say('ebr', 'Yahweh will keep thy light'))) });
-    expect(await /** @type {any} */ (B.askOthers(ask))()).toEqual({ found: [{ place: ['psalms', 1, 1], in: 'kjv', text: 'The LORD will keep thy light', how: 'line', cov: 1, span: 6, names: ['lord'] }] });
+    expect(await /** @type {any} */ (B.askOthers(ask))()).toEqual({ found: [{ place: ['psalms', 1, 1], in: 'kjv', text: 'The LORD will keep thy light', how: 'line', cov: 1, span: 6, stands: false, names: ['lord'] }] });
     B.setWordings({ find: () => /** @type {any} */ (found(say('net', 'The LORD will keep thy light'), say('kjv', 'The LORD will keep thy light'))) });
     expect((await /** @type {any} */ (B.askOthers(ask))()).found[0].in).toBe('net');
   });

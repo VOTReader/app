@@ -30,7 +30,9 @@ const TOPIC_LEAD = 4;
 const MANY = 3;
 /** ...a verse that says it only in another wording than the one shown worth this much of itself ("be fruitful and multiply":
  *  Genesis 1:28 before Jeremiah 23:3, that says "increase" here). */
-const NOT_SHOWN = 0.5, BEGINS = 1.5;
+const NOT_SHOWN = 0.5, BEGINS = 1.5, STANDS = 2;
+/** ...and is taken to be as long as verses are: how long it is as he has it says nothing of the line. */
+const USUAL = 25;
 /** ...and by this many or fewer, it is those verses' own. */
 const FEW = 2;
 /** The words' part of a topic's verse that does not say the word, beside the best that do. */
@@ -126,8 +128,11 @@ export function worthOf(book, ch, v) {
 
 /** What a verse is worth for a line it says: how much it is read, how much of it the line is ("Thou shalt not kill." before the list
  *  of commandments in Romans 13:9), and whether it begins with it, or with it after "for" or "and" ("You shall not covet your neighbor’s
- *  house"). @param {number} worth @param {number} typed @param {number} words  the verse's @param {boolean} begins */
-export const asLine = (worth, typed, words, begins) => (1 + worth) * Math.min(1, typed / Math.max(1, words)) ** 0.25 * (begins ? BEGINS : 1);
+ *  house"), and whether it stands there by itself. @param {number} worth @param {number} typed @param {number} words  the verse's @param {boolean} begins @param {boolean} stands */
+export const asLine = (worth, typed, words, begins, stands) => (1 + worth) * Math.min(1, typed / Math.max(1, words)) ** 0.25 * (begins ? BEGINS : 1) * (stands ? STANDS : 1);
+/** Whether a line is a saying of its own in a text ("Woman, why are you weeping?"), or its sentence goes on ("Why are you weeping and breaking
+ *  my heart?"). @param {string} before  the text before it @param {string} line  the line, to the next word */
+export const standsAlone = (before, line) => !/[\p{L}\p{N}]\s*$/u.test(before) && /[.?!;:][^\p{L}\p{N}]*$/u.test(line);
 /** The texts a verse may begin as: a psalm's first also without the title some Bibles print in it ("A Psalm of David. The LORD is my shepherd").
  *  @param {string} text @param {string} book @param {number} verse */
 export const openings = (text, book, verse) => (book === 'psalms' && verse === 1 ? text.split(/(?<=[.”])\s+/).map((_, i, all) => all.slice(i).join(' ')) : [text]);
@@ -197,9 +202,13 @@ export function byWorth(ctx) {
   const faint = (/** @type {string} */ id) => content.length < 2 || !((((ctx.termMask || {})[id] || 0) | ((ctx.kjvMask || {})[id] || 0)) & told);
   const said = (/** @type {string} */ id) => (rank.has(keyOf(docLookup[id])) && faint(id) ? Math.max(scoreMap[id], joins) : scoreMap[id]);
   const lineWorth = (/** @type {string} */ id) => {
-    const d = docLookup[id], words = openings(d.text || '', d.bookId, d.verseNum).map((t) => kjvEncode(t).length);
+    const d = docLookup[id], much = worthOf(d.bookId, d.chapterNum, d.verseNum);
+    if (ctx.runInKjv.has(id)) return asLine(much, ctx.typedTokens.length, USUAL, false, false) * NOT_SHOWN;
+    const words = openings(d.text || '', d.bookId, d.verseNum).map((t) => kjvEncode(t).length);
     const from = words.find((n) => { const at = ctx.runAt[id] - (words[0] - n); return at >= 0 && at < 2; });
-    return asLine(worthOf(d.bookId, d.chapterNum, d.verseNum), ctx.typedTokens.length, from || words[0], !!from) * (ctx.runInKjv.has(id) ? NOT_SHOWN : 1);
+    const t = d.text || '', a = ctx.eng.tokenPlace(t, ctx.runAt[id]), z = ctx.eng.tokenPlace(t, ctx.runAt[id] + ctx.typedTokens.length);
+    const stands = a >= 0 && standsAlone(t.slice(0, a), t.slice(a, z < 0 ? undefined : z));
+    return asLine(much, ctx.typedTokens.length, from || words[0], !!from, stands);
   };
   rungs.forEach((x, i) => { if (i && x >= rungs[i - 1]) rungs[i] = rungs[i - 1] * (1 - 1e-9); });   // (two that scored the same stand in the new order as well)
   const by = new Map(verses.map((/** @type {string} */ id) => [id, line ? lineWorth(id) : worth(docLookup[id], said(id))]));
