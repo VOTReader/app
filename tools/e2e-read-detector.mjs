@@ -87,7 +87,7 @@ try {
   await page.evaluate(() => document.querySelector('button[aria-label="Home"]').click());
   await waitThenClick('Home', /Prophetic Letters/);
   // The volume's own row: its name, then "29 letters". The "Continue" card names the volume too, and opens the letter.
-  await waitThenClick('the volumes screen', /^Volume One\s*\d+ letters/, () => page.evaluate(
+  await waitThenClick('the volumes screen', /^Volume One\s*\d+\sletters/, () => page.evaluate(
     () => { if (typeof window.__loadVotCorpus === 'function') window.__loadVotCorpus(); },
   ));
   // The one that failed on the runner: the index rows are what `opened` below

@@ -14,6 +14,7 @@ import { SEP, pl, answersCopiedOn, answersRowSub, answersLeadSplit, answersTopSe
 import { ANSWERS_MAIN_PAGE_ID, afterDateHead, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../utils/answers-site.js';
 import { HeroPlace } from './HeroPlace.jsx';
+import { whole } from './UiParts.jsx';
 import { quotesKept, verseNamed } from './VerseLines.jsx';
 import { usePageEnds } from './EndNav.jsx';
 import { inListNow } from '../../utils/reading-list.js';
@@ -894,9 +895,9 @@ function KRow({ kicker, title, sub, onClick, href }) {
   const body = (
     <>
       <span className="ans-row-body">
-        <span className="ans-row-sub">{kicker}</span>
+        <span className="ans-row-sub">{whole(kicker)}</span>
         <span className="ans-row-title">{title}</span>
-        {sub ? <span className="ans-row-sub">{sub}</span> : null}
+        {sub ? <span className="ans-row-sub">{whole(sub)}</span> : null}
       </span>
       {href ? <AnsIcon name="ext" /> : <Chev />}
     </>

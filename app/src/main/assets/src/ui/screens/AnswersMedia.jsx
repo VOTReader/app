@@ -11,9 +11,10 @@
 
 import { answersShortTitle } from '../../utils/answers-shelves.js';
 import {
-  SEP, pl, answersMediaIndex, answersMediaPlace, answersMediaTitle, answersMediaLines, answersMediaSub, answersDomain, answersCopiedOn,
+  pl, answersMediaIndex, answersMediaPlace, answersMediaTitle, answersMediaLines, answersMediaSub, answersDomain, answersCopiedOn,
 } from '../../utils/answers-browse.js';
 import { BarAction } from '../components/RootNav.jsx';
+import { dotted } from '../components/UiParts.jsx';
 import { AnsIcon, Chev, slashBreaks, useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { ChartViewer, AboutSheet } from '../sheets/AnswersSheets.jsx';
 import { useListView } from '../components/LibraryList.jsx';
@@ -30,7 +31,7 @@ function MediaRow({ m, place }) {
       <span className="ans-disc" aria-hidden="true"><AnsIcon name={/** @type {any} */ (DISC)[m.kind] || 'ext'} /></span>
       <span className="ans-row-body">
         <span className="ans-row-title">{answersMediaTitle(m)}</span>
-        {lines.length ? <span className="ans-media-sub">{lines.join(SEP)}</span> : null}
+        {lines.length ? <span className="ans-media-sub">{dotted(lines)}</span> : null}
         {sub ? <span className="ans-media-sub">{slashBreaks(sub)}</span> : null}
       </span>
       <AnsIcon name="ext" />
@@ -69,7 +70,7 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onOpe
                 <button key={c.src} type="button" className="ans-thumb" aria-haspopup="dialog" onClick={() => setChart(c)}>
                   <img src={c.src} alt={c.title + ', a chart'} loading="lazy" />
                   <span className="ans-thumb-t">{c.title}</span>
-                  <span className="ans-row-sub">{c.ids.map(place).join(SEP)}</span>
+                  <span className="ans-row-sub">{dotted(c.ids.map(place))}</span>
                 </button>
               ))}
             </div>
@@ -84,13 +85,13 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onOpe
             <div className="ans-box">
               <button type="button" className="ans-row" aria-expanded={!!open.l} onClick={() => setOpen({ l: !open.l })}>
                 <span className="ans-disc" aria-hidden="true"><AnsIcon name="list" /></span>
-                <span className="ans-row-body"><span className="ans-row-title">Playlists</span><span className="ans-row-sub">{pl(playlists, 'playlist') + (channels ? SEP + pl(channels, 'channel') : '')}</span></span>
+                <span className="ans-row-body"><span className="ans-row-title">Playlists</span><span className="ans-row-sub">{dotted([pl(playlists, 'playlist'), channels && pl(channels, 'channel')])}</span></span>
                 <Chev dir={open.l ? 'down' : 'chev'} />
               </button>
               {open.l ? idx.lists.map((m, i) => <MediaRow key={'l' + i} m={m} place={place(m.id)} />) : null}
               <button type="button" className="ans-row" aria-expanded={!!open.f} onClick={() => setOpen({ f: !open.f })}>
                 <span className="ans-disc" aria-hidden="true"><AnsIcon name="doc" /></span>
-                <span className="ans-row-body"><span className="ans-row-title">Audio &amp; PDF</span><span className="ans-row-sub">{pl(idx.files.length, 'item') + SEP + 'By topic'}</span></span>
+                <span className="ans-row-body"><span className="ans-row-title">Audio &amp; PDF</span><span className="ans-row-sub">{dotted([pl(idx.files.length, 'item'), 'By topic'])}</span></span>
                 <Chev dir={open.f ? 'down' : 'chev'} />
               </button>
               {open.f ? idx.files.map((m, i) => <MediaRow key={'f' + i} m={m} place={place(m.id)} />) : null}

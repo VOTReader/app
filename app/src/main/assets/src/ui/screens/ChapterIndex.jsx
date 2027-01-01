@@ -9,7 +9,7 @@ import { countOf } from '../../utils/download-tree.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
-import { ContentsHero, ListGroup, ListRow, NextCard } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, NextCard, dotted } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
 import { useReadersRow } from '../../utils/reader-row.js';
@@ -45,11 +45,6 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     if (!(n > 0)) return null;
     return <span className="idx-note-chip ui-nowrap">{n} {n === 1 ? 'note' : 'notes'}</span>;
   };
-  /** Facts joined by middots; null ones drop out. Each dot follows a no-break space, so no line begins with one. */
-  const facts = (parts) => {
-    const on = parts.filter(Boolean);
-    return on.length ? on.map((p, i) => <React.Fragment key={i}>{i ? '\u00a0· ' : null}{p}</React.Fragment>) : null;
-  };
   const piece = book.id === 'psalms' ? 'Psalm' : 'Chapter';
   /** The next card's "Chapter 5" when a heading is its name; an untitled chapter is named "Chapter 5" itself. */
   const where = (ch) => (titleOf(ch) ? piece + ' ' + ch.num : null);
@@ -59,7 +54,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
 
   /** A row's facts: the bookmark mark, then "5 min · 12 notes" (null when there are none). Its number is in the gutter. */
   const rowFacts = (ch) => {
-    const bm = bookmark(ch), f = facts([minChip(ch), noteChip(ch)]);
+    const bm = bookmark(ch), f = dotted([minChip(ch), noteChip(ch)]);
     return bm || f ? <>{bm}{f}</> : null;
   };
   const chapters = book.chapters;
@@ -85,7 +80,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
         {study && book.preface ? <StudyIntroduction preface={book.preface} onInAppLink={onInAppLink} /> : null}
         {next ? (
           <NextCard step={step.k} title={<Headings text={titleOf(next) || piece + ' ' + next.num} />}
-            meta={facts([where(next), minChip(next)])} onClick={() => onSelect(next.num)} />
+            meta={dotted([where(next), minChip(next)])} onClick={() => onSelect(next.num)} />
         ) : null}
         <ListGroup label={piece + 's'} numbers={chapters.length} aside={chapters.length > LONG_BOOK ? 'Go to a ' + piece.toLowerCase() : undefined} onAside={() => setPicking(true)}>
           {chapters.map((ch) => (

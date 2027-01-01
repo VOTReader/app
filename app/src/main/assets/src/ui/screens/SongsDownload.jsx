@@ -14,7 +14,7 @@ import { SongFilesSheet } from '../components/SongFilesParts.jsx';
 import { songCountLabel } from '../components/SongParts.jsx';
 import { CoverStack } from '../components/SongRows.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { FootBar, ListGroup, ListRow, Segmented, UiButton } from '../components/UiParts.jsx';
+import { FootBar, ListGroup, ListRow, Segmented, UiButton, dotted } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { LinkRow } from '../components/about-parts.jsx';
 import { SongTiles, SongsPart } from './SongsFront.jsx';
@@ -171,7 +171,7 @@ export function SongsDownload({ library }) {
         <span className="sg-row-text">
           <span className="sg-row-title">{name}</span>
           <span className="sg-row-line">{counted(n)}</span>
-          <span className="sg-row-line">{(mp3 ? 'One version of each\u00a0· ' : all === n ? '' : songCountLabel(all, 'version', 'versions') + '\u00a0· ') + size(b)}</span>
+          <span className="sg-row-line">{dotted([mp3 ? 'One version of each' : all === n ? '' : songCountLabel(all, 'version', 'versions'), size(b)])}</span>
         </span>
         <span className="sg-tick"><UiIcon name="check" size="sm" /></span>
       </button>

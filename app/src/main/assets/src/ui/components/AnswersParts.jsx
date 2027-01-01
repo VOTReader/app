@@ -7,6 +7,7 @@ import { loadAnswersMeta } from '../../utils/sync-loaders.js';
 import { keepReadersLine } from '../../utils/keep-line.js';
 import { answersSaved } from '../../utils/answers-extras.js';
 import { IconFrame } from './UiIcon.jsx';
+import { whole } from './UiParts.jsx';
 
 /** 24 × 24 outline paths (§2.4). */
 export const ANS_ICONS = Object.freeze({
@@ -73,7 +74,7 @@ export function AnsRow({ title, sub, onClick, href, icon, one, label, className 
       {icon ? <AnsIcon name={icon} /> : null}
       <span className="ans-row-body">
         <span className="ans-row-title">{title}</span>
-        {sub ? <span className="ans-row-sub">{sub}</span> : null}
+        {sub ? <span className="ans-row-sub">{whole(sub)}</span> : null}
       </span>
       {href ? <AnsIcon name="ext" /> : <Chev />}
     </>

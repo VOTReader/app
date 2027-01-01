@@ -19,7 +19,7 @@ import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ran
 import { readersBible } from '../../data/translations.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
-import { ContentsHero } from '../components/UiParts.jsx';
+import { ContentsHero, whole } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { AnsIcon, AnsRow, Chev, LeadTitle, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { MoreQuestionsSheet, CommandmentSheet, AboutSheet } from '../sheets/AnswersSheets.jsx';
@@ -191,7 +191,7 @@ function AZPanel({ entries, meta, onOpenTopic }) {
           </div>
           <div className="ans-box">{g.entries.map((e) => (
             <AnsRow key={e.id} title={<LeadTitle title={e.title} />}
-              sub={<>{answersPlaceOf(entries, e.id) + SEP + answersSizeWords(e, meta && meta[e.id], { minutes: false })}</>}
+              sub={answersPlaceOf(entries, e.id) + SEP + answersSizeWords(e, meta && meta[e.id], { minutes: false })}
               onClick={() => onOpenTopic(e.id, null, 'Answers')} />
           ))}</div>
         </section>
@@ -266,9 +266,9 @@ function Results({ entries, results, titleOnly, waits, query, onOpenTopic, onSea
         return (
           <button key={g.entry.id} type="button" className="ans-res" onClick={() => open(g)}>
             <span className="ans-row-title"><LeadTitle title={g.entry.title} /></span>
-            <span className="ans-row-sub">{answersSearchSub(entries, g)}</span>
+            <span className="ans-row-sub">{whole(answersSearchSub(entries, g))}</span>
             {segs ? <span className="ans-hit-snip">{segs.map((s, i) => (s.hit ? <mark key={i}>{s.text}</mark> : <React.Fragment key={i}>{s.text}</React.Fragment>))}</span> : null}
-            {segs && src ? <span className="ans-hit-src">{src}</span> : null}
+            {segs && src ? <span className="ans-hit-src">{whole(src)}</span> : null}
           </button>
         );
       })}

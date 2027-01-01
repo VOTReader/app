@@ -5,7 +5,7 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useKeptName } from '../../hooks/use-kept-name.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { _bookmarkSourceNumber, _bookmarkSourcePlace as srcPlace, bookmarkEndpoint, bookmarkPlace, saidAt } from '../../utils/bookmark-source.js';
-import { ListRow, EmptyState } from '../components/UiParts.jsx';
+import { ListRow, EmptyState, whole } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { dotLine } from '../../utils/dot-line.js';
@@ -38,7 +38,7 @@ export function BookmarkRow({ bkm, source = '', typed = '', onNavigate, onMenu }
   var rest = dotLine([words.where], date);   // wraps whole (.bkm-row in app.css): neither the place nor the date is cut
   return (
     <ListRow noLead className="bkm-row" title={<Found text={words.name} typed={typed} />}
-      meta={bkm.thought ? <><span className="bkm-row-thought"><Found text={bkm.thought} typed={typed} /></span>{rest}</> : rest}
+      meta={bkm.thought ? <><span className="bkm-row-thought"><Found text={bkm.thought} typed={typed} /></span>{whole(rest)}</> : rest}
       onClick={function() { if (onNavigate) onNavigate(bkm); }}
       menu={{ label: 'Bookmark options: ' + words.name, onClick: function() { if (onMenu) onMenu(bkm); } }} />
   );

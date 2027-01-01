@@ -21,10 +21,11 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { openingUp, whenOpened } from '../../utils/opening.js';
 import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
-import { BibleLang, CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, bibleLang, langOf, metaItems, refKept, useKept, useLangOf } from './verse-rows.jsx';
+import { BibleLang, CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, bibleLang, langOf, refKept, useKept, useLangOf } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { whole } from '../components/UiParts.jsx';
 import { Glyph } from './Glyph.jsx';
 import { isTranslationLoaded } from '../../data/translations.js';
 
@@ -139,9 +140,9 @@ function Section({ title, collapsible = false, startOpen = true, children, class
     <section className={'sw-sec ' + className} ref={ref}>
       {collapsible ? (
         <button type="button" className="sw-sec-head sw-sec-toggle" aria-expanded={open} aria-label={name} onClick={() => { opened.current = !open; setOpen(!open); }}>
-          <span className="sw-sec-title">{metaItems(title)}</span><Chevron open={open} />
+          <span className="sw-sec-title">{whole(title)}</span><Chevron open={open} />
         </button>
-      ) : <h3 className="sw-sec-head" aria-label={name}><span className="sw-sec-title">{metaItems(title)}</span></h3>}
+      ) : <h3 className="sw-sec-head" aria-label={name}><span className="sw-sec-title">{whole(title)}</span></h3>}
       {shown ? children : null}
     </section>
   );
@@ -152,7 +153,7 @@ function PanelHead({ over, title, meta }) {
     <div className="sw-panel-head">
       {over ? <div className="sw-sheet-eyebrow sw-panel-over">{over}</div> : null}
       {title ? <h2 className="sw-panel-title">{refKept(title)}</h2> : null}
-      {meta ? <div className="sw-sheet-meta sw-panel-meta">{metaItems(meta)}</div> : null}
+      {meta ? <div className="sw-sheet-meta sw-panel-meta">{whole(meta)}</div> : null}
     </div>
   );
 }
@@ -261,7 +262,7 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
           return (
             <li className="sw-cite" key={c.key}>
               <div className="sw-cite-title">{c.title}</div>
-              <div className="sw-cite-source">{metaItems(c.collectionName + (note ? ' · study note' + (on ? ' on ' + c.cites : '') : on ? ' · cites ' + c.cites : ''))}</div>
+              <div className="sw-cite-source">{whole(c.collectionName + (note ? ' · study note' + (on ? ' on ' + c.cites : '') : on ? ' · cites ' + c.cites : ''))}</div>
               {c.excerpt ? <Quote text={c.excerpt} title={c.title}>{links}</Quote> : <div className="sw-acts">{links}</div>}
             </li>
           );
@@ -501,7 +502,7 @@ export function WebPanel(props) {
             <span className="sw-inview-mark"><BookIcon /></span>
             <span className="sw-inview-words">
               <span className="sw-row-ref">{name}</span>
-              <span className="sw-row-text">{connectionMeta(chapter).split(' · ').join('\u00a0· ')}</span>
+              <span className="sw-row-text">{whole(connectionMeta(chapter))}</span>
             </span>
             <Chevron open={false} />
           </button> : null}

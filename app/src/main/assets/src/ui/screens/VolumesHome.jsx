@@ -2,7 +2,7 @@
    nothing in it is dimmed and opens nothing. The
    Garden is only on Home (the owner's choice). */
 
-import { ContentsHero, ListGroup, ListRow } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, dotted } from '../components/UiParts.jsx';
 import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
@@ -31,10 +31,7 @@ export function VolumesHome({ onSelect, onBack, onSearch, history = null, onCont
   /** Its facts: how many it holds, the years they span, and what it is; before the corpus lands, what is known without it. */
   const facts = (c) => {
     const letters = _letters(c.volKey), years = yearsOf(c.volKey, letters), what = WHAT[c.volKey];
-    // the years, and what it is, go to the next line whole where they don't fit, the dot staying behind
-    return [letters.length ? countOf(letters.length, itemNoun(c, 1)) : '', years ? <span className="ui-nowrap">{years}</span> : '',
-      what ? <span className="ui-whole">{what}</span> : ''].filter(Boolean)
-      .map((f, i) => <React.Fragment key={i}>{i ? '\u00a0· ' : null}{f}</React.Fragment>);
+    return dotted([letters.length ? countOf(letters.length, itemNoun(c, 1)) : '', years, what]);
   };
   // Every collection with a card, as the registry has them: a new one stands here by itself.
   const cards = READING_CHAIN.map((k) => { const c = COLS.get(k); return { id: c.cardId, k, title: c.label, sub: facts(c) }; });

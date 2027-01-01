@@ -11,6 +11,7 @@
 
 import { UiIcon } from './UiIcon.jsx';
 import { measureFitScale } from '../../utils/fit-words.js';
+import { unbroken } from '../../utils/dot-line.js';
 
 const cx = (...parts) => parts.filter(Boolean).join(' ');
 
@@ -18,13 +19,25 @@ const cx = (...parts) => parts.filter(Boolean).join(' ');
 export const nowrap = (text, re) => text.split(re).map((s, i) => (i % 2 ? <span key={i} className="ui-nowrap">{s}</span> : s));
 
 /**
- * How a small line of facts may break: the dot stays with the word before it (utils/dot-line.js); "4 min", "5:54 PM",
- * "Letter 2" stay whole, and "Genesis 17-20" or "Read-along" doesn't break at its hyphen. @param {any} said
+ * Facts in a line, "Letter 12 · April 18, 2005 · 7 min read"; the empty ones are left out, and a string may hold
+ * several. It breaks between two facts, and inside one only when that one is longer than the line; then at neither
+ * "4 min" nor "Letter 2" (utils/dot-line.js), nor the hyphen of "Genesis 17-20" and "Read-along".
+ * The dot one sees is painted on the space between two facts (app.css, .ui-dot), which a browser drops where the line
+ * breaks: no line begins or ends with a loose dot. The character stands unseen at the end of the fact before it, for a
+ * copy and a screen reader.
+ * @param {any[]} list @returns {any} null when there are none
  */
-export const whole = (said) => {
-  const text = typeof said === 'string' ? said.split(' · ').join('\u00a0· ').replace(/(\d|just|Letter|Entry|Part|Chapter) (?=(h|min|KB|MB|GB|AM|PM|now)\b|\d)/g, '$1\u00a0') : said;
-  return typeof text !== 'string' || !/\d-\d|Read-a|Auto-s/.test(text) ? text : nowrap(text, /(\S*\d-\d\S*|Read-along|Auto-scroll)/);
+export const dotted = (list) => {
+  const on = list.flatMap((f) => (typeof f === 'string' ? unbroken(f).split(/[ \u00a0]· /) : [f])).filter(Boolean)
+    .map((f) => (typeof f === 'string' && /\d-\d|Read-a|Auto-s/.test(f) ? nowrap(f, /(\S*\d-\d\S*|Read-along|Auto-scroll)/) : f));
+  const last = on.length - 1;
+  return last < 1 ? (last < 0 ? null : on[0]) : on.map((f, i) => (
+    <React.Fragment key={i}><span className="ui-fact">{f}{i < last ? <i>{'\u00a0·'}</i> : null}</span>{i < last ? <span className="ui-dot"> </span> : null}</React.Fragment>
+  ));
 };
+
+/** A small line given as words: its facts as above. @param {any} said */
+export const whole = (said) => (typeof said === 'string' ? dotted([said]) : said);
 
 /**
  * The card that plays (Continue listening): its words open it, the round button at its end plays. `facts`: the line

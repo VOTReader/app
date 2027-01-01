@@ -11,6 +11,7 @@ import { pressAt, isSliding } from '../../hooks/use-slider.js';
 import { BarTextAction } from '../components/RootNav.jsx';
 import { MoreMenuBtn } from '../components/MoreMenu.jsx';
 import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
+import { dotted } from '../components/UiParts.jsx';
 import { DeleteVoiceNote } from '../components/KeptTake.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
@@ -767,11 +768,10 @@ export function JournalViewerScreen(props) {
         <div className="jrn-viewer-meta">
           <h1 className="jrn-viewer-title">{ownTitle || JournalHelpers.longDate(entry.created)}</h1>
           <div className="jrn-viewer-date">
-            {ownTitle ? JournalHelpers.longDate(entry.created) + '\u00a0· ' : ''}
-            <span className="jrn-card-time">{JournalHelpers.shortTime(entry.created)}</span>
             {/* An evening's writing is one writing; a page taken up again on a later day says which. */}
-            {entry.updated > entry.created && JournalHelpers.longDate(entry.updated) !== JournalHelpers.longDate(entry.created) ? '\u00a0· Edited ' + JournalHelpers.shortDate(entry.updated) : null}
-            {entry.pinned && '\u00a0· Pinned'}
+            {dotted([ownTitle && JournalHelpers.longDate(entry.created), <span key="time" className="jrn-card-time">{JournalHelpers.shortTime(entry.created)}</span>,
+              entry.updated > entry.created && JournalHelpers.longDate(entry.updated) !== JournalHelpers.longDate(entry.created) && 'Edited ' + JournalHelpers.shortDate(entry.updated),
+              entry.pinned && 'Pinned'])}
           </div>
         </div>
         <div className="jrn-viewer-blocks">

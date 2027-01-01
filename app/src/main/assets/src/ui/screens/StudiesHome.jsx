@@ -1,6 +1,6 @@
 /* The studies, one list. studyCoverage and studyCoverageDetail are read as globals at call time. */
 
-import { ContentsHero, ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, UiButton, dotted } from '../components/UiParts.jsx';
 import { PlaceContinue } from '../components/PlaceContinue.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
@@ -47,7 +47,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
      nothing. */
   const factsOf = (s) => {
     if (s.locked) return 'Not ready yet';
-    if (!s.isMatthewStudy && (typeof AUDIO_MANIFEST === 'undefined' || !AUDIO_MANIFEST)) return sizeOf(s).replaceAll(' · ', '\u00a0· ');   // not known yet: "Text only" was said of Purity
+    if (!s.isMatthewStudy && (typeof AUDIO_MANIFEST === 'undefined' || !AUDIO_MANIFEST)) return sizeOf(s);   // not known yet: "Text only" was said of Purity
     const coverage = studyCoverage(s);
     const copy = coverageCopy(coverage.state);
     // "16 parts · ~36 min · Listen to 14 of 16": the parts are named once, where the size stands before it
@@ -55,7 +55,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     // "Listen along" (all of it, words light), "Listen to 14 of 16", "Listen" (recorded, untimed), "Text only".
     const label = coverage.state === 'no-recording' ? 'Text only' : detail ? 'Listen to ' + detail
       : coverage.state === 'listening-only' ? 'Listen' : 'Listen along';
-    return <>{(sizeOf(s) + ' · ').replaceAll(' · ', '\u00a0· ')}<span className="sty-cov" title={copy.title}>{label}</span></>;
+    return dotted([sizeOf(s), <span key="cov" className="sty-cov" title={copy.title}>{label}</span>]);
   };
 
   return (
