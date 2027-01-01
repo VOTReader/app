@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { afterDeath, plainTopics, readAsk, undone } from './ask.js';
+import { afterDeath, otherWays, plainTopics, readAsk, undone } from './ask.js';
 
 const topic = (q) => { const a = readAsk(q); return a && a.topic; };
 const side = (q) => { const a = readAsk(q); return a && a.side; };
@@ -83,6 +83,17 @@ it('what comes after death is one question, whoever it is asked of; a child\'s a
   of('babies in heaven', ['do babies go to heaven', 'what happens to babies when they die']);
   of('pets in heaven', ['do dogs go to heaven', 'what happens to animals when they die', 'where do pets go when they die']);
   of('', ['what happened when jesus died', 'who goes to heaven', 'do we go to heaven', 'what happens when we pray', 'where do we go to pray']);
+});
+
+it('a question asked another way is asked the way the subjects have it too', () => {
+  const asks = (/** @type {string} */ q, /** @type {string} */ so) => expect([q, otherWays(q)]).toEqual([q, expect.arrayContaining([so])]);
+  asks('how to keep the sabbath', 'how do i keep the sabbath');
+  asks('how should christians pray', 'how do i pray');
+  asks('how do you forgive yourself', 'how do i forgive myself');
+  asks('how to know if you are saved', 'how do i know if i am saved');
+  asks('is it wrong for a christian to get a tattoo', 'can i get a tattoo');
+  asks('do we have to keep the law', 'should i keep the law');
+  for (const q of ['how great is our god', 'can the blind lead the blind', 'is it not written', 'should he ask for bread', 'keep the sabbath']) expect([q, otherWays(q)]).toEqual([q, []]);
 });
 
 describe('plainTopics: what a plain question may be about, the whole of it first', () => {

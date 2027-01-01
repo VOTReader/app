@@ -132,6 +132,21 @@ export function afterDeath(q) {
   return whom ? whom[1] : m && m[2] ? 'what happens when we die' : '';
 }
 
+/* One question is asked in many ways ("how to keep the sabbath", "how should christians keep the sabbath"); the list of subjects has it
+   the way a reader asks it of himself. */
+const ONE = '(?:i|we|you|one|someone|people|(?:a )?(?:christian|believer)s?)';
+/** @type {Array<[RegExp, string[]]>} */ const WAYS = [
+  [new RegExp(`^how (?:to|(?:do|does|can|could|should|would|must|may) ${ONE}) `), ['how do i ', 'how can i ', 'how should i ']],
+  [new RegExp(`^(?:(?:can|could|may|should|must) ${ONE}|is it (?:an? )?(?:sin|sinful|wrong|bad|ok|okay|alright|allowed|right|good) (?:(?:for ${ONE} )?to|if ${ONE})|(?:am|are|is) ${ONE} (?:allowed|supposed) to|(?:do|does) ${ONE} (?:have|need) to) `), ['can i ', 'should i ', 'is it a sin to ', 'is it wrong to ']],
+];
+/** The other ways a question is asked. @param {string} q  its words alone @returns {string[]} */
+export function otherWays(q) {
+  const way = WAYS.find(([re]) => re.test(q));
+  // ("how to know if you are saved", "how do you forgive yourself")
+  const rest = way ? q.replace(way[0], '').replace(/\byou are\b/g, 'i am').replace(/\byour(self)?\b/g, 'my$1').replace(/\byou\b/g, 'i') : '';
+  return way ? way[1].map((w) => w + rest).filter((w) => w !== q) : [];
+}
+
 /** What a reader does with a thing, off it: "take the vaccine" is of the vaccine. Only to look for an everyday word: "believe in god" and
  *  "watch and pray" are of more than god and prayer. @param {string} q @returns {string} */
 export const undone = (q) => q.replace(USING, '');

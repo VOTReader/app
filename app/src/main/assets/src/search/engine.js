@@ -62,7 +62,7 @@ import { buildTitles, titleSteps, titleWords, nearWords } from './titles.js';
 import { lexiconSteps } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
 import { passageTable, bestPassage, toldIn } from './passages.js';
-import { afterDeath, plainTopics, readAsk, undone } from './ask.js';
+import { afterDeath, otherWays, plainTopics, readAsk, undone } from './ask.js';
 import { roundNumbers } from './numbers.js';
 import { lettersOf, readDate } from './letter-dates.js';
 import { sideOf } from './page-order.js';
@@ -3238,7 +3238,14 @@ async function searchTopic(query, options) {
     // (once, and only a line it changes: "saved," read as a slip of "saved" asked the same again for ever)
     if (mended !== plain) return { ...(await searchTopic(mended, { ...options, _slip: true })), corrections: [slip] };
   }
-  const after = free && !scope ? afterDeath(asName(plain)) : '', self = free && !scope ? saidOf(plain) || (after ? saidOf(after) : undefined) : undefined;
+  const after = free && !scope ? afterDeath(asName(plain)) : '';
+  let self = free && !scope ? saidOf(plain) || (after ? saidOf(after) : undefined) : undefined;
+  if (free && !scope && !self) {
+    // (as the list asks it, when no text says it as typed)
+    const so = otherWays(asName(plain)).map(saidOf).find(Boolean);
+    if (so) await ensureReady(options);
+    if (so && !(runHolders(run) || { size: 1 }).size) self = so;
+  }
   const own = self && (await ownWords(query, plain, self, options));
   if (own) return own;
   // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on, or an everyday word ("is getting drunk a sin")
@@ -3311,7 +3318,8 @@ async function ownWords(query, plain, row, options) {
   const texts = row.texts.map(([unit, words]) => resultAt(unitId(unit), words, { byTopic: true }));
   const verses = versesOf(row.verses).map((k) => resultAt(verseIds().get(k), '', { byTopic: true }));
   /** @type {Map<string, any>} */ const all = new Map();
-  for (const e of [...say, ...texts, ...verses]) if (e && !all.has(docKey(e.doc)) && (!options || !options.corpus || options.corpus === 'all' || sideOf(e.doc) === options.corpus)) all.set(docKey(e.doc), e);
+  // (where no letter speaks of it, the verses go before a study that quotes them: "can i eat pork")
+  for (const e of [...say, ...(texts.some((t) => t && t.doc.kind !== 'bible-study') ? [...texts, ...verses] : [...verses, ...texts])]) if (e && !all.has(docKey(e.doc)) && (!options || !options.corpus || options.corpus === 'all' || sideOf(e.doc) === options.corpus)) all.set(docKey(e.doc), e);
   return { parsed: { kind: 'text', text: query }, results: [...all.values()], parsedTerms: [], textQuery: null, capped: [], corrections: [], asked: { topic: row.name, side: null, from: String(query).trim() } };
 }
 
