@@ -57,7 +57,7 @@ import { leaveAddress } from '../../utils/opening.js';
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
   appearance: 'Appearance', reading: 'Reading', listening: 'Listening', autoscroll: 'Auto-scroll',
-  // intuit-fix #74: the group holds Search, Tabs, History and the top bar's bookmark switch, named for what a reader looks for
+  // intuit-fix #74: named for what a reader looks for
   features: 'Search, tabs and history', share: 'Sharing', garden: 'The Garden', data: 'Your data',
   progress: 'Reading progress', help: 'Help',
 };
@@ -1325,8 +1325,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </SettingsSection>
         </SettingsGroup>
 
-        {/* WS2 settings (st-read, st-read2): three sections, The Bible, The page, Your place, each row its name, the
-            mock's short line and its control; then Kept elsewhere (Mark as read, Reading plans). */}
+        {/* WS2 settings (st-read, st-read2): three sections, The Bible, The page, Buttons (what may be left out of a bar or
+            the Read tab), each row its name, the mock's short line and its control; then Mark as read and Reading plans. */}
         <SettingsGroup sub={glance.reading} {...groupProps('reading')}>
           <SettingsSection label="The Bible">
             <SelectField
@@ -1449,7 +1449,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onToggle={() => onToggle("showInlineEchoes")}
             />
           </SettingsSection>
-          <SettingsSection label="Your place">
+          <SettingsSection label="Buttons">
             {/* Named for what it does, not its shape (2026-09-10); the tour's settings stop names it too. A place
                 opened from a search stays a look until it is read (utils/search-visit.js). */}
             <SettingsRow
@@ -1459,31 +1459,12 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={settings.showReadingDot}
               onToggle={() => onToggle("showReadingDot")}
             />
-            {/* AOGCG (2026-10-22): off hides the path's Continue and keeps what is stored (U16). */}
             <SettingsRow
-              label="Answers progress"
-              desc="Continue in Answers"
-              find="answers screen reading path progress"
-              checked={settings.answersReadingPath !== false}
-              onToggle={() => onToggle("answersReadingPath")}
-            />
-            <SelectField
-              title="Count a streak day after"
-              label="Count a streak day after"
-              desc="In one chapter or letter"
-              find="dwell time spent seconds reading streak days in a row"
-              value={settings.dwellMs || "20000"}
-              options={[
-                { id: "3000",  label: "3 seconds" },
-                { id: "5000",  label: "5 seconds" },
-                { id: "10000", label: "10 seconds" },
-                { id: "15000", label: "15 seconds" },
-                { id: "20000", label: "20 seconds" },
-                { id: "30000", label: "30 seconds" },
-                { id: "45000", label: "45 seconds" },
-                { id: "60000", label: "60 seconds" }
-              ]}
-              onChange={(v) => onSetting("dwellMs", v)}
+              label="Bookmark button"
+              desc="On reading pages"
+              find="top bar nav icons beside search"
+              checked={settings.showBookmarkNav !== false}
+              onToggle={() => onToggle("showBookmarkNav")}
             />
             <SettingsRow
               label="Surprise me button"
@@ -1633,7 +1614,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </SettingsSection>
         </SettingsGroup>
 
-        {/* WS2 settings (st-tools): the old Top bar group and Search, Tabs & History in one screen, a section each. */}
+        {/* WS2 settings (st-tools): Search, Tabs and History in one screen, a section each. */}
         <SettingsGroup sub={glance.features} {...groupProps('features')}>
           <SettingsSection label="Search">
             <SettingsRow
@@ -1680,17 +1661,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onToggle={() => onToggle("historyEnabled")}
             />
             <HistoryClearRow historyCount={historyCount} onClearHistory={onClearHistory} />
-          </SettingsSection>
-          {/* The three tabs (2026-11-10) gave every screen one top bar; the bookmark on a reading page is its one
-              optional icon. */}
-          <SettingsSection label="Top bar">
-            <SettingsRow
-              label="Bookmark button"
-              desc="On reading pages"
-              find="top bar nav icons beside search"
-              checked={settings.showBookmarkNav !== false}
-              onToggle={() => onToggle("showBookmarkNav")}
-            />
           </SettingsSection>
         </SettingsGroup>
 
@@ -1965,6 +1935,32 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               find="scroll end progress read unread marks checked tick check mark chapters letters"
               checked={settings.markAsRead}
               onToggle={() => onToggle("markAsRead")}
+            />
+            {/* AOGCG (2026-10-22): off hides the path's Continue and keeps what is stored (U16). */}
+            <SettingsRow
+              label="Answers progress"
+              desc="Continue in Answers"
+              find="answers screen reading path progress"
+              checked={settings.answersReadingPath !== false}
+              onToggle={() => onToggle("answersReadingPath")}
+            />
+            <SelectField
+              title="Count a streak day after"
+              label="Count a streak day after"
+              desc="In one chapter or letter"
+              find="dwell time spent seconds reading streak days in a row"
+              value={settings.dwellMs || "20000"}
+              options={[
+                { id: "3000",  label: "3 seconds" },
+                { id: "5000",  label: "5 seconds" },
+                { id: "10000", label: "10 seconds" },
+                { id: "15000", label: "15 seconds" },
+                { id: "20000", label: "20 seconds" },
+                { id: "30000", label: "30 seconds" },
+                { id: "45000", label: "45 seconds" },
+                { id: "60000", label: "60 seconds" }
+              ]}
+              onChange={(v) => onSetting("dwellMs", v)}
             />
             {onOpenProgress ? (
               <SettingsNavRow icon="chart" label="See your progress" find="tab progress totals streaks statistics stats days in a row library yours" onClick={onOpenProgress} />
