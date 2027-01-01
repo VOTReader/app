@@ -331,9 +331,10 @@ function recolourExactGroups(planned, kind, color) {
     @param {any} h @param {{ start: number, end: number, bare?: number, whole?: boolean }} r */
 const covers = (h, r) => (!h.dotted || r.whole) && h.start <= r.start && h.end >= Math.max(r.bare || r.end, r.start + 1);
 
-/** The words chosen in a block, as a mark keeps them; `whole`: they are all it has. @param {Element | null} container @param {string} all its textContent @param {number} start @param {number} end */
-const wordsChosen = (container, all, start, end) => {
-  const r = chosenWords(container, all, start, end);
+/** The words chosen in a block, as a mark keeps them; `whole`: they are all it has. @param {Element | null} container @param {string} all its textContent @param {number} start @param {number} end
+    @param {boolean} [goesOn]  in the next block */
+const wordsChosen = (container, all, start, end, goesOn) => {
+  const r = chosenWords(container, all, start, end, goesOn);
   return { ...r, whole: allWords(container, all, r.start, r.end) };
 };
 
@@ -355,8 +356,8 @@ const markOver = (spans) => {
 function marksFor(selInfo) {
   const spans = selInfo.multiVerse ? selInfo.multiSpans || []
     : [{ ...selInfo, key: selInfo.hlKey, container: keyedBlock(document, selInfo.hlKey) }];
-  return spans.map((/** @type {any} */ { container, key, start, end }) => {
-    const all = container ? container.textContent : selInfo.text, r = wordsChosen(container, all, start, end);
+  return spans.map((/** @type {any} */ { container, key, start, end }, /** @type {number} */ i) => {
+    const all = container ? container.textContent : selInfo.text, r = wordsChosen(container, all, start, end, i < spans.length - 1);
     return { key, container, ...r, text: hlDisplayText(container, all, r.start, r.end) };
   }).filter((/** @type {any} */ p) => p.start < p.end);
 }

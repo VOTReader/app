@@ -94,7 +94,7 @@ describe('a color', () => {
     open();
     choose(K15, K17, 5, 7);
     press(YELLOW);
-    expect(spans('new1')).toEqual([[K15, 5, long(K15) - 1], [K16, 0, long(K16)], [K17, 0, 7]]);   // a sentence's stop is part of a whole one
+    expect(spans('new1')).toEqual([[K15, 5, long(K15)], [K16, 0, long(K16)], [K17, 0, 7]]);   // (the stop between two of them too)
     expect(every().map((a) => a.color)).toEqual(['yellow', 'yellow', 'yellow']);
   });
 
@@ -283,7 +283,7 @@ describe('Note over three verses', () => {
     open();
     choose(K15, K17, 5, 7); press(NOTE);
     const [[gid, , fresh]] = note.mock.calls;
-    expect([fresh, spans(gid)]).toEqual([true, [[K15, 5, long(K15) - 1], [K16, 0, long(K16)], [K17, 0, 7]]]);
+    expect([fresh, spans(gid)]).toEqual([true, [[K15, 5, long(K15)], [K16, 0, long(K16)], [K17, 0, 7]]]);
     expect([...NoteStore.get(gid).keys].sort()).toEqual([K15, K16, K17]);
     expect(NoteStore.get('old')).toBeNull();
   });

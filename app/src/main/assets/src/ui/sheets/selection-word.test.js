@@ -39,6 +39,13 @@ describe('chosenWords: a sentence keeps its close', () => {
     expect(marked('And he said:', 'And', 'said:')).toBe('And he said');
   });
 
+  it('a choice that goes on in the next verse has whatever sign this one ends with', () => {
+    for (const [text, from, is] of /** @type {[string, number, string][]} */ ([['so must the Son of Man be lifted up,', 14, 'Son of Man be lifted up,'], ['and yet do not believe.', 4, 'yet do not believe.'], ['He said, \u201cCome.\u201d ', 9, 'Come.\u201d']])) {
+      const r = chosenWords(null, text, from, text.length, true);
+      expect(text.slice(r.start, r.end)).toBe(is);
+    }
+  });
+
   it('the last word is told apart from the close, for the marks kept without one', () => {
     expect(chosenWords(null, 'Jesus wept.', 0, 11)).toEqual({ start: 0, end: 11, bare: 10 });
     expect(chosenWords(null, 'Jesus wept.', 6, 11)).toEqual({ start: 6, end: 10, bare: 10 });
