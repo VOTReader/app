@@ -4611,7 +4611,7 @@
     .lib-qline-tools { flex: 999 1 min-content; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px var(--sp-2); max-width: max-content; margin-left: auto; }
     /* A long list's headings: the months, or the books and volumes, and how many in each. */
     .ui-group:not(.is-whole) > .lib-head, :is(.notes-index-list, .jrn-list) > .lib-head { min-width: 0; margin: var(--sp-3) 2px 0; border: 0; border-radius: 0; background: none; }
-    .ui-group:not(.is-whole) > .lib-head:first-child, :is(.notes-index-list, .jrn-list) > .lib-head:first-child { margin-top: 0; }
+    .ui-group:not(.is-whole) > .lib-head:first-child, :is(.notes-index-list, .jrn-list) > .lib-head:first-child { margin-top: var(--sp-2); }
     .lib-head { scroll-margin-top: var(--sp-2); }
     .lib-head-go { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0; border: 0; background: none; color: var(--label); text-align: left; cursor: pointer; }
     .lib-head-go::after { content: ''; position: absolute; inset: -13px -10px; }

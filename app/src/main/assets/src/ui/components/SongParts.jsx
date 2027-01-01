@@ -151,7 +151,7 @@ export function SongMenuSheet({ song, title, by = '', save = false, onClose }) {
     ...(letter && typeof window.__openAudioText === 'function'
       ? [{ id: 'letter', icon: 'book', label: 'Open the letter', sub: letter.title, onSelect: () => window.__openAudioText({ key: letter.key, title: letter.title }) }] : []),
     ...(writer && typeof window.__openSongs === 'function'
-      ? [{ id: 'writer', icon: 'pen', label: 'More by ' + writer, onSelect: () => window.__openSongs([{ k: 'list', v: 'set:maker:' + writer }], '') }] : []),
+      ? [{ id: 'writer', icon: 'music', label: 'More by ' + writer, onSelect: () => window.__openSongs([{ k: 'list', v: 'set:maker:' + writer }], '') }] : []),
     ...(song.f ? [{ id: 'share', icon: 'share', label: 'Share', onSelect: () => shareSongs(title, songLink(song)) }] : []),
     ...(keep ? [keep] : []),
     ...(file ? [file] : []),
