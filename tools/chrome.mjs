@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 const PLACES = [process.env.CHROME || '', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
 
-/** @typedef {{ open: (url: string) => Promise<void>, run: (fn: Function | string, ...args: any[]) => Promise<any> }} Tab */
+/** @typedef {{ open: (url: string) => Promise<void>, run: (fn: Function | string, ...args: any[]) => Promise<any>, send: (method: string, params?: any) => Promise<any> }} Tab */
 
 /** @param {{ args?: string[] }} [o] @returns {Promise<{ tab: (size?: { width: number, height: number }) => Promise<Tab>, faults: string[], close: () => Promise<void> }>} */
 export async function chrome({ args = [] } = {}) {
@@ -57,6 +57,7 @@ export async function chrome({ args = [] } = {}) {
           if (bad) throw new Error(bad.exception?.description || bad.text);
           return result.value;
         },
+        send: (method, params) => ask(method, params, sessionId),
       };
     },
     async close() {

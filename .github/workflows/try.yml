@@ -17,7 +17,7 @@ jobs:
           node-version-file: '.nvmrc'
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: nproc; node tools/publish.mjs --site _site
+        run: node tools/publish.mjs --site _site --now
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: _site

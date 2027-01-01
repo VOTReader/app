@@ -53,7 +53,7 @@ jobs:
         id: site
         env:
           GH_TOKEN: ${{ github.token }}   # reads which commits are new since the last publish (What's new)
-        run: node tools/publish.mjs --site _site ${{ (github.event_name == 'schedule' || inputs.when-new) && '--when-new' || '' }}
+        run: node tools/publish.mjs --site _site ${{ (github.event_name == 'schedule' || inputs.when-new) && '--when-new' || '--now' }}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         if: steps.site.outputs.publish == 'true'
         with:

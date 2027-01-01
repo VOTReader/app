@@ -4,10 +4,11 @@
 
      node tools/publish.mjs --site _site               the folder deploy-web.yml uploads
      node tools/publish.mjs --site _site --when-new    the same, unless readers would get nothing new (the five a day)
+     node tools/publish.mjs --site _site --now         somebody waits for it: most pages are taken as they are online
 
    One thing only a fresh checkout on another system can tell: a file nobody committed, a name in the wrong case. So the app
-   is opened here, in the very files readers will get, and every page of it once (first-words.mjs); when it does not open,
-   this fails and the site stays as it was. */
+   is opened here, in the very files readers will get, and every page of it once (first-words.mjs; with --now one in forty);
+   when it does not open, this fails and the site stays as it was. */
 import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -62,10 +63,10 @@ try {
       await gardenCards(site, browser).catch((e) => console.log('::warning::no pictures on the cards of the Garden: ' + e.message));   // the cards then show its cover
       return node(['tools/link-pages.mjs', '--site', site]);
     }),
-    step('every page opened', async () => {
-      const { written, missed } = await firstWords(site, { browser, tabs: Math.min(8, availableParallelism()) });
-      if (written < 50 * missed.length) throw new Error(missed.length + ' of ' + (written + missed.length) + ' pages do not open: ' + missed.slice(0, 12).join(', '));
-      return written + (missed.length ? ', but not ' + missed.join(', ') : '');
+    step('pages opened', async () => {
+      const { written, taken, missed } = await firstWords(site, { browser, tabs: Math.min(8, availableParallelism()), live: process.argv.includes('--now') ? LIVE : '' });
+      if (!written || written + taken < 50 * missed.length) throw new Error(missed.length + ' of ' + (written + taken + missed.length) + ' pages do not open: ' + missed.slice(0, 12).join(', '));
+      return written + (taken ? ', and ' + taken + ' as they are online' : '') + (missed.length ? ', but not ' + missed.join(', ') : '');
     }),
   ]);
 } finally { await browser.close(); }

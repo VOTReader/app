@@ -16,11 +16,14 @@
  * the app keep their room and are not shown.
  * So every letter, entry, study and chapter is opened in the very files readers will get, half a minute before they do:
  * when the app does not open, or not one page in fifty does, nothing is published. That is the publish's own test.
+ * A publish somebody waits for (`live`) opens one page in forty: where those come out as they are online, letter for letter,
+ * and the words are the ones online, the other pages of their kind are taken from there.
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
+import { BIBLE_BOOKS } from '../app/src/main/assets/src/data/canon-books.js';
 import { entryHlBase, keyIdOf } from '../app/src/main/assets/src/utils/hl-keys.js';
 import { chrome } from './chrome.mjs';
 import { serve } from './serve.mjs';
@@ -55,6 +58,7 @@ export function everyPage() {
   for (const e of entriesOf(globalsOf('holy-days.js').HOLY_DAYS)) keys.add(entryHlBase('holy-days', e.id) + ':0');
   for (const s of globalsOf('bible-studies.js').BIBLE_STUDIES) for (const c of s.chapters || []) keys.add('letter:' + c.id + ':0');
   for (let n = 1; n <= 28; n++) keys.add('study:matthew-' + n + ':1');   // the Matthew study's chapters (hl-keys.js studyHlKey)
+  for (const [id, , chapters] of BIBLE_BOOKS) for (let n = 1; n <= chapters; n++) keys.add('bible:' + id + ':' + n + ':1');
   return [...keys];
 }
 
@@ -87,50 +91,71 @@ async function copyPage(key) {
 }
 /* c8 ignore stop */
 
-/** Writes them. @param {string} site the staged site @param {{ out?: string, only?: string[], tabs?: number, browser?: Awaited<ReturnType<typeof chrome>> }} [o]
- *  @returns {Promise<{ written: number, missed: string[] }>} */
-export async function firstWords(site, { out = join(site, 'first'), only = [], tabs = 4, browser } = {}) {
+/** The corpora whose words are not the ones online, by the hashes the two service workers hold. @param {string} ours @param {string} theirs */
+function corporaChanged(ours, theirs) {
+  const hash = (/** @type {string} */ sw, /** @type {string} */ name) => new RegExp("'\\./dist/bundle-a-" + name + "\\.js': '(\\w+)'").exec(sw)?.[1];
+  return Object.entries({ bible: ['bible'], matthew: ['study'], vot: ['letter', 'wtlb'] }).flatMap(([name, kinds]) => (hash(ours, name) && hash(ours, name) === hash(theirs, name) ? [] : kinds));
+}
+
+/** Writes them. @param {string} site the staged site @param {{ out?: string, only?: string[], tabs?: number, browser?: Awaited<ReturnType<typeof chrome>>, live?: string }} [o]
+ *  @returns {Promise<{ written: number, taken: number, missed: string[] }>} how many were made, and how many taken from `live`, the address the site has now */
+export async function firstWords(site, { out = join(site, 'first'), only = [], tabs = 4, browser, live = '' } = {}) {
   const own = browser ? null : await chrome({ args: FAST }), b = /** @type {Awaited<ReturnType<typeof chrome>>} */ (browser || own), { url, close } = await serve(site);
-  const missed = /** @type {string[]} */ ([]);
-  let written = 0;
+  const keys = everyPage().filter((k) => !only.length || only.some((o) => (k + ':').startsWith(o + ':')));
+  const kindOf = (/** @type {string} */ key) => key.split(':')[0];
+  /** @type {Map<string, string>} */ const made = new Map(), had = new Map();
+  /** @type {string[]} */ let missed = [];
+  const many = async (/** @type {string[]} */ todo, /** @type {number} */ n, /** @type {(key: string) => Promise<any>} */ work) => { const left = [...todo]; await Promise.all(Array.from({ length: n }, async () => { for (let k = left.shift(); k; k = left.shift()) await work(k); })); };
+  const ask = (/** @type {string} */ path) => fetch(live + path + '?' + Date.now(), { signal: AbortSignal.timeout(20000) }).then((r) => (r.ok ? r.text() : ''), () => '').catch(() => '');
+  const online = !live ? Promise.resolve() : ask('service-worker.js').then(async (theirs) => {
+    const not = corporaChanged(readFileSync(join(site, 'service-worker.js'), 'utf8'), theirs);
+    await many(keys.filter((k) => !not.includes(kindOf(k))), 64, async (k) => { const text = await ask('first/' + pageOf(k) + '.json'); if (text) had.set(k, text); });
+  });
   try {
-    const open = async () => {
+    /** @type {import('./chrome.mjs').Tab[]} */ const free = [];
+    const openApp = async () => {
       const tab = await b.tab();
       await tab.open(url);
       const ready = await tab.run(async () => {
         const w = /** @type {any} */ (window);
         for (let i = 0; i < 600 && typeof w.__votOpenSharedPassage !== 'function'; i++) await new Promise((r) => { setTimeout(r, 50); });
-        if (typeof w.__votOpenSharedPassage !== 'function') return null;
+        if (typeof w.__votOpenSharedPassage !== 'function') return false;
         await w.__loadBibleCorpus(); await w.__loadVotCorpus();
         await Promise.race([w.SongCatalog.load(), new Promise((r) => { setTimeout(r, 5000); })]);   // a letter with songs keeps the room of their button
-        return w.BIBLE_BOOK_LIST.flatMap((/** @type {any} */ x) => Array.from({ length: w.BOOKS[x.id].chapters.length }, (_, i) => 'bible:' + x.id + ':' + (i + 1) + ':1'));
+        return true;
       });
       if (!ready) throw new Error('the app does not open: ' + (b.faults[0] || 'no fault was thrown') + '\n' + await tab.run('document.body.innerText.slice(0, 400)'));
-      return { tab, chapters: /** @type {string[]} */ (ready) };
+      free.push(tab);
     };
-    const first = await open();
-    const keys = [...everyPage(), ...first.chapters].filter((k) => !only.length || only.some((o) => (k + ':').startsWith(o + ':')));
-    const todo = [...keys];
-    const work = async (/** @type {{ tab: import('./chrome.mjs').Tab }} */ { tab }) => {
-      for (let key = todo.shift(); key; key = todo.shift()) {
-        const html = await tab.run(copyPage, key).catch(() => null);
-        if (!html) { missed.push(key); continue; }
-        const file = join(out, pageOf(key) + '.json');
-        mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, JSON.stringify({ html }));
-        written++;
-      }
-    };
-    await Promise.all([work(first), ...Array.from({ length: Math.min(tabs, Math.ceil(keys.length / 20)) - 1 }, async () => work(await open()))]);
+    const make = (/** @type {string[]} */ some) => many(some, free.length, async (key) => {
+      const tab = /** @type {import('./chrome.mjs').Tab} */ (free.pop()), html = await tab.run(copyPage, key).catch(() => null);
+      free.push(tab);
+      if (html) made.set(key, JSON.stringify({ html })); else missed.push(key);
+    });
+    await Promise.all(Array.from({ length: Math.min(tabs, Math.ceil(keys.length / 20)) }, openApp));
+    let rest = keys;
+    if (live) {
+      const some = keys.filter((k, i) => i % 40 === 0 || kindOf(k) !== kindOf(keys[i - 1]));
+      await Promise.all([online, make(some)]);
+      const other = new Set(some.filter((k) => made.get(k) !== had.get(k)).map(kindOf));
+      for (const k of keys) if (other.has(kindOf(k)) || made.has(k)) had.delete(k);
+      rest = keys.filter((k) => !made.has(k) && !had.has(k) && !missed.includes(k));
+    }
+    await make(rest);
   } finally { close(); if (own) await own.close(); }
-  return { written, missed };
+  for (const [key, text] of [...had, ...made]) {
+    const file = join(out, pageOf(key) + '.json');
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+  }
+  return { written: made.size, taken: had.size, missed };
 }
 /** Frames as fast as the machine draws them: a page is copied when it stands, not at the next sixtieth of a second. */
 export const FAST = ['--disable-frame-rate-limit', '--disable-gpu-vsync'];
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arg = (/** @type {string} */ n) => { const i = process.argv.indexOf('--' + n); return i < 0 ? '' : process.argv[i + 1] || ''; };
-  const t = Date.now(), { written, missed } = await firstWords(resolve(arg('site') || '_site'), { ...(arg('out') ? { out: resolve(arg('out')) } : {}), only: arg('only').split(',').filter(Boolean), tabs: Number(arg('tabs')) || 4 });
-  console.log(written + ' pages, ' + Math.round((Date.now() - t) / 1000) + ' s' + (missed.length ? '; not written: ' + missed.length + ' (' + missed.slice(0, 8).join(', ') + ')' : ''));
+  const t = Date.now(), { written, taken, missed } = await firstWords(resolve(arg('site') || '_site'), { ...(arg('out') ? { out: resolve(arg('out')) } : {}), only: arg('only').split(',').filter(Boolean), tabs: Number(arg('tabs')) || 4, live: arg('live') });
+  console.log(written + ' pages' + (taken ? ', ' + taken + ' as they are online' : '') + ', ' + Math.round((Date.now() - t) / 1000) + ' s' + (missed.length ? '; not written: ' + missed.length + ' (' + missed.slice(0, 8).join(', ') + ')' : ''));
   process.exitCode = written ? 0 : 1;
 }
