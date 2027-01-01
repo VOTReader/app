@@ -29,6 +29,8 @@
    registrations still close them; only the MODALITY is dropped.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useMedia } from './use-media.js';
+
 export var RAIL_MIN_WIDTH_PX = 1420;
 var QUERY = '(min-width: ' + RAIL_MIN_WIDTH_PX + 'px)';
 var LARGE_TEXT_QUERY = '(min-width: 1800px)';
@@ -41,14 +43,6 @@ var LARGE_TEXT_QUERY = '(min-width: 1800px)';
  * @returns {boolean}
  */
 export function useRailMode() {
-  var again = React.useReducer(function(/** @type {number} */ n) { return n + 1; }, 0)[1];
-  var can = typeof window !== 'undefined' && typeof window.matchMedia === 'function';
-  React.useEffect(function() {
-    if (!can) return undefined;
-    var lists = [QUERY, LARGE_TEXT_QUERY].map(function(q) { return window.matchMedia(q); });
-    lists.forEach(function(l) { l.addEventListener('change', again); });
-    return function() { lists.forEach(function(l) { l.removeEventListener('change', again); }); };
-  }, [can, again]);
   // Asked at each render: the text size may have changed since the last one.
-  return can && window.matchMedia(document.documentElement.classList.contains('vot-large-text') ? LARGE_TEXT_QUERY : QUERY).matches;
+  return useMedia(document.documentElement.classList.contains('vot-large-text') ? LARGE_TEXT_QUERY : QUERY);
 }
