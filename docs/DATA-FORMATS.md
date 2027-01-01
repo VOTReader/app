@@ -2,7 +2,7 @@
 
 > Moved verbatim from CLAUDE.md on 2026-09-22, so the briefing that loads into every agent session stays short.
 > The permanent data rules (ASCII hyphen in verse ranges, ASCII delimiters, decimal verse markers, `check_balance.py`
-> after every batch edit) stay in CLAUDE.md, "Permanent rules". `npm run validate:data`
+> after every batch edit) stay in CLAUDE.md, "Permanent rules". `npm run check -- data schemas footnotes`
 > (`tools/validate-schemas.js --strict`) is the executable form of these shapes.
 
 ## Format A: Rich JSON-style (Volumes 1-7, Lord's Rebuke, Letters to Flock, Letters from Timothy)
@@ -59,7 +59,7 @@
 
 **A new letter needs its text and nothing else.** Put it in its place in the array and run `npm run build`: Next, Previous,
 the lists, the counts, listening and search all read the array (`utils/reading-order.js`). No letter carries its
-neighbours; `validate:data` refuses one that does.
+neighbours; `npm run check -- schemas` refuses one that does.
 
 **A new collection** needs its data file and its row in `COLLECTIONS` (`data/scripture-resolution.js`), standing where it is
 read. Then `node tools/collection-lists.js` names, with file and line, every hand-written list that still has to be told
@@ -73,7 +73,7 @@ the letter body (`LetterView.jsx`, class `section-intro-quote`). It is read-trac
 **Inline `t` types:** `text`, `italic`, `bold-italic`, `bold` (upright; "More Than a Man" sets the words that show how a
 prophecy is fulfilled in it), `caps`, `fn`, `stanza-break`, `letter-link`
 
-**What the website's page has and the words alone do not say** (corpus 89; `validate:data` checks each, `sync.mjs prove` holds each to the page):
+**What the website's page has and the words alone do not say** (corpus 89; `npm run check -- schemas` checks each, `sync.mjs prove` holds each to the page):
 
 | Where | Key | What it is |
 |---|---|---|
@@ -223,9 +223,9 @@ header has the files, what stays out and how the verses are numbered). When a pu
 source folder (`--from DIR`) and then, in this order:
 
 1. `node tools/gen-verse-lines.mjs --from DIR bsb web net hnv lsv`: the lines of their poetry, counted in the new words.
-2. `node tools/bible-mends.mjs --sums`, and `npm run check:bibles`. A word in a title or an end note: its row in `tools/bible-rows.tsv` as well.
+2. `node tools/bible-mends.mjs --sums`, and `npm run check -- bibles`. A word in a title or an end note: its row in `tools/bible-rows.tsv` as well.
    `node tools/gen-verse-lines.mjs --rows` (the editions with sources: `--from DIR`), for the lines of its verses.
-3. `npm run validate:data`: every footnote that names one of them has its words.
+3. `npm run check -- data schemas footnotes`: every footnote that names one of them has its words.
 4. The line of each in `index.html` `TRANSLATION_OPTIONS`: `mb`, the size of its files, and the length its `desc` names.
 5. `CORPUS_VERSION`, with its line in HISTORY.md.
 6. `node tools/build-kjv-twin.mjs`: search reads the BSB's words of the 6,000 most read verses. Then `node tools/build-wordings.mjs`:
@@ -257,13 +257,47 @@ Every verse of every edition was held against its publisher on 2026-12-24, the G
 and the print of 1599 a day later. What differed by a slip is in
 `tools/bible-mends/<code>.tsv` (verse, the words that stood here, the publisher's; its `#` lines name the source; a row for
 the verse `*` is a sign the whole text has wrong, such as Young's two hyphens for a dash), and
-`tools/bible-mends.mjs` puts it on a text made anew. `npm run check:bibles` holds each book against its sum in
+`tools/bible-mends.mjs` puts it on a text made anew. `npm run check -- bibles` holds each book against its sum in
 `tools/bible-sums.json`: a word that changes unmeant is refused. An edition's file also carries `BIBLE_<CODE>_WAS`, the old
 wording of its changed verses, by which `utils/verse-was.js` finds a mark made on it (a verse changed twice has the wording
 before the last at its key and a `~`).
 
 The Hebrew and Greek have no list there: `tools/gen-original-words.py` makes them from their sources each time. What STEPBible's
 Greek table lacks or spells wrong is in `tools/greek-words.tsv`, and each word gets the accent it has beside its neighbors.
+
+### The restored Name (bible-rnkjv.js, bible-rkjv.js)
+
+`tools/gen-restored-nt.mjs` makes both; its comments hold the rules, their order and the verses set by hand. What they do
+not say:
+
+- **Why the printed English decides, not the Greek article.** At a bare "Christ" the Greek has the article about half the
+  time (after a preposition it drops by syntax alone), and Delitzsch's Hebrew New Testament writes HaMashiach either way.
+  Corbin decided it so all the same (2026-07-20), "in Mashiach" and the address "Prophesy to us, Mashiach!" included.
+- **His measure:** "appropriately restore YahuShua HaMashiach", "not just 'The Very HaMashiach', avoid awkward
+  translations". What does not read as English is wrong, however well it can be defended.
+- **Open, his to decide:** "of Christ" (over 80 verses in each Bible) is "of Mashiach"; the Greek mostly has the article,
+  so "of HaMashiach" could be defended: a rule of its own above the one for a bare "Christ". And a brief of 2026-07-21
+  asks for every place to be judged singly by its Greek, not by rule; never begun.
+- **Left out on purpose, each a task of its own:** the Old Testament, "later; needs real textual analysis of the
+  originating language" (YHWH, Adonai, Elohim, GOD in capitals, Daniel 9:25-26); the NKJV under the letters (`nkjv`,
+  `wtlb-scriptures.js`). The Matthew Study Bible keeps its own wording (YahuShua, The Messiah).
+- **Tone:** a reading aid. Nothing in the app says that other renderings are wrong, or that one spelling is needed to be
+  saved ("Regarding Sacred Names", named at the head of the tool).
+- Chapter titles and headings are another layer: `books-restored.js`, switched by `settings.restoredNames`.
+
+**After a changed rule, or a mended New Testament verse of the NKJV or KJV** (no check notices that these two are behind):
+
+1. `node tools/gen-restored-nt.mjs`, and read the samples it prints.
+2. `node tools/gen-verse-lines.mjs --check`. Where it names `rkjv`: `--rows`. Where it names `rnkjv`: `--fetch DIR` (every
+   source, about an hour), then `--from DIR` with no edition's name (with `nkjv` behind it, it writes nothing); of what it
+   writes, only `lines-nkjv.json` is meant.
+3. `node tools/bible-mends.mjs --sums`, then `npm run check -- bibles`.
+4. The two totals and the settled verses in `src/data/texts.test.js`; totals and rules in Settings (`TranslationInfoDesc`).
+5. A mark on words of the Name that change keeps its verse but loses its words: these files have no `BIBLE_<CODE>_WAS`,
+   and `placeInMended` (`utils/verse-was.js`) asks an overlay's page only for its Bible's. Give them one and have it looked up there
+   before the words change.
+
+`CORPUS_VERSION` goes up with it, for a changed comment in the two files as well.
 
 ## Format D: Bible Studies (bible-studies.js)
 

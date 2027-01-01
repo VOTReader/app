@@ -53,7 +53,7 @@ Recordings stream from immutable GitHub Release assets.
 
 | Directory | Holds | Ships in |
 |---|---|---|
-| `src/app.jsx` | `function App()`, the composition root (800 lines at most, enforced) | bundle-d |
+| `src/app.jsx` | `function App()`, the composition root (keep it under 800 lines; no check does) | bundle-d |
 | `src/ui/screen-routes.jsx` | `buildScreenRoutes(deps)`: the one table every screen is dispatched from | bundle-d |
 | `src/ui/screens/`, `components/`, `sheets/`, `pager/` | screens, shared parts, bottom sheets, the page-turning engine | bundle-d |
 | `src/hooks/` | App's hooks: navigation, tabs, scrolling, read tracking | mostly bundle-b |
@@ -168,8 +168,10 @@ The last two can be thrown away at any time.
 **Backup:** `src/utils/backup.js` and the streaming container `VOTBACK1` (`backup-container.js`; `backup-android.js`
 and `StorageManager.kt` in the phone app), with a check that changes nothing in `backup-verify.js`. Media passes one
 file at a time, because a whole backup in memory kills a small phone. Backups of every older format still import.
-The walk `restore` brings one back on a new phone and on a full one. Android's own Google backup is described in
-CLAUDE.md.
+Corbin's measure (2026-06-02): a reader may use the Journal for years and keep "GBs of data — as much as their
+device can store", and export and import stay "impeccable and easy". So a cap is never the cure for a memory fault:
+stream instead. The walk `restore` brings one back on a new phone and on a full one. Android's own Google backup is
+described in CLAUDE.md.
 
 ## 5. Navigation
 
@@ -515,6 +517,9 @@ The header of `assets/service-worker.js` is the design. `src/utils/sw-register.j
 - **An install whose bytes do not match `ASSET_INTEGRITY` is refused,** and that is the feature: Pages serves
   unhashed names through a cache, and half an update is worse than none.
 - **An update** takes over at once, and `sw-register.js` picks a moment for the reload the reader does not see.
+- **`"id": "./"` in `manifest.json` is the installed app's identity and never changes.** With another one a browser
+  takes it for a different app, offers it a second time, and the one on a reader's home screen no longer follows the
+  manifest. Because the id stands there, `start_url` and `scope` may change.
 - **CSP:** `script-src` is locked to the hashes of `index.html`'s inline scripts. The build writes them. A wrong one
   is a black screen.
 - The phone app loads the same files from its own assets; `tools/check-apk-assets.js` checks that none is left out.
@@ -572,13 +577,17 @@ is proved by a walk. A hidden page draws nothing either, so a walk keeps its pag
 
 ## 16. Held and open
 
-Nothing here is begun without Corbin's word. The numbers are those that comments in the code still cite as "BACKLOG
-[n]".
+Nothing here is begun without Corbin's word. The numbers are those of the old backlog; any other that a comment in
+the code cites ("BACKLOG [n]") is finished.
 
 | | What | How it stands |
 |---|---|---|
-| [21] | **A quiet sign on a letter that he read but skimmed in the middle.** Held for Corbin, who asked to be reminded of it (CLAUDE.md, "Settled calls") | the data has gathered since 2026-08-03: `ReadingStatsStore.progress[key].c` holds the parts that were read. Only the sign is missing: subtle, and never a reproach |
+| [21] | **A quiet sign on a letter that he read but skimmed in the middle.** Held for Corbin, who asked to be reminded of it (CLAUDE.md, "Settled calls") | cannot be drawn yet on a letter that counts as read: the parts that were read (`ReadingStatsStore.progress[key].c`) are kept only while a letter is unfinished, the last 50, and deleted when it counts as read, is marked by hand or is heard to its end. Building it begins with keeping them. By itself a letter counts only at 90 % of its words, so the sign is for those marked by hand or heard. Subtle, and never a reproach |
 | [19] | the searches Corbin himself makes, as fixed test questions | needs ten to fifteen of them from Corbin; they join `src/search/asked.test.js` |
 | [20] | a walk through the app with the phone in hand | needs Corbin's time |
 | [22] | a computer's voice where a letter has no recording, or one without timings | first decide whether such a voice is wanted at all beside these readings, and whether it counts as reading. It would drive `ReadAlongHighlight`, not a second painter |
 | [24] | a look back over the year | everything it needs is kept already (`reading-stats-store.js`, `reading-streak-store.js`, `journal-stats-store.js`) |
+
+**Taken out on Corbin's word, not to be built again:** the Year view of Holy Days (2026-07-29, "take away year
+view"), the backup reminder with its "Last export" line (2026-08-04), and the milestones (2026-10-05); the two
+statistics stores still carry `milestonesUnlocked`, unread, so that old backups come back unchanged.
