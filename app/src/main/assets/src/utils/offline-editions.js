@@ -79,11 +79,15 @@ async function _cached(code) {
   try { return (await Promise.all(editionFiles(code).map((url) => caches.match(url)))).every(Boolean); } catch (_e) { return false; }
 }
 
+/** The Hebrew and Greek's own text is here: it is among the missing until every word's meaning is, too. */
+let _originalHere = true;
+
 /** @returns {Promise<{ have: string[], missing: string[] }>} */
 async function _read() {
   const have = [];
   const missing = [];
   for (const code of editionCodes()) (await _cached(code) ? have : missing).push(code);
+  try { _originalHere = !missing.includes('orig') || !!(await caches.match(editionUrl('orig'))); } catch (_e) { /* as it was */ }
   return { have, missing };
 }
 
@@ -193,7 +197,7 @@ export const OfflineEditions = {
   },
 
   /** Tests only. */
-  _reset() { _state = { phase: 'unknown', have: [], missing: [], done: 0, total: 0, full: false }; _running = _asked = null; _version += 1; },
+  _reset() { _state = { phase: 'unknown', have: [], missing: [], done: 0, total: 0, full: false }; _running = _asked = null; _originalHere = true; _version += 1; },
 };
 
 /** Why the download stopped, as Settings and Compare say it. */
@@ -209,7 +213,7 @@ export const stoppedWords = () => (_state.full ? deviceCopy('Not enough room on 
  *  @returns {string} */
 export function editionShownLabel(code, label = translationLabel(code || 'nkjv')) {
   const c = code || 'nkjv';
-  if (c === 'nkjv' || c === 'orig' || isTranslationLoaded(c)) return label;   // 'orig' is missing until every word's meaning is here; its text may be
+  if (c === 'nkjv' || (c === 'orig' && _originalHere) || isTranslationLoaded(c)) return label;
   const base = baseOf(c);   // KJV-R is the KJV wherever it changes nothing: it waits for both
   return _state.missing.includes(c) || (base && _state.missing.includes(base)) ? label + ' · NKJV until it downloads' : label;
 }
