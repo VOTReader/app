@@ -24,7 +24,7 @@ const Nothing = () => null, noop = () => {};
 const G = {
   HistoryStore, HomeOrderStore, GardenPosStore, ReadingStatsStore, showToast, hideToast, ReactDOM, ConfirmStrip, HistoryEntryCard, READ_VERSION_ID: 'v1',
   ScreenLayout: ({ children }) => <div>{children}</div>, LibraryNav: Nothing, NavButtons: Nothing, ThemeBtn: Nothing, translationLabel: () => '', timeAgo: () => '',
-  WEEKDAY_NAMES: [], MONTH_NAMES: [], MONTH_ABBR: [], COL_BY_INDEX_SC: new Map(), countItemWords: () => 0, readingMinutes: () => 0, readingChipWpm: () => 200, readingMinChip: Nothing, bookItemsFor: () => [],
+  WEEKDAY_NAMES: [], MONTH_ABBR: [], COL_BY_INDEX_SC: new Map(), countItemWords: () => 0, readingMinutes: () => 0, readingChipWpm: () => 200, readingMinChip: Nothing, bookItemsFor: () => [],
   BOOKS: { mark: { chapters: [{ num: 1 }, { num: 2 }] } }, PlatformBridge: { setImmersiveMode: noop, getNetworkInfo: () => ({}) },
   gardenTierLimits: () => ({ ahead: 0, lru: 5 }), gardenIsCached: () => true, gardenPreload: noop, gardenCrawled: new Set(), gardenImageCache: {}, gardenCacheKey: String, gardenUrl: String, GARDEN_TOTAL: 209,
 };
