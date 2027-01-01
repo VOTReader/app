@@ -135,7 +135,8 @@ async function _scan() {
     const req = tx.objectStore(STORE).openCursor();
     req.onsuccess = () => { const c = req.result; if (!c) return; out.push([c.key, c.value]); c.continue(); };
     tx.oncomplete = () => resolve(out);
-    tx.onerror = () => reject(tx.error || new Error('transaction failed'));
+    // The browser closing the database can end a read whose last request was answered: abort, and no error (2026-12-31).
+    tx.onerror = tx.onabort = () => reject(tx.error || new Error('transaction failed'));
   }));
   /** @type {Set<string>} */ const bad = new Set();
   const vals = foldRows(rows, (k) => { bad.add(k); });
@@ -221,7 +222,7 @@ function _keysOf(db, vkeys) {
       q.onsuccess = () => { for (const x of q.result) { const s = String(x); if (s === k || s.indexOf(k + '#chunk:') === 0) out.push(s); } };
     }
     tx.oncomplete = () => resolve(out);
-    tx.onerror = () => reject(tx.error || new Error('transaction failed'));
+    tx.onerror = tx.onabort = () => reject(tx.error || new Error('transaction failed'));
   });
 }
 
