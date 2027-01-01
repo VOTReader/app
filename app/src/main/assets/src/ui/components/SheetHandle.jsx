@@ -63,15 +63,14 @@ function CloseX() {
   );
 }
 
-/* `glyph`: what the button draws in place of ×. */
 /* `sheetOf`: as above. */
-/** @param {{ onClose: () => void, glyph?: any, sheetOf?: (target: HTMLElement) => HTMLElement | null }} props */
-export function SheetHandle({ onClose, glyph, sheetOf }) {
+/** @param {{ onClose: () => void, sheetOf?: (target: HTMLElement) => HTMLElement | null }} props */
+export function SheetHandle({ onClose, sheetOf }) {
   const grab = useDragToClose(onClose, sheetOf);
   return (
     <div className="sheet-handle-row">
       <button type="button" className="sheet-handle-back" onClick={onClose} aria-label="Close">
-        {glyph || <CloseX />}
+        <CloseX />
       </button>
       {/* Out of the accessibility tree: × is the ONE Close there, or it would be said twice. */}
       <button type="button" className="sheet-handle-grab" {...grab} aria-hidden="true" tabIndex={-1}>

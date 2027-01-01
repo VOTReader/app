@@ -14,7 +14,8 @@ import { SEP, pl, answersCopiedOn, answersRowSub, answersLeadSplit, answersTopSe
 import { ANSWERS_MAIN_PAGE_ID, afterDateHead, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../utils/answers-site.js';
 import { HeroPlace } from './HeroPlace.jsx';
-import { whole } from './UiParts.jsx';
+import { dotted, whole } from './UiParts.jsx';
+import { useMedia } from '../../hooks/use-media.js';
 import { quotesKept, verseNamed } from './VerseLines.jsx';
 import { usePageEnds } from './EndNav.jsx';
 import { inListNow } from '../../utils/reading-list.js';
@@ -45,7 +46,7 @@ const IMG_WH = { 'answers-chart-chronology.jpg': [2000, 1545], 'answers-holidays
  * With less room than this between the bar's buttons, in px, the running head hangs under the bar; with it, it is a
  * button in it.
  */
-const HEAD_ROOM = 120;
+const HEAD_ROOM = 200;
 
 /** How much of the page's top it covers: its height where it hangs under the bar, else nothing. */
 export function answersHeadCover() {
@@ -306,9 +307,9 @@ function closesPassage(entry, meta, i) {
 
 /**
  * @param {{ entry: any, entries: any[] | null, meta: any, pending: boolean, heroRef: any, onEyebrow: (shelf: any) => void,
- *   onContents: () => void, h1: any, rows?: any[], onSection?: (k: number) => void }} props
+ *   onContents: () => void, h1: any, railed: boolean }} props  railed: the contents stand beside the page
  */
-function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h1 }) {
+function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h1, railed }) {
   const eb = entries ? answersEyebrow(entries, entry) : null;
   const n = meta ? answersTopSections(meta).length : 0;
   const line = meta ? answersHeroMeta(entry, meta) : '';
@@ -318,9 +319,9 @@ function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h
         {eb ? <HeroPlace onOpen={eb.shelf ? () => onEyebrow(eb.shelf) : null}>{eb.text}</HeroPlace> : null}
         {h1 || <h1 className={'ans-display' + (answersLongTitle(entry) ? ' is-long' : '')}>{entry.title}</h1>}
         {/* No line once the sidecars are in without this topic, or couldn't load. */}
-        {meta ? (n >= 2
-          ? <button type="button" className="ans-meta ans-contents-line" aria-haspopup="dialog" onClick={onContents}>{line}<span className="ans-sep">{SEP}</span><span className="ans-more">Contents</span><Chev dir="down" /></button>
-          : <p className="ans-meta">{line}</p>) : pending ? <p className="ans-meta"><em>Loading the contents…</em></p> : null}
+        {meta ? (n >= 2 && !railed
+          ? <button type="button" className="ans-meta ans-contents-line" aria-haspopup="dialog" onClick={onContents}><span>{dotted([line, <span key="more" className="ans-more">Contents<Chev dir="down" /></span>])}</span></button>
+          : <p className="ans-meta">{whole(line)}</p>) : pending ? <p className="ans-meta"><em>Loading the contents…</em></p> : null}
       </header>
     </>
   );
@@ -749,7 +750,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   </span>,
   btn ? <AnsIcon name="down" /> : null, <span className="ans-runhead-bar" ref={barRef} />), layoutEl) : null;
 
-  /* The running head stands between the bar's own buttons, measured. With less than 200 px there it hangs below the
+  /* The running head stands between the bar's own buttons, measured. With less than HEAD_ROOM there it hangs below the
      bar, the page's name over the section's. */
   React.useLayoutEffect(() => {
     const rh = runRef.current;
@@ -808,6 +809,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const passages = answersPassageCount(entry);
   const sheetMeta = entry.id === ANSWERS_FD_INDEX_ID ? pl(top, 'category') : [pl(top, 'part'), passages ? pl(passages, 'passage') : ''].filter(Boolean).join(SEP);   // intuit-fix #41: 'part', the page's word
 
+  const railed = useMedia('(min-width: 1024px)') && !ts2 && rows.length > 0;   // as .ans-rail in app.css
+
   return (
     <div className="ans-page">
       <div className="ans-topic">
@@ -821,7 +824,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         ) : null}
         <div className="ans-topic-main" ref={mainRef} data-copy-key={'wtlb:' + entry.id} data-mark-entry={'wtlb:' + entry.id + ':'}
           data-mark-blocks={entry.paragraphs.length} onClick={(e) => onTap(e, null)} onKeyDown={(e) => onTap(e, null)}>
-          <Hero entry={entry} entries={entries} meta={meta} pending={!metaAll && !metaFailed} heroRef={heroRef} onEyebrow={openShelf} onContents={() => setSheet({ kind: 'contents' })} h1={h1} />
+          <Hero entry={entry} entries={entries} meta={meta} pending={!metaAll && !metaFailed} heroRef={heroRef} onEyebrow={openShelf} onContents={() => setSheet({ kind: 'contents' })} h1={h1} railed={railed} />
           <div className="ans-reading">{body}</div>
           {/* Reading-end sentinel: end of body text, before the foot. */}
           <div className="reading-end" />
