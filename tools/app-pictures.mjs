@@ -97,6 +97,8 @@ const WAYS = `
   Download Volume Two                 Download Volume Two
 /listen-bible-brm-kjv
   A book's ⋯                          More for
+  A book's chapters                   Show the chapters of Genesis
+  Go to a psalm                       Show the chapters of Psalms › Go to a psalm
 /songs
   a list, People, Your songs          The Lord’s Word only
   Your songs                          Your songs

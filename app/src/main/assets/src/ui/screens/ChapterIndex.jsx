@@ -1,7 +1,7 @@
 /* The chapters of a Bible book (bible-idx) and of the Matthew study (matthew-idx): the hero with Listen, where the
    reader is, then a row for each:
    number, heading, facts. One way to a chapter, its row, and nothing says what has been read (both the owner's choice);
-   only the Psalms, 150 rows, have their numbers in a sheet. */
+   a long book (LONG_BOOK, as in Listen) has its numbers in a sheet. */
 
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { BarAction } from '../components/RootNav.jsx';
@@ -16,7 +16,7 @@ import { useReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
 import { Headings } from '../components/Headings.jsx';
 import { restoredBook } from '../../utils/chapter-heading.js';
-import { ChapterSheet } from '../components/ChapterPicker.jsx';
+import { ChapterSheet, LONG_BOOK } from '../components/ChapterPicker.jsx';
 import { StudyIntroduction } from '../components/StudyIntroduction.jsx';
 import { LetterWebLinks } from '../components/LetterSongs.jsx';
 
@@ -63,7 +63,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     return bm || f ? <>{bm}{f}</> : null;
   };
   const chapters = book.chapters;
-  // The Psalms are sixteen screens of rows: Psalm 119 by its number. No other book is that long, and theirs has the rows alone.
+  // Isaiah is seven screens of rows and the Psalms sixteen: there the numbers open in a sheet.
   const [picking, setPicking] = React.useState(false);
   const named = chapters.some((ch) => !!titleOf(ch));
   const read = (ch) => !!(markAsReadEnabled && ch && isRead && isRead(ch.num));
@@ -87,7 +87,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
           <NextCard step={step.k} title={<Headings text={titleOf(next) || piece + ' ' + next.num} />}
             meta={facts([where(next), minChip(next)])} onClick={() => onSelect(next.num)} />
         ) : null}
-        <ListGroup label={piece + 's'} numbers={chapters.length} aside={chapters.length > 99 ? 'Go to a psalm' : undefined} onAside={() => setPicking(true)}>
+        <ListGroup label={piece + 's'} numbers={chapters.length} aside={chapters.length > LONG_BOOK ? 'Go to a ' + piece.toLowerCase() : undefined} onAside={() => setPicking(true)}>
           {chapters.map((ch) => (
             <ListRow key={ch.num} noLead className="sty-row" title={<Headings text={titleOf(ch) || piece + ' ' + ch.num} />} place={'ch|' + ch.num}
               num={titleOf(ch) ? ch.num : named ? '' : undefined} numLabel={piece} meta={rowFacts(ch)}

@@ -12,6 +12,9 @@ import { tapToggle } from '../../utils/tap-guard.js';
 
 /** @typedef {'ot' | 'nt'} Half */
 
+/** A book with more chapters than this is screens of rows: its list, in Read and in Listen, can go straight to a number. */
+export const LONG_BOOK = 30;
+
 /** A group of one book (Acts, Revelation) stands with the one before it, under both names. @param {any[]} groups */
 const shownGroups = (groups) => groups.reduce((out, g) => {
   const before = out[out.length - 1];
