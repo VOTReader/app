@@ -465,7 +465,7 @@ function App() {
     // A page a search, a bookmark or a link opened at its line comes back where it was read to. (On the tab on screen: the
     // phone's Back holds the first render's goNavOrigin, whose updateActiveTab knows only the tab that stood open then.)
     if (o) readingHost().patch((/** @type {any} */ t) => { const page = { ...t, ...o }; return { surpriseAnchor: landingMade(page, COL_BY_LETTER_SC, placesUnder(page)).surpriseAnchor }; });
-    if (o) {setScreen(o.screen);if (o.bookId !== undefined) setBookId(o.bookId);if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);if (o.letterId !== undefined) setLetterId(o.letterId);if (o.studyId !== undefined) setStudyId(o.studyId);if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);if (o.journalEntryId) setJournalEntryId(o.journalEntryId);} else
+    if (o) {setScreen(o.screen);if (o.bookId !== undefined) setBookId(o.bookId);if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);if (o.letterId !== undefined) setLetterId(o.letterId);if (o.studyId !== undefined) setStudyId(o.studyId);if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);if (o.journalEntryId) setJournalEntryId(o.journalEntryId);if (o.audioColKey !== undefined) setAudioColKey(o.audioColKey);} else
     goHome();
     // What a friend's link took the place of (screen-routes' __openGarden, __openPlan).
     if (o && o.gardenPage) { setGardenPage(o.gardenPage); if (o.garden) GardenPosStore.set(o.gardenPage); }
