@@ -319,6 +319,11 @@ function _bytesOf(units, off, saved) {
   return n;
 }
 
+/** Two of the voices are nobody's: "Only letters With music reads" is no sentence. @type {Record<string, string>} */
+const NOBODYS = { V: 'in text-to-speech', M: 'read with music' };
+const _readBy = (/** @type {string} */ voice) => NOBODYS[voice] || readerName(voice) + ' reads';
+const _inVoice = (/** @type {string} */ voice) => NOBODYS[voice] || 'in ' + readerName(voice) + '’s voice';
+
 /**
  * "41 in Benjamin's voice · 709 in another reading (67 Timothy, 642 text-to-speech)"; '' with no voice chosen or no
  * letters among them.
@@ -328,7 +333,7 @@ export function splitWords(add, voice) {
   const letters = add.filter((u) => u && typeof u.id === 'string' && !u.chapter && u.reader);
   if (!voice || !letters.length) return '';
   const s = voiceSplit(letters, voice);
-  const mine = s.voice ? s.voice.toLocaleString('en-US') + ' in ' + readerName(voice) + '’s voice' : 'None in ' + readerName(voice) + '’s voice';
+  const mine = (s.voice ? s.voice.toLocaleString('en-US') : 'None') + ' ' + _inVoice(voice);
   return s.other ? mine + ' · ' + s.other.toLocaleString('en-US') + ' in another reading (' + byReaderWords(s.byReader) + ')' : mine;
 }
 
@@ -403,7 +408,8 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
   const name = readerName(voice);
   let line = '';
   if (units.length && voice) {
-    line = (s.voice ? name + ' reads ' + countOf(s.voice, 'letter') + '.' : name + ' reads none of these letters.')
+    line = (NOBODYS[voice] ? (s.voice ? countOf(s.voice, 'letter') + (s.voice === 1 ? ' is ' : ' are ') : 'None of these letters is ') + NOBODYS[voice] + '.'
+      : s.voice ? name + ' reads ' + countOf(s.voice, 'letter') + '.' : name + ' reads none of these letters.')
       + (s.other ? ' The other ' + s.other.toLocaleString('en-US') + ' come in another voice (' + byReaderWords(s.byReader) + ').' : '');
   }
   // This download's own choice; '' = the Letter voice setting.
@@ -415,7 +421,7 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
       <ListGroup className="dl-voice-group" ariaLabel="Which voice to download">
         <ListRow noLead title="Which voice to download" meta={shown} onClick={() => setPicking(true)} />
         {voice && s.voice && s.other ? (
-          <ListRow noLead one title={'Only letters ' + name + ' reads'} switchOn={only} onClick={() => onOnly(!only)} />
+          <ListRow noLead one title={'Only letters ' + _readBy(voice)} switchOn={only} onClick={() => onOnly(!only)} />
         ) : null}
       </ListGroup>
       {line ? <p className="dl-voice-line" id="dl-voice-line">{line}</p> : null}
@@ -571,7 +577,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
           to its letters, each ticked by itself. */}
       {tvot.units.length ? (
         <section className="dl-part" aria-label="The Volumes of Truth">
-          <SectionLabel aside={tvotAll2 ? 'Uncheck all' : only ? 'Select all ' + readerName(voice) + ' reads' : 'Select all'}
+          <SectionLabel aside={tvotAll2 ? 'Uncheck all' : only ? 'Select all ' + _readBy(voice) : 'Select all'}
             onAside={() => setWanted(toggleNode(tvot, wanted))}>The Volumes of Truth</SectionLabel>
           <div className="ui-group dl-tree">
             {(tvot.children || []).map((col) => {
