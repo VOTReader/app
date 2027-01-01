@@ -225,6 +225,11 @@ describe('the shipped table', () => {
     expect((subjectOf('coping') || { name: '' }).name).toBe('being overwhelmed');
     expect(topicVerses('my job')).toContain('colossians:3:23');
   });
+  it('what one is or has is the thing itself ("being lonely" had no letter of loneliness)', () => {
+    setWorth(SHIPPED);
+    for (const [q, name] of [['being lonely', 'lonely'], ['getting married', 'marriage'], ['having an affair', 'adultery'], ['feeling guilty', 'guilt']]) expect([q, subjectOf(q)]).toEqual([q, subjectOf(name)]);
+    expect(subjectOf('being')).toBeUndefined();
+  });
   it('counts the Bible\'s 31,102 verses, and every topic names verses in it', () => {
     const n = Object.values(SHIPPED.worth).flat().reduce((a, c) => a + c.length, 0);
     expect(n).toBe(31102);

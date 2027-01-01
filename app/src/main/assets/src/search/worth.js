@@ -108,6 +108,8 @@ export function subjectKey(q) {
 export const ofSelf = (q) => /\b(?:i|im|ive|id|me|my|myself|mine|we|our|us)\b/i.test(q.replace(/['\u2018\u2019]/g, ''));
 /* WHAT A READER SAYS OF HIMSELF (2026-12-23) is looked up whole too: "im scared", "my wife left me". A sentence is on the list only when no
    remembered line reads like it (tools/letter-topics), so any other is searched as ever. */
+/** What one is or has, without the word that says so ("being lonely", "getting married", "having an affair"). @param {string} topic */
+export const isOf = (topic) => topic.replace(/^\s*(?:being|feeling|getting|becoming|having)\s+(?:an?\s+)?/i, '');
 /** The subject a word or a topic names, or a sentence about oneself. @param {string} topic @returns {Subject|undefined} */
 export function subjectOf(topic) {
   if (!SUBJECTS) {
@@ -120,6 +122,7 @@ export function subjectOf(topic) {
   }
   const of = ofSelf(topic) ? 'I ' : '', said = subjectKey(topic).split(' '), all = said.length;
   let row = SUBJECTS.get(of + said.join(' '));
+  if (!row && !of && isOf(topic) !== topic) row = SUBJECTS.get(subjectKey(isOf(topic)));
   // a sentence on the list with a few words more at one end ("my husband left me and i am so tired")
   for (let n = all - 1; of && !row && n > 2 && n > all - 4; n--) row = SUBJECTS.get(of + said.slice(0, n).join(' ')) || SUBJECTS.get(of + said.slice(-n).join(' '));
   return row;

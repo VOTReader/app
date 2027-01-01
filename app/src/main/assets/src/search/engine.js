@@ -10,7 +10,7 @@
 
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
-import { byWorth, isTopicWord, keepTopic, openings, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
+import { byWorth, isOf, isTopicWord, keepTopic, openings, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
 import { lineHolders, readAs, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { askOthers, withOthers, setWordings, setWordingsSource, readyWordings, whenWordings } from './other-bibles.js';
 import { bibleTyped, inItsBible, COMES_MS } from './other-tongues.js';
@@ -2835,7 +2835,7 @@ const asName = (q) => (/["\u201C-\u201F]/.test(q) ? '' : nameWords(q));
  * `_typed`) or those of the topic its row names. The whole search only: inside a longer one the meaning reads the word.
  * @param {string} q @returns {[string, string?]|undefined}  the letters' word, and the verses' topic
  */
-const everyday = (q) => { const of = searchData().EVERYDAY || {}, name = asName(q); return of[name] || of[name.replace(/^the /, '')]; };
+const everyday = (q) => { const of = searchData().EVERYDAY || {}, name = asName(q); return of[name] || of[isOf(name.replace(/^the /, ''))]; };
 /** The passage a person or a place typed by name alone is told in (search-words.json `people`). @param {string} q */
 const storyOf = (q) => (searchData().PEOPLE || {})[asName(q).replace(/^the /, '')] || null;
 /** The most words of a name on the list. */
@@ -3255,8 +3255,9 @@ async function searchTopic(query, options) {
   // One word it is about, or an everyday one, is what is searched ("is hell real"). A longer question is asked of the letters
       // whole ("should i spank my children"), and its topic only says which verses come first.
   if (known && (everyday(known.topic) || (known.whole && known.topic.split(' ').filter((w) => !isStopTerm(w)).length < 2))) ask = { topic: known.topic, side: null, kind: 'topic' };
-  const topic = ask && !isStopTerm(ask.topic) ? ask.topic : plain;
-  const word = free ? everyday(topic) : undefined;
+  const whole = ask && !isStopTerm(ask.topic) ? ask.topic : plain;
+  const word = free ? everyday(whole) : undefined;
+  const topic = word && word !== (searchData().EVERYDAY || {})[asName(whole)] ? isOf(whole) : whole;
   let said = word && word[0];
   // the letters that say the everyday word themselves ("sex before marriage"): two of them lead, the letters' own word next
   /** @type {any[]} */ let sayers = [];
