@@ -31,6 +31,7 @@ const WAYS = `
   Words you select                    /the-wide-path › .passage-door
   Write a note                        /the-wide-path › .passage-door › Note
   Link to…                            /the-wide-path › .passage-door › Link
+  A place linked before               /the-wide-path › .passage-door › Link › Links
   Your highlight                      mark.hl-mark
   Your note                           Open note
   Its notebook                        Open note › Notebook

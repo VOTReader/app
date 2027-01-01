@@ -92,6 +92,7 @@ PLAN
 
 CONNECT
   link two passages                   select words, or tap a verse › Link                   LinkPicker, LinkSidebar
+  to a place linked before            Link › Links                                          LinkPicker
   letters that quote a verse          a verse · the end of a chapter · a footnote           VerseSheet, ChapterLetters, CitedByKind
   related verses                      a verse › Related verses                              VerseSheet
   topics on what a letter says        Related Topics, at the end of a letter                RelatedGroups
