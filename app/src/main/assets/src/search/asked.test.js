@@ -112,6 +112,7 @@ describe('a subject', () => {
     expect(r.asked).toMatchObject({ topic: 'lanterns', from: "I'm in the dark" });
     expect(refs(r)).toEqual([LIGHT, OIL, 'Nehemiah 1:4', 'Nehemiah 1:2']);
     expect((await E.search("I'm in the dark", { asTyped: true })).asked).toBeUndefined();
+    for (const q of ['i was in the dark when i was only ten years old', 'when i was only ten years old i was in the dark']) { const s = await E.search(q); expect([s.asked, refs(s)[0]]).toEqual([expect.objectContaining({ topic: 'lanterns', from: q }), LIGHT]); }
     expect((await texts('i have lost my lantern'))[0]).toBe('Nehemiah 1:5');   // (a verse that says just that)
   });
 });
@@ -122,6 +123,7 @@ it('"I want to die" is answered with hope', () => {
   const units = (/** @type {string} */ q) => (/** @type {any} */ (subjectOf(q)) || { texts: [] }).texts.map((/** @type {string[]} */ t) => t[0]);
   expect(units('suicide')).toContain('v2/twice-murdered');
   for (const q of ['i want to die', 'I want to kill myself', 'i want to commit suicide', 'suicidal thoughts', 'i hate my life', 'life is not worth living']) expect([q, /** @type {any} */ (saidOf(q) || {}).name]).toEqual([q, 'hope']);
+  for (const [q, name] of [['i got the job', 'work'], ['i have a job', 'work'], ['i feel like job', 'why God allows suffering']]) expect([q, /** @type {any} */ (saidOf(q) || {}).name]).toEqual([q, name]);
   for (const q of ['i want to die', 'my son is suicidal', 'my daughter tried to kill herself']) expect([q, units(q).length > 0, units(q).includes('v2/twice-murdered')]).toEqual([q, true, false]);
 });
 

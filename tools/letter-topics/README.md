@@ -9,7 +9,7 @@
 - `ours`, verses for a name that lead whatever was voted: whoever types it may be the one who hurts ("rape" opened with the law by which
   he marries her, "dementia" with demons);
 - `says`, what one says of himself who looks for it ("my wife left me"), or asks ("is god real"). A sentence on the list, or one of himself with
-  up to three words more at an end, is answered with the subject's letters and verses;
+  up to three words more at an end, or when it was, or who did it, is answered with the subject's letters and verses;
 - `names`, where the texts that say the word are not the letters for it ("jesus": a page on the Mormon church came first);
 - `topic`, for a subject of teaching or the last days: a letter titled with its word leads there, and its other names give way to letters that
   say them. The rest are of the reader's own life.

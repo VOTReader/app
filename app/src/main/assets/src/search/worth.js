@@ -98,7 +98,7 @@ const NOT = /\b(?:(?:do|does|did|is|are|was|were|have|has|had|ca|wo|could|would|
 /** @param {string} q  contractions spelled out */
 export function subjectKey(q) {
   /** @type {string[]} */ const out = [];
-  for (const w of q.toLowerCase().replace(/['\u2018\u2019]/g, '').replace(/\bim\b/g, 'i am').replace(/\bwanna\b/g, 'want to').replace(NOT, 'not').split(/[^a-z0-9]+/)) {
+  for (const w of q.toLowerCase().replace(/['\u2018\u2019]/g, '').replace(/\bim\b/g, 'i am').replace(/\bwanna\b/g, 'want to').replace(/\bg[eo]t(?:ting)? (?=(?:an?|the) )/g, '').replace(NOT, 'not').split(/[^a-z0-9]+/)) {
     const k = LIGHT.test(w) ? '' : AM.test(w) ? 'am' : stem(w);
     if (k && k !== out[out.length - 1]) out.push(k);
   }
