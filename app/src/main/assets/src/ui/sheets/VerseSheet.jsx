@@ -102,7 +102,7 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, chosen, we
     });
     return [ps, firstOf(ps)];
   }, [parts, edition]);
-  const { letters, failed, retry } = useLettersCiting(tab === 'letters' ? parts : null, but);
+  const { letters, failed, retry } = useLettersCiting(parts, but);   // on any list: their tab is called what it holds
   const kinds = citedBy(letters || []).kinds;
   return ReactDOM.createPortal(
     <>
@@ -111,7 +111,7 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, chosen, we
         <SheetHandle onClose={onClose} />
         <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other ' + kinds.toLowerCase() : kinds) + (parts.some((p) => p.bookId.startsWith('matthew')) ? ' for ' : ' that quote ') + label : tab === 'compare' || (tab === 'words' && !run) ? compared : label}</h2></div>
         {but !== undefined ? null : <Segmented label="Show" value={tab} onChange={onTab}
-          options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueAt(parts[0]) }]} />}
+          options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: kinds === 'Studies' ? kinds : 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueAt(parts[0]) }]} />}
         {tab === 'words' ? <OriginalWords parts={run ? parts : original} run={run} offset={offset} chosen={chosen} tongue={tongueAt(parts[0])} /> : (
           <div className="verse-sheet-list" ref={listRef}>
             {tab === 'related' ? <Related parts={own} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
