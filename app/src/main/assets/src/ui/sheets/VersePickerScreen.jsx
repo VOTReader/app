@@ -1,4 +1,5 @@
 import { UiIcon } from '../components/UiIcon.jsx';
+import { BarTitle } from '../components/RootNav.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { bibleHlKey } from '../../utils/hl-keys.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -259,7 +260,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     <div className="picker-screen" ref={trapRef} role="dialog" aria-modal="true" aria-label="Select scripture text">
       <div className="picker-header rd-vpick-bar">
         <button type="button" className="bar-action picker-back" onClick={() => onClose(null)} aria-label="Back"><UiIcon name="back" /></button>
-        <span className="bar-title picker-title">{titleText}</span>
+        <BarTitle as="span" className="picker-title" name={titleText} />
         <button type="button" className="bar-text-action rd-vpick-cancel" onClick={() => onClose(null)}>Cancel</button>
       </div>
       <div className="picker-breadcrumb">{contextLine}</div>

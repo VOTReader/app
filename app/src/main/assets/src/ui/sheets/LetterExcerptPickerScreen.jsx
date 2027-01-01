@@ -5,6 +5,7 @@
    caret out of Find. */
 
 import { UiIcon } from '../components/UiIcon.jsx';
+import { BarTitle } from '../components/RootNav.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { excerptBlocks, formatBFootnotesMode, piecesQuote } from '../../utils/excerpt-pieces.js';
 import { landingOf, placesOf, readPlaces, sentenceMeant, sentencesOf } from '../../utils/excerpt-choice.js';
@@ -210,7 +211,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
       {/* r-link2's letter twin (the UI pass): the letter in the bar with Cancel, as the verse picker has the chapter. */}
       <div className="picker-header rd-vpick-bar">
         <button type="button" className="bar-action picker-back" onClick={() => onClose(null)} aria-label="Back"><UiIcon name="back" /></button>
-        <span className="bar-title picker-title">{titleText}</span>
+        <BarTitle as="span" className="picker-title" name={titleText} />
         <button type="button" className="bar-text-action rd-vpick-cancel" onClick={() => onClose(null)}>Cancel</button>
       </div>
       <div className="picker-breadcrumb">{contextLine}</div>

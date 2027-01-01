@@ -15,6 +15,7 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { EmptyState, ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { BarTitle } from '../components/RootNav.jsx';
 import { SelectSheet } from '../components/SelectField.jsx';
 import { ListNone, ListSearch } from '../components/LibraryList.jsx';
 import { SongKeepAction, useSongKeep, useSongsOnline } from '../components/SongKeepParts.jsx';
@@ -68,7 +69,7 @@ export function SongsStrip({ v, onGo }) {
     const strip = ref.current, on = /** @type {HTMLElement | null} */ (strip && strip.querySelector('[aria-current]'));
     if (strip && on) strip.scrollLeft = at > 0 ? on.offsetLeft - strip.offsetLeft - 46 : 0;
   }, [v, at, places.length]);
-  if (at < 0 || places.length < 2) return <h1 className="bar-title">{placeName(v, true)}</h1>;
+  if (at < 0 || places.length < 2) return <BarTitle name={placeName(v, true)} />;
   return (
     <>
       <h1 className="sr-only">{placeName(v, true)}</h1>
