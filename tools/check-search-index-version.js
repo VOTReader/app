@@ -42,6 +42,7 @@
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { withoutCr } from './bytes.mjs';
 import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -104,7 +105,7 @@ export function main(argv = process.argv.slice(2), { root = resolve(here, '..'),
       );
     }
     hash.update(rel);
-    hash.update(readFileSync(fp).filter((b) => b !== 0x0d));
+    hash.update(withoutCr(readFileSync(fp)));
   }
   const digest = hash.digest('hex').slice(0, 16);
 

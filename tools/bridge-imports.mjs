@@ -14,9 +14,9 @@
    - the referring module neither declares nor imports the name already;
    - every reference to it sits inside a function (a module-top-level read
      ran before the bridge existed: an import would change what it sees);
-   - the new edge closes no import cycle (smoke-lite forbids cycles; the
+   - the new edge closes no import cycle (tools/structure.mjs forbids cycles; the
      graph checked is every relative import reachable from the three roots
-     smoke-lite walks plus this bundle's entry).
+     tools/structure.mjs walks plus this bundle's entry).
    Everything it skips is listed with the reason.
 
    The typeof guards stay: with the import they are always true, so they
@@ -82,7 +82,7 @@ function importsOf(file) {
   return out;
 }
 
-/** Every relative import reachable from `roots`: the graph smoke-lite checks. */
+/** Every relative import reachable from `roots`: the graph tools/structure.mjs checks. */
 function importGraph(roots) {
   const graph = new Map();
   const visit = (f) => {

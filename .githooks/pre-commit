@@ -1,5 +1,0 @@
-#!/bin/sh
-# What this commit touches, checked in seconds: tools/commit-checks.mjs. (git commit --no-verify skips it; CI checks all of it.)
-# core.hooksPath is one folder for every worktree here, so the script is this folder's, and works on the tree it is called in.
-command -v node >/dev/null 2>&1 || PATH="/c/Program Files/nodejs:$PATH"
-exec node "$(dirname "$0")/../tools/commit-checks.mjs" 1>&2

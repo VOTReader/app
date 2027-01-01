@@ -34,7 +34,7 @@
  * build.gradle.kts would otherwise disarm it silently) and when the source
  * scan derives zero runtime-injected paths (a loader refactor to
  * setAttribute('src', ...) would otherwise leave it checking an empty list
- * forever). Same standard as smoke-lite's linkage check and
+ * forever). Same standard as tools/structure.mjs and
  * list-runtime-src-assets --check, which already fail on an empty scan.
  */
 import { readFileSync, readdirSync, existsSync } from 'fs';

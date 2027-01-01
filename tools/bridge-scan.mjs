@@ -1,4 +1,4 @@
-/* bridge-scan — shared reading for check-bridges.mjs and kt-events-check.mjs (heart-7 + arch-10, audit 2026-11-23).
+/* bridge-scan — reading the page's bridges, for kt-events-check.mjs and gen-eslint-globals.py (heart-7 + arch-10, audit 2026-11-23).
    Both gates derive what they check from the source: the window.__* assignments in the page's JS, the
    JsEvent names and window.* calls in the Kotlin host, and the names BRIDGES.md lists. Nothing here is a
    hand-kept list. */
@@ -120,7 +120,7 @@ export function toolMentions(root, name) {
   const dir = join(root, 'tools');
   if (!existsSync(dir)) return false;
   for (const e of readdirSync(dir)) {
-    if (!/\.(m?js|py)$/.test(e) || /\.test\./.test(e) || /^(check-bridges|kt-events-check|bridge-scan)\./.test(e)) continue;
+    if (!/\.(m?js|py)$/.test(e) || /\.test\./.test(e) || /^(kt-events-check|bridge-scan)\./.test(e)) continue;
     if (readFileSync(join(dir, e), 'utf8').includes(name)) return true;
   }
   return false;

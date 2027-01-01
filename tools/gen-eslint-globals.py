@@ -7,11 +7,8 @@ by scanning all sources of window-attached globals.
   boundary globals as `any` so the in-scope Q4 layers — utils/stores/hooks —
   can typecheck without declaring 330 individual ambient types).
 
-Runs as part of `npm run lint` (chained before eslint) and is diff-checked
-by `npm run smoke-lite` (checkGlobalsMirror regenerates + `git diff
---exit-code`). The four files are committed once per update (tools/built.mjs); a
-commit's own lint makes them anew only when it meets a name they do not have
-(tools/commit-checks.mjs).
+Runs as part of `npm run lint` (chained before eslint) and with every build of
+an update, which commits the four files (tools/built.mjs).
 
 Sources scanned:
   1. Every file in ENTRY_FILES below (_entry-b.js, _entry.js, _entry-d.js;
@@ -237,8 +234,7 @@ def extract_window_writes(text):
 
 
 # A property written on window: any name on window/globalThis/self, and a `__` name on the aliases the code uses
-# for window (w, win, g, _g()). The same shape as SETTER_RE in tools/bridge-scan.mjs, which check-bridges reads;
-# gen-eslint-globals.test.js holds the two to each other.
+# for window (w, win, g, _g()). The same shape as SETTER_RE in tools/bridge-scan.mjs.
 WINDOW_WRITE_RE = re.compile(r'(?<![\w$.])(window|globalThis|self|w|win|g|_g\(\))\s*\)?\s*\.([A-Za-z_$][\w$]*)\s*=(?![=>])')
 
 
@@ -269,8 +265,8 @@ def kotlin_window_names(text):
 
 
 def registry_bridges(text):
-    """BRIDGES.md's bridge headings (a ### line naming one in backticks). check-bridges keeps each one live, so
-    this adds only the bridges a tool sets from outside the page (the smoke walk, the first-paint measure)."""
+    """BRIDGES.md's bridge headings (a ### line naming one in backticks). This
+    adds only the bridges a tool sets from outside the page (the smoke walk, the first-paint measure)."""
     return set(re.findall(r'^###\s+`(__[A-Za-z][\w$]*|handle[A-Z][\w$]*)`', text, re.M))
 
 

@@ -282,7 +282,7 @@ export function getState() { return _state; }
 
 /* ── the late-bound verbs (the split, 2026-09-26) ─────────────────────────
    The player is mutually recursive: a recording's end calls next(), next()
-   starts a recording, a start that cannot play stops. smoke-lite forbids
+   starts a recording, a start that cannot play stops. tools/structure.mjs forbids
    import cycles, so the modules are ordered (core, catalog, offline, prefetch,
    sections, credit, persist, sleep, media-session, engine, songs,
    queue, restore, transport) and a module calls a function of one ABOVE it

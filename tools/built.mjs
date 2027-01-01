@@ -2,8 +2,7 @@
 /* npm run built: the app built from this checkout, in one commit of its own on top.
 
    Commits hold what somebody wrote. What the build writes (dist/, the names, the hashes in service-worker.js and
-   index.html) comes once per update, here: npm run stack does it, land.sh does it, and a branch that goes to main or to CI
-   by hand needs it once, at the end. */
+   index.html) comes once per update, here: npm run ship does it. */
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

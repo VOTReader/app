@@ -32,6 +32,7 @@ import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { deriveRuntimeSrcAssets, bundledSrcFiles } from './list-runtime-src-assets.js';
+import { withoutCr } from './bytes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -146,7 +147,7 @@ const hash = createHash('sha256');
 /** @type {Record<string, string>} */
 const files = {};
 function take(name, fp) {
-  const bytes = readFileSync(fp).filter((b) => b !== 0x0d);
+  const bytes = withoutCr(readFileSync(fp));
   hash.update(name);
   hash.update(bytes);
   files[fp.slice(assetsDir.length + 1).replaceAll('\\', '/')] = createHash('sha256').update(bytes).digest('hex').slice(0, 16);

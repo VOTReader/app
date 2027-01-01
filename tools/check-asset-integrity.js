@@ -36,6 +36,7 @@ import { readFileSync, existsSync } from 'fs';
 import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { withoutCr } from './bytes.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ASSETS_DIR = resolve(root, 'app/src/main/assets');
@@ -82,7 +83,7 @@ export function main({ assetsDir = ASSETS_DIR, log = console.log, error = consol
   const critFonts = new Set([...critSource.matchAll(/'([^']+\.woff2)'/g)].map((m) => m[1]));
   const isVerifiable = (p) => /\.(js|css|html|json)$/.test(p) || critFonts.has(p);
   const hashOf = (rel) => createHash('sha256')
-    .update(readFileSync(resolve(assetsDir, rel)).filter((b) => b !== 0x0d))
+    .update(withoutCr(readFileSync(resolve(assetsDir, rel))))
     .digest('hex');
 
   const expected = {};

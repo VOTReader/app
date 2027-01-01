@@ -7,7 +7,7 @@
  * somewhere in the page's JS, or named there as a string (window[cbName] = …).
  * KNOWN_UNWIRED is the one door, each entry with its reason; an entry that turns live or leaves Kotlin is reported
  * so it can be dropped, never silently kept.
- * Run: node tools/kt-events-check.mjs (exit 1 on an unheard name). smoke-lite runs it too. */
+ * Run: node tools/kt-events-check.mjs (exit 1 on an unheard name). tools/structure.mjs runs it. */
 import { fileURLToPath } from 'node:url';
 import { kotlinEntryPoints, pageSources, stripComments, REPO_ROOT } from './bridge-scan.mjs';
 

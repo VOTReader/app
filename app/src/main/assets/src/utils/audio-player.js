@@ -32,7 +32,7 @@
    This file is the public face: the typedefs, the AudioPlayer store and the boot, in the order the
    single file ran it. The player itself lives in utils/audio-player/, one concern a module, and each
    module owns its own state (a `let` is written only in its module; the few writes from elsewhere go
-   through a `_set<Name>` beside it). The modules are ORDERED and none imports one above it (smoke-lite
+   through a `_set<Name>` beside it). The modules are ORDERED and none imports one above it (tools/structure.mjs
    forbids import cycles): a call up the order goes through core.js's `late` table. Bottom to top:
      core          the state object, subscribers, shared handles, corpus globals, words, `late`
      catalog       manifest queries, renditions, the preferred reader, the corpus lookups

@@ -16,8 +16,7 @@
  * .hlx-search and .jrn-search declare their focus ring as a border-COLOUR
  * change, and a border that does not exist cannot change colour, so those
  * search boxes had no focus indicator at all. Nothing failed. No test could
- * see it. It is the same phantom-token class check-type-scale.js already
- * catches for --fs-* only; this is that check, generalized.
+ * see it. 
  *
  * THE RULE: a `var(--name)` reference with NO fallback must resolve to a
  * declaration. Three things count as declaring it:
@@ -33,10 +32,6 @@
  * author saying what happens when the token is absent, and it makes the
  * declaration valid, so nothing silently disappears. (--seek-pct and
  * --gold-strong ride that path today and are correct.)
- *
- * --fs-N / --fsc-N are skipped here: check-type-scale.js owns the type
- * ladder and flags a phantom step even WITH a fallback, which is stricter
- * than this gate and shouldn't be reported twice.
  *
  * Run: node tools/check-css-tokens.js   (exit 1 on an undeclared reference)
  */
@@ -64,7 +59,6 @@ function collect(dir, out) {
 const DECL = /(--[A-Za-z][\w-]*)\s*:/g;                     // `--name:` — a declaration
 const SET_PROPERTY = /setProperty\(\s*['"`](--[A-Za-z][\w-]*)/g;  // set at runtime
 const REF_NO_FALLBACK = /var\(\s*(--[A-Za-z][\w-]*)\s*\)/g;       // `var(--name)` only
-const TYPE_SCALE = /^--fsc?-\d+$/;                          // owned by check-type-scale.js
 
 /**
  * Blank out `/* … *\/` blocks, preserving line and column positions so
@@ -106,7 +100,7 @@ export function checkCssTokens(root = REPO_ROOT) {
     lines.forEach((line, i) => {
       for (const m of line.matchAll(REF_NO_FALLBACK)) {
         const name = m[1];
-        if (declared.has(name) || TYPE_SCALE.test(name)) continue;
+        if (declared.has(name)) continue;
         if (!phantoms.has(name)) phantoms.set(name, []);
         phantoms.get(name).push(`${rel}:${i + 1}`);
       }

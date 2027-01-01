@@ -108,7 +108,7 @@ const includedIn = onMain && !headIsLive ? laterCommitServing(live.cache) : null
 const problems = [];
 
 if (local.cache !== committed.cache || swDirty) {
-  problems.push('UNCOMMITTED: the working tree differs from HEAD. Commit, then npm run stack add, or these changes cannot reach anyone.');
+  problems.push('UNCOMMITTED: the working tree differs from HEAD. Commit, then npm run ship, or these changes cannot reach anyone.');
 }
 if (!onMain) {
   problems.push(`NOT ON MAIN: HEAD is not contained in origin/main, so the deploy workflow will never publish it. ${unpushed !== '(unknown)' ? `${unpushed} commit(s) ahead of origin/main. ` : ''}The Pages deploy runs only after a green CI run of a push to main.`);

@@ -1,5 +1,4 @@
-/* resolveActiveContent — the book, chapter and letter App() is showing, out of app.jsx (n227: the file sits at
-   its 800-line gate, tools/check-app-size.js). A plain function, not a hook: it reads the lazy corpora live on
+/* resolveActiveContent — the book, chapter and letter App() is showing, out of app.jsx (n227). A plain function, not a hook: it reads the lazy corpora live on
    every render, which is what App() did inline. App() still calls useLazyBundles() first, so a corpus landing
    re-renders it and this resolves again.
 

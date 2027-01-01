@@ -25,6 +25,7 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { deriveRuntimeSrcAssets } from './list-runtime-src-assets.js';
 import { translationLines } from './translation-lines.js';
+import { withoutCr } from './bytes.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const assetsDir = resolve(root, 'app/src/main/assets');
@@ -101,7 +102,7 @@ for (const p of paths.sort()) {
     // out LF (Linux CI) or CRLF (Windows autocrlf); otherwise the committed hash
     // would not match CI's rebuild. The service worker strips the response body
     // the same way before comparing, which is what makes the two agree.
-    const bytes = readFileSync(fp).filter((b) => b !== 0x0d);
+    const bytes = withoutCr(readFileSync(fp));
     if (isVerifiable(p)) {
       integrity[p] = createHash('sha256').update(bytes).digest('hex');
     }
@@ -234,7 +235,7 @@ const revisions = {};
 for (const p of [...revisionPaths].sort()) {
   const fp = resolve(assetsDir, p.replace(/^\.\//, ''));
   if (!existsSync(fp)) continue;   // a best-effort file absent from disk simply has no revision (it is fetched)
-  revisions[p] = createHash('sha256').update(readFileSync(fp).filter((b) => b !== 0x0d)).digest('hex');
+  revisions[p] = createHash('sha256').update(withoutCr(readFileSync(fp))).digest('hex');
 }
 const revBody = Object.keys(revisions).map((k) => `  '${k}': '${revisions[k]}',`).join('\n');
 next = next.slice(0, rbi) + REV_BEGIN + '\nconst ASSET_REVISIONS = {\n' + revBody + '\n};\n' + REV_END
@@ -247,7 +248,7 @@ next = next.slice(0, rbi) + REV_BEGIN + '\nconst ASSET_REVISIONS = {\n' + revBod
 const FP_RE = /const WORKER_FINGERPRINT = '[^']*';/;
 if (FP_RE.test(next)) {
   const blank = next.replace(FP_RE, "const WORKER_FINGERPRINT = '';");
-  const fp = createHash('sha256').update(Buffer.from(blank, 'utf8').filter((b) => b !== 0x0d)).digest('hex').slice(0, 12);
+  const fp = createHash('sha256').update(withoutCr(Buffer.from(blank, 'utf8'))).digest('hex').slice(0, 12);
   next = next.replace(FP_RE, `const WORKER_FINGERPRINT = '${fp}';`);
 }
 

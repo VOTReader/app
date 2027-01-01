@@ -1,4 +1,4 @@
 #!/bin/sh
-# A push to main is a commit whose tests have passed, on CI or here: tools/push-checks.mjs. Other branches go straight out.
+# Main is moved by npm run ship: tools/push-checks.mjs. Other branches go straight out.
 command -v node >/dev/null 2>&1 || PATH="/c/Program Files/nodejs:$PATH"
 exec node "$(dirname "$0")/../tools/push-checks.mjs" "$@" 1>&2
