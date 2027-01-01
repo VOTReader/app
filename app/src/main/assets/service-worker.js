@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-0278f1b817';
+const CACHE_VERSION = 'v1.0.2-d458c4ae3b';
 const CORPUS_VERSION = 'c101'; // c100->c101 (2026-12-31): fix(bibles): 38 misread words of the Geneva Bible. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = '8dc00c8f7e2c';
+const WORKER_FINGERPRINT = '54b55f529c9a';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -236,7 +236,7 @@ const LETTERS = './dist/bundle-a-vot.js';
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
-  './': '224770adf1e877544ecf80adfc7d3fb29e0cf7d6bf9fe369a662e40186dfed3a',
+  './': '15ae26429dd7d1ed9c6c4256156acc09001ec9b1b5d7ac1686e49b6b62e2a2cd',
   './dist/app.min.css': '5bf6d0a89b70a387e0347650a2755382b3c0406e89fb147079875cc459300c3f',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'b7fae5b877e27b7f2923dfb3ec8436696364db2130b58e15994b8eea531ca38d',
@@ -246,7 +246,7 @@ const ASSET_INTEGRITY = {
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
-  './index.html': '224770adf1e877544ecf80adfc7d3fb29e0cf7d6bf9fe369a662e40186dfed3a',
+  './index.html': '15ae26429dd7d1ed9c6c4256156acc09001ec9b1b5d7ac1686e49b6b62e2a2cd',
   './lines-asv.json': 'ee026521d9a4cda8e80a8432dc36f5e4e53631a85a11b63e06335cdbbcbb8133',
   './lines-bsb.json': 'fd9e8c4bb7e99875f82813d880b1bcb986525375d9754df397507fb67f8e628c',
   './lines-ebr.json': '9e661c7b7f0b1a084ed4dcaeb248b5d1149de822b27bf01f0f68c832707ae18d',
