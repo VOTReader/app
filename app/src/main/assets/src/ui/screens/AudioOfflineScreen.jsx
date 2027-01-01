@@ -381,7 +381,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
               letterReader={letterReader} after={(
                 <>
                   {/* Songs download on their own pages (a playlist, a song's menu): the way there, beside the rest. */}
-                  <ListGroup label="Songs of the Letters" className="dl-phone">
+                  <ListGroup label="Songs of The Volumes of Truth" className="dl-phone">
                     <ListRow noLead title="Songs" meta="Everything, or any list" onClick={() => openSongs({ k: 'down' })} />
                   </ListGroup>
                   {byThemselves}
@@ -479,7 +479,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
           ) : null}
 
           {songIds.length ? (
-            <ListGroup label="Songs of the Letters" className="dl-phone">
+            <ListGroup label="Songs of The Volumes of Truth" className="dl-phone">
               <ListRow noLead title="Songs" meta={songCountLabel(songIds.length) + ' · ' + formatBytes(songs)} onClick={() => openSongs({ k: 'list', v: 'kept' })} />
             </ListGroup>
           ) : null}

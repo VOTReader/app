@@ -7,7 +7,7 @@ import { songById } from './song-catalog.js';
 
 /** @param {any} track @returns {string} */
 export function songCredit(track) {
-  const label = track.partLabel || 'Songs of the Letters';
+  const label = track.partLabel || 'Songs of The Volumes of Truth';
   const song = songById(songIdOfKey(track.key) || '');
   const by = song && song.cr;
   return by ? [by, ...label.split(' · ').filter((/** @type {string} */ p) => p !== by)].join(' · ') : label;

@@ -30,5 +30,5 @@ export function songLink(song) {
 
 /** @param {string} title @param {string} link */
 export function shareSongs(title, link) {
-  return shareAndSay(title + ' · Songs of the Letters\n' + link);
+  return shareAndSay(title + ' · Songs of The Volumes of Truth\n' + link);
 }

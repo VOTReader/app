@@ -436,7 +436,7 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   // s13.1: the summary says what is playing, as the bar shows it, then what it opens.
   const summaryLabel = (st.status === 'playing' ? 'Now playing ' : st.status === 'loading' ? 'Loading ' : 'Paused on ') + [
     title + (titlePart ? ', ' + titlePart : ''),
-    songId ? 'Songs of the Letters' : track.sub,
+    songId ? 'Songs of The Volumes of Truth' : track.sub,
     !starting && dur ? fmt(st.time) + ' of ' + fmt(dur) : null,
     failLine ? failLine.replace(/\.$/, '') : null,
     sleepChip ? (sleepChip === 'End' ? 'sleep at the end of this recording' : 'sleep in ' + sleepChip.slice(0, -1) + ' min') : null,

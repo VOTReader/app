@@ -50,7 +50,7 @@ const COL_LABELS = Object.freeze({
   originals: 'Flock originals',
   prayers: 'Flock prayers',
 });
-const DEFAULT_ALBUM = 'Songs of the Letters';
+const DEFAULT_ALBUM = 'Songs of The Volumes of Truth';
 const SRC_KINDS = ['letter', 'bible', 'study', 'none'];
 const DELIVERIES = ['sung', 'spoken', 'instrumental'];
 /** A song's basis (catalog-schema.md, songs-sort): what its words are. */
@@ -1140,7 +1140,7 @@ export function songShelfLabel(song) {
 }
 
 /**
- * The media card's album line: the song's shelf, or the app's own "Songs of the Letters" where it has none.
+ * The media card's album line: the song's shelf, or the app's own name for them where it has none.
  * @param {Song | null | undefined} song @returns {string}
  */
 export function songAlbumLabel(song) {

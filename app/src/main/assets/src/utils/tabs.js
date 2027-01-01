@@ -132,7 +132,7 @@ export function describeTab(tab) {
   if (s === 'audio-library-bible') return { title: 'Listen', subtitle: 'The Bible', resolved: true };
   if (s === 'audio-library-studies') return { title: 'Listen', subtitle: 'Bible/Letter Studies', resolved: true };
   if (s === 'audio-library-offline') return { title: 'Listen', subtitle: 'Downloads', resolved: true };
-  if (s === 'audio-library-songs') return { title: 'Songs of the Letters', subtitle: 'Made by believers', resolved: true };
+  if (s === 'audio-library-songs') return { title: 'Songs of The Volumes of Truth', subtitle: 'Made by believers', resolved: true };
   if (s === 'reading-plans') return { title: 'Reading plans', subtitle: 'Your plans', resolved: true };
   // The page after a plan day's last reading ('plan-end:<run>:<day>'). Its plan's name stays out: the reader's own words, and
   // "Send feedback" says this one (mailbox.js).

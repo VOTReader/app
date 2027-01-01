@@ -30,7 +30,7 @@ const PAGES = [
   { label: 'Settings', names: 'text size,font size,dark mode,light mode,theme,backup', go: 'settings' },
   { label: 'Listen', names: 'audio,audio bible,recordings', go: 'audio-library' },
   { label: 'Downloads', names: 'offline', go: 'audio-library-offline' },
-  { label: 'Songs of the Letters', names: 'songs,music,hymns', go: 'audio-library-songs' },
+  { label: 'Songs of The Volumes of Truth', names: 'songs,music,hymns,songs of the letters', go: 'audio-library-songs' },
   { label: 'The Bible', names: 'bible,scriptures', go: 'scriptures-home', side: 'scriptures' },
   { label: 'The Volumes of Truth', names: 'volumes,volumes of truth,letters', go: 'volumes-home', side: 'volumes' },
   { label: 'Answers', names: 'answers only god can give', go: 'answers-home', side: 'volumes' },

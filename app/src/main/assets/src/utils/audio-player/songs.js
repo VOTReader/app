@@ -66,7 +66,7 @@ function _newSeed() {
 }
 
 /** @param {unknown} label @returns {string} */
-function _listLabel(label) { return (typeof label === 'string' && label.trim().slice(0, 120)) || 'Songs of the Letters'; }
+function _listLabel(label) { return (typeof label === 'string' && label.trim().slice(0, 120)) || 'Songs of The Volumes of Truth'; }
 
 /**
  * What describes a plain list that keeps the song asked for in its own place, so Previous has the songs before it

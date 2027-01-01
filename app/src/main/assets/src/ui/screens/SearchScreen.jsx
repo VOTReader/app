@@ -400,7 +400,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           start={(!query || (chars(qTrim) === 1 && !suggestOpen && !place)) && !buildInfo.error ? (
             <SrchStart title={PLACEHOLDER[tab]} side={tab} recents={settings.historyEnabled === false ? [] : recents} setRecents={setRecents} onPick={searchFor}
               doors={[['shuffle', 'Surprise me', () => { if (onCommand) onCommand('random'); }], ['cal', 'Reading plans', onOpenPlans ? () => onOpenPlans() : null],
-                ['music', 'Songs of the Letters', onOpenSongs ? () => onOpenSongs('') : null]]} />
+                ['music', 'Songs of The Volumes of Truth', onOpenSongs ? () => onOpenSongs('') : null]]} />
           ) : null}
           place={place ? (
             <ListGroup ariaLabel="Go to" className="srch-place-named">

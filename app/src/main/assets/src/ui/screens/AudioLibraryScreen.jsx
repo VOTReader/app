@@ -211,7 +211,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   let lead = null;
   if (resume) {
     const plan = !current && inPlan ? inPlan(resume) : null;
-    const title = continueTitle(resume), facts = failLine || (plan && plan.facts) || (songIdOfKey(resume.key) ? songwriterOf(resume) || 'Songs of the Letters' : resume.sub || trackMeta(resume));
+    const title = continueTitle(resume), facts = failLine || (plan && plan.facts) || (songIdOfKey(resume.key) ? songwriterOf(resume) || 'Songs of The Volumes of Truth' : resume.sub || trackMeta(resume));
     const says = [title, facts, failLine ? '' : left].filter(Boolean).join(', ').replace(/ · /g, ', ').replace(/\.$/, '');
     const play = () => (current ? AudioPlayer.toggle() : plan ? plan.play() : AudioPlayer.playTrack(resume));
     lead = (
@@ -243,7 +243,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
           {studies.recorded || !studies.count ? (
             <DoorCard icon="studies" name="Studies" line={!studies.count ? '\u00a0' : (studies.recorded < studies.count ? studies.recorded + ' of ' : '') + studies.count + ' read aloud'} onClick={() => { if (onOpenStudies) onOpenStudies(); }} />
           ) : null}
-          {onOpenSongs ? <DoorCard icon="songs" name="Songs of the Letters" line={songTotal ? songCountLabel(songTotal) + ' · made by believers' : 'Made by believers'} onClick={() => onOpenSongs()} /> : null}
+          {onOpenSongs ? <DoorCard icon="songs" name="Songs of The Volumes of Truth" line={songTotal ? songCountLabel(songTotal) + ' · made by believers' : 'Made by believers'} onClick={() => onOpenSongs()} /> : null}
         </div>
 
         {/* walk #50: "On this phone" is kept for files on the phone, so it does not name this group. */}

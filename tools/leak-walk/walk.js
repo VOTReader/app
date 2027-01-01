@@ -62,7 +62,7 @@
   L.search = function () { return S([/^\s*\S?\s*Search\b/, function () { w.click(/Clear search/); return true; }, function () { var q = document.querySelector('.srch-quick-chip'); if (q) q.click(); return !!q; }]); };   // the suggestions change every six hours
   L.audioLib = function () { return S([LISTEN, /^The Volumes of Truth/, /^Volume One/]); };
   L.audioBible = function () { return S([LISTEN, /^The Bible/, /^KJV/]); };
-  L.songs = function () { return S([LISTEN, /^Songs of the Letters/]); };
+  L.songs = function () { return S([LISTEN, /^Songs of The Volumes/]); };
   L.downloads = function () { return S([LISTEN, /^Downloads/]); };
   L.notes = function () { return S([YOURS, /^Notes/]); };
   L.links = function () { return S([YOURS, /^Links/]); };

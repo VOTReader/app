@@ -146,7 +146,7 @@ export function readingPages() {
 const SONGS = 'https://votreader.github.io/songs/';
 /** Each song by its own name and cover, and one page for every playlist, from the songs' catalog. @param {any} cat @returns {LinkPage[]} */
 export function songPages(cat) {
-  const from = 'Songs of the Letters', shown = new Map();
+  const from = 'Songs of The Volumes of Truth', shown = new Map();
   for (const s of cat.songs) if (!s.hid && s.sh) shown.set(s.f, [...(shown.get(s.f) || []), s]);
   /** @type {LinkPage[]} */ const out = [{ path: 'songs', ask: '?page=songs', title: from, text: shown.size.toLocaleString('en-US') + ' songs' }];
   for (const f of cat.families) {

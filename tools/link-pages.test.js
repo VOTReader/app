@@ -170,7 +170,7 @@ describe('the songs', () => {
     expect(made.map((p) => p.path)).toEqual(['songs', 'song-come-home']);
     const html = pageHtml(made[1]);
     expect(meta(html, 'og:title')).toBe('Come &quot;Home&quot;');
-    expect(meta(html, 'og:description')).toBe('Songs of the Letters · Eliana, Sky');
+    expect(meta(html, 'og:description')).toBe('Songs of The Volumes of Truth · Eliana, Sky');
     expect(meta(html, 'og:image')).toBe('https://votreader.github.io/songs/thumbs/512/bbbbbbbbbbb1.webp');
     expect(meta(html, 'og:image:width')).toBe('512');
     expect(sent(html, 'song-come-home?songs=col:one&song=aaaaaaaaaaa1')).toBe(PUBLIC_APP_URL + '?songs=col:one&song=aaaaaaaaaaa1');

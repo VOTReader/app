@@ -276,7 +276,7 @@ a second and always land at a boundary: a track change, a stop, and a NEW queue
 replacing the old one. The outgoing track's clock is written BEFORE the queue
 index moves, or the position would be filed under the recording just starting.
 
-## Songs of the Letters (2026-09-24)
+## Songs of The Volumes of Truth (2026-09-24; "Songs of the Letters" until 2026-12-31)
 
 The flock's songs ride this same player (design: `D:\Swarm\callsi-music\README.md`;
 catalog contract: `catalog-schema.md` beside it). `utils/song-catalog.js` (bundle-d,
@@ -307,7 +307,7 @@ boot rebuild both call.
   on at the line being sung: `switchSongVersion(id, { at })`, `at` from `sameLine`, 0 where the other has no such line
   or either's times are not proved (`lyr` 2). `holdSong(id, { ids | filter, label })` puts one version on the bar,
   silent, for a link.
-- The media card's artist line is `Songs of the Letters · <version>`, and the web
+- The media card's artist line is `Songs of The Volumes of Truth · <version>`, and the web
   `MediaMetadata` carries the song's 512 px cover.
 - The catalog is published by the songs sites, not shipped in the app:
   `SongCatalog.load()` fetches `https://votreader.github.io/songs/catalog.json`

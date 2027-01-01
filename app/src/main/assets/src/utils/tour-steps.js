@@ -101,7 +101,7 @@ export const TOUR_TASKS = Object.freeze([
     title: 'Change the voice or the speed', text: 'Tap Listen, then tap the bar at the bottom. Speed and Voice are there.' },
   { id: 'offline', group: 'Listening', go: 'listen', parts: [{ selector: '.listen-downloads' }],
     title: 'Listen offline', meta: 'Reading works offline already', text: 'Tap here to choose recordings.' },
-  { id: 'songs', group: 'Listening', go: 'listen', parts: [{ selector: '.ui-door', text: 'Songs of the Letters' }],
+  { id: 'songs', group: 'Listening', go: 'listen', parts: [{ selector: '.ui-door', text: 'Songs of The Volumes of Truth' }],
     title: 'Hear the songs', text: 'Songs made from the Letters. Tap here, then tap one to hear it.' },
   { id: 'highlight', group: 'What you write', go: 'letter', mark: true, parts: [{ selector: '.letter-para > .bold-italic' }],
     title: 'Highlight a line or add a note', text: byHand('Press and hold any line', 'Drag across any line with the mouse') + ', then tap a color or Note.' },

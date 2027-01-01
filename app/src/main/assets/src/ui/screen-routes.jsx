@@ -667,7 +667,7 @@ export function buildScreenRoutes({
     if (sourceScreen === SONGS_SCREEN) {
       const frames = decodeSongsRoute(audioColKey);
       const fn = /** @type {any} */ (globalThis).songsFrameTitle;
-      return fn ? fn(frames[frames.length - 1], /** @type {any} */ (globalThis).AudioLibraryStore) : 'Songs of the Letters';
+      return fn ? fn(frames[frames.length - 1], /** @type {any} */ (globalThis).AudioLibraryStore) : 'Songs of The Volumes of Truth';
     }
     if (String(sourceScreen).startsWith('audio-library')) return 'Listen';
     if (sourceScreen === 'home') return 'Read';
