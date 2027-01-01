@@ -208,6 +208,8 @@ describe('a copied passage', () => {
         expect(['bible:mark:9:44', 'study:matthew-5:3'].map(pageEdition)).toEqual(['bsb', 'bsb']);   // the Bible he reads there, whoever lends the verse
         expect(passageReference(['bible:mark:9:43', 'bible:mark:9:44'])).toBe('Mark 9:43-44 (BSB; 44 NKJV)');
         expect(passageReference(['bible:mark:9'])).toBe('Mark 9 (BSB)');
+        const shared = (/** @type {string} */ v) => sharedText('words', passageSourceFor(['bible:mark:9:' + v]), { action: 'share', settings: {}, choice: 'reference' });
+        expect([shared('43'), shared('44')]).toEqual(['"words"\n\nMark 9:43', '"words"\n\nMark 9:44 (NKJV)']);   // said also where the reader's setting names no translation
       } finally { delete g.BIBLE_BSB; }
     });
 

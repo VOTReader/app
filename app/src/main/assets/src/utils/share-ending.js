@@ -17,6 +17,8 @@
                   'letter' (the letters and the other writings with a page)
      place        "John 3:16-18" (no translation)
      translation  "NKJV", "Study Bible" ('' when unknown)
+     lent         the Bible read lacks a verse of it, and the NKJV's words stand there: then the translation is
+                  always said, "Matthew 17:21 (NKJV)"
      title        "The Wide Path"
      citation     "Volume Two, Letter 1: The Wide Path · 3/28/05"
      siteLink     its page on the website ('' where it has none: the Bible)
@@ -35,7 +37,7 @@
    the name stays (a letter's "Link" gives its title) and nothing is made up.
    =================================================================== */
 
-/** @typedef {{ kind: 'scripture' | 'letter', place: string, translation: string, title: string, citation: string,
+/** @typedef {{ kind: 'scripture' | 'letter', place: string, translation: string, lent?: boolean, title: string, citation: string,
      siteLink: string, appLink: string, siteAt?: string, appAt?: string, excerpts?: boolean }} PassageSource  excerpts: words of an Answers page (quotedPassage) */
 /** @typedef {'copy' | 'share'} ShareAction */
 
@@ -147,9 +149,8 @@ export function endingFor(src, choice, target, at) {
   /** @param {string} a @param {string} b */
   const lines = (a, b) => [a, b].filter(Boolean).join('\n');
   if (src.kind === 'scripture') {
-    if (choice === 'translation') return src.place + (src.translation ? ' (' + src.translation + ')' : '');
-    if (choice === 'link') return lines(src.place, link);
-    return src.place;
+    const place = src.place + (src.translation && (choice === 'translation' || src.lent) ? ' (' + src.translation + ')' : '');
+    return choice === 'link' ? lines(place, link) : place;
   }
   if (choice === 'title') return lines(src.title, link);
   if (choice === 'citation') return lines(src.citation || src.title, link);

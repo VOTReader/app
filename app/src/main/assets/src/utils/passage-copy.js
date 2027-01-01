@@ -74,6 +74,8 @@ export function passageLabel(firstKey, lastKey) {
 
 /** " (KJV)" without its brackets. @param {string} tag */
 const bareTag = (tag) => tag.replace(/^ \(|\)$/g, '');
+/** Does the edition read lack a verse of these, so that the NKJV's words stand there? @param {string} tag @param {string} code */
+const isLent = (tag, code) => /NKJV\)$/.test(tag) && !/^r?nkjv$/.test(code);
 
 /**
  * " (KJV)", from Settings at the moment of the copy. Nothing when that is not known, or for what is not translated. A
@@ -122,7 +124,7 @@ function isTranslatedBook(id) {
 
 /**
  * @typedef {{ reference: string, target: import('./site-link.js').SiteTarget | null, quoteKeys?: Set<string>,
- * kind?: 'scripture' | 'letter', place?: string, translation?: string, title?: string, citation?: string }} Origin
+ * kind?: 'scripture' | 'letter', place?: string, translation?: string, lent?: boolean, title?: string, citation?: string }} Origin
  * reference: the line a copy ends with ('' for none); target: where the words
  * live on the site (null: nowhere, as for the Bible); quoteKeys: the blocks
  * whose words the site's page has (all of them when absent).
@@ -147,7 +149,7 @@ function passageOrigin(keys) {
       @param {string} place @param {string} tag  " (NKJV)" or '' @param {any} target */
   const scripture = (place, tag, target) => ({
     reference: place ? place + tag : '', target, kind: /** @type {'scripture'} */ ('scripture'), place,
-    translation: bareTag(tag), title: place, citation: place + tag,
+    translation: bareTag(tag), lent: kind === 'bible' && isLent(tag, pageEdition(keys[0])), title: place, citation: place + tag,
   });
   if (verses.length) {
     const label = passageLabel(verses[0], verses[verses.length - 1]);
@@ -274,8 +276,8 @@ function firstOf(key) {
  * @param {import('./passage-link.js').SentWords | null} [range]  where they stand, from the block `key` on
  * @returns {import('./share-ending.js').PassageSource | null}
  */
-function sourceOf({ reference, kind, place = '', translation = '', title = '', citation = '', quoteKeys, target }, key, words, range) {
-  return reference && kind ? { kind, place, translation, title, citation, excerpts: quoteKeys && true,
+function sourceOf({ reference, kind, place = '', translation = '', lent, title = '', citation = '', quoteKeys, target }, key, words, range) {
+  return reference && kind ? { kind, place, translation, lent, title, citation, excerpts: quoteKeys && true,
     siteLink: siteUrl(target), siteAt: words && siteUrl(target, words),
     appLink: (key && passageLinkFor(firstOf(key))) || '', appAt: (key && range && passageLinkFor(key, range)) || '' } : null;
 }
@@ -299,7 +301,7 @@ function pickedRange(parts) {
   const start = clipOffset(first.el, first.clip.startContainer, first.clip.startOffset), end = clipOffset(last.el, last.clip.endContainer, last.clip.endOffset);
   const one = first.key === last.key, from = first.el.textContent || '';
   return wordsPicked(start, one ? [from.slice(start, end)] : [from.slice(start), (last.el.textContent || '').slice(0, end)],
-    { endKey: one ? undefined : String(last.key), ed: first.el.closest('[data-translation]')?.getAttribute('data-translation') || undefined });
+    { endKey: one ? undefined : String(last.key), ed: keyed.every((p) => p.el.closest('.is-lent')) ? 'nkjv' : first.el.closest('[data-translation]')?.getAttribute('data-translation') || undefined });
 }
 
 /** The data-copy-key a range's words are declared under, or ''. @param {Range} range */
@@ -341,6 +343,7 @@ export function passageSourceFor(keys, quote, bible, range) {
   }
   const holds = (/** @type {string} */ all) => quote.every((words) => all.includes(lettersOf(words.join(''))));
   if (lent || !holds(has)) source.translation = holds(nkjv) ? 'NKJV' : '';
+  if (lent) source.lent = true;
   return source;
 }
 
