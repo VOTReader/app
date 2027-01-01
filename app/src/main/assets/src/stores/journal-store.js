@@ -1,44 +1,14 @@
-/* ═══════════════════════════════════════════════════════════════
-   JOURNAL STORE — entries CRUD + auto-index updates
-   ═══════════════════════════════════════════════════════════════
-   Bundled into bundle-b via _entry-b.js.
-   Depends on: CachedStore, JournalHelpers
-     (collectRefs, defaultBlocks).
+/* The journal's entries and its notebooks. In bundle-b, through _entry-b.js.
 
-   Data model — vot-journal:
-     { list: Array<JournalEntry>, gone?: { [id]: ms } }   gone: the entries deleted here with their voice notes, and when (remove); '*' is every entry (allGone)
+   vot-journal: { list: JournalEntry[], gone?: { [id]: ms } }. `gone`: the entries deleted here with their voice notes,
+   and when; '*' is every entry.
 
-   JournalEntry:
-     id              string  'j_<ts>_<rand>'
-     title           string  ''  = untitled (auto-render uses date + first text)
-     blocks          array   ordered list of block records — see journal-helpers
-     mood            null | 'silver' | 'deep' | 'quiet'   (null = default gold)
-     tags            string[]  ('#prayer' style — but stored WITHOUT the '#')
-     notebookIds     string[]  ([] = Uncategorized; multi-membership)
-     pinned          boolean
-     created         ms
-     updated         ms
+   JournalEntry: id 'j_<ts>_<rand>'; title '' is untitled (the date and first words show); blocks in order
+   (journal-helpers.js); mood null | 'silver' | 'deep' | 'quiet'; tags without their '#'; notebookIds [] is
+   uncategorized; pinned; created, updated in ms.
 
-   Notebook integration: uses a SEPARATE store (JournalNotebookStore on
-   vot-journal-notebooks) so cascading delete via NotebookStore.remove
-   doesn't impact note↔notebook relationships. The two stores have
-   identical APIs.
-
-   API summary:
-     JournalStore.all()                 → entries (newest first by updated)
-     JournalStore.get(id)               → entry | null
-     JournalStore.add(seed?)            → newly-created entry
-     JournalStore.update(id, patch, opts?) → bumps `updated` (1 ms with { keepDate: true }), rebuilds index
-     JournalStore.remove(id)            → cascades index + stats
-     JournalStore.deletedAt(id)         → when it was deleted, or 0
-     JournalStore.letGo(mediaId)        → this voice note went with an entry he deleted
-     JournalStore.setPinned(id, bool)   → keeps the entry's date (a pin is not an edit)
-     JournalStore.togglePin(id)         → keeps the entry's date
-     JournalStore.toggleNotebook(id, nbId)
-     JournalStore.pruneNotebook(nbId)   → called by JournalNotebookStore.remove
-     JournalStore.count()
-     JournalStore.collectAllMediaIds()  → for orphan cleanup
-═══════════════════════════════════════════════════════════════ */
+   The notebooks are a store of their own (JournalNotebookStore), apart from the notes' notebooks, with the same
+   methods. */
 
 import { CachedStore, extendStore, isStoreWriteFenced } from './cached-store.js';
 import { IDBAdapter } from './idb-adapter.js';
@@ -55,17 +25,14 @@ import { LinkStore } from './link-store.js';
 import { NoteStore } from './note-store.js';
 
 /**
- * While rekeyMarks() waits for a store that is still loading: the unsubscribers
- * of its watch on each such store; null when nothing waits.
+ * While rekeyMarks() waits for stores that are loading: how to stop watching them.
  * @type {Array<() => void> | null}
  */
 var rekeyWait = null;
 
 /**
- * n4-07: every journal block has an id - marks key on it (v05-01,
- * journal:<entryId>:<blockId>) and the viewer renders by it. A block that
- * arrives without one (the hub's recovered voice memo did) gets one here, in
- * JournalHelpers.blockId's b_<time>_<random> shape; the ones it has stay.
+ * Every block has an id: marks are keyed by it (journal:<entryId>:<blockId>) and the viewer renders by it. One that
+ * comes without gets one in JournalHelpers.blockId's shape.
  * @param {any[]} blocks
  * @returns {any[]}
  */
@@ -79,21 +46,17 @@ function withBlockIds(blocks) {
 }
 
 /**
- * A journal entry. Block contents are intentionally `any[]` — block shape
- * is heterogeneous (text / image / audio / letter-card / chapter-card /
- * bookmark-card / note-card / inline-link / etc.); see journal-helpers.js
- * for the full vocabulary.
- *
+ * An entry. Its blocks are of many kinds: journal-helpers.js.
  * @typedef {{
- *   id: string,
- *   title: string,
- *   blocks: any[],
- *   mood: null | 'silver' | 'deep' | 'quiet',
- *   tags: string[],
- *   notebookIds: string[],
- *   pinned: boolean,
- *   created: number,
- *   updated: number
+ * id: string,
+ * title: string,
+ * blocks: any[],
+ * mood: null | 'silver' | 'deep' | 'quiet',
+ * tags: string[],
+ * notebookIds: string[],
+ * pinned: boolean,
+ * created: number,
+ * updated: number
  * }} JournalEntry
  */
 
@@ -102,16 +65,13 @@ function withBlockIds(blocks) {
  */
 
 /**
- * Notebook record for the separate journal-notebooks store. Same shape
- * as the main NotebookStore's Notebook — kept parallel deliberately so
- * the journal/notes notebook surfaces are symmetric.
- *
+ * A notebook of the journal, in the shape of the notes' own.
  * @typedef {{
- *   id: string,
- *   name: string,
- *   sortIndex: number,
- *   created: number,
- *   updated: number
+ * id: string,
+ * name: string,
+ * sortIndex: number,
+ * created: number,
+ * updated: number
  * }} JournalNotebook
  */
 
@@ -120,22 +80,19 @@ function withBlockIds(blocks) {
  */
 
 /**
- * Internal scan-result shape from _scanAssociated. `annKeys`/`noteGroupIds`/
- * `bookmarkIds`/`linkIds` are the cascade targets; the count fields drive
- * the delete-confirmation copy.
- *
+ * What _scanAssociated finds: the targets of a delete, and the counts its question names.
  * @typedef {{
- *   annKeys: string[],
- *   noteGroupIds: string[],
- *   noteTrims: Array<{ groupId: string, keys: string[] }>,
- *   bookmarkIds: string[],
- *   linkIds: string[],
- *   highlights: number,
- *   underlines: number,
- *   squiggles: number,
- *   notes: number,
- *   bookmarks: number,
- *   links: number
+ * annKeys: string[],
+ * noteGroupIds: string[],
+ * noteTrims: Array<{ groupId: string, keys: string[] }>,
+ * bookmarkIds: string[],
+ * linkIds: string[],
+ * highlights: number,
+ * underlines: number,
+ * squiggles: number,
+ * notes: number,
+ * bookmarks: number,
+ * links: number
  * }} AssociatedScan
  */
 
@@ -151,7 +108,7 @@ export var JournalStore = extendStore(
   CachedStore('vot-journal', /** @type {JournalStoreData} */ ({ list: [] }), { idb: true, crossTabMerge: mergeJournalStore }),
   {
     /**
-     * All entries, newest first by `updated` (falling back to `created`).
+     * Newest first, by `updated`, else `created`.
      * @returns {JournalEntry[]}
      */
     all() {
@@ -162,7 +119,6 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Look up an entry by id.
      * @param {string | null | undefined} id
      * @returns {JournalEntry | null}
      */
@@ -181,21 +137,9 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Create a new entry. `seed` optionally provides initial blocks (e.g.
-     * when opened from parallel mode pre-attaching a letter card) and
-     * other top-level fields (title, notebookIds, mood). Returns the
-     * fresh entry record.
-     *
-     * IDENTITY CONTRACT — a caller-supplied `id` (and `created`/`updated`)
-     * is HONOURED, not overwritten. This is what makes add() idempotent
-     * under deferred hydration: the entry is built BEFORE _shouldDefer,
-     * and _shouldDefer re-invokes add() with the built entry as the seed
-     * twice more (once onto the pending overlay, once at replay). Minting
-     * unconditionally gave those two re-invocations fresh ids while the
-     * caller was already holding the first one, so every later update()
-     * addressed an entry that existed in no cache and the reader's work
-     * was lost. Honouring the seed keeps all three passes on one identity.
-     *
+     * A new entry from `seed` (blocks, title, notebookIds, mood); returns it.
+     * An `id`, `created` or `updated` in the seed is kept: while the store is loading add() runs again with the entry
+     * it made, and a fresh id would leave the caller with one that exists nowhere.
      * @param {Partial<JournalEntry> | null | undefined} [seed]
      * @returns {JournalEntry}
      */
@@ -224,18 +168,9 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Apply a patch to an entry. `updated` is auto-bumped to now. When
-     * `blocks` is in the patch, the reverse-link index is rebuilt for this
-     * entry. Returns the updated entry or null when id is unknown.
-     *
-     * `opts.keepDate` (v05-05) is for a change that is not an edit (a pin).
-     * `updated` serves two readers: the hub dates and sorts its cards by
-     * it, and every save merges the cache onto the stored copy by it
-     * (store-merge.js: the newer `updated` wins, a tie goes to the stored
-     * copy). So a pin cannot leave it alone (the next save would drop the
-     * pin) and must not set it to now (a year-old entry would show today's
-     * date at the top of the list): it moves 1 ms past the entry's stamp.
-     *
+     * Change an entry; null when the id is unknown. New `blocks` rebuild the index of links.
+     * `keepDate` is for what is no edit (a pin): `updated` both dates the card and decides the merge between tabs, so
+     * it moves by 1 ms, enough to win and not enough to show.
      * @param {string} id
      * @param {Partial<JournalEntry>} patch
      * @param {{ keepDate?: boolean }} [opts]
@@ -243,10 +178,7 @@ export var JournalStore = extendStore(
      */
     update(id, patch, opts) {
       if (!id || !patch) return null;
-      // Block ids are minted BEFORE _shouldDefer (v103), as add() does: the
-      // overlay pass and the replay then re-invoke update() with blocks that
-      // already carry them, so a mark made on the overlay's id still finds its
-      // block once the queue replays.
+      // Before _shouldDefer, as in add(): the overlay and the replay must use the same ids.
       if (Array.isArray(patch.blocks)) patch = Object.assign({}, patch, { blocks: withBlockIds(patch.blocks) });
       if (this._shouldDefer('update', id, patch, opts)) return null;
       var data = this._load();
@@ -273,19 +205,10 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Enumerate every annotation/bookmark/link/note tied to an entry's
-     * own block keys (prefix `journal:<id>:`). Drives both the delete-
-     * confirmation copy (informed consent) AND the cascade. Counts are
-     * per LOGICAL mark (a multi-block highlight = 1), matching how the
-     * Library hubs count. Never throws — a counting hiccup must not
-     * block a deletion the user asked for.
-     *
-     * With `blockId` (n4-06) the scan is ONE block's marks: keys
-     * journal:<id>:<blockId> and journal:<id>:<blockId>:<start>-<end>. A note
-     * whose segments are all on that block is the block's; one that also
-     * spans other blocks is listed in `noteTrims` (it keeps its other keys).
-     * Whole-entry links are never a block's.
-     *
+     * Everything marked on an entry (keys `journal:<id>:`): for the delete's question and the delete itself. A mark
+     * over several blocks counts once. Never throws.
+     * With `blockId` only that block's. A note that also stands on other blocks is in `noteTrims`: it keeps its other
+     * keys. Links of the whole entry are no block's.
      * @param {string} id
      * @param {string} [blockId]
      * @returns {AssociatedScan}
@@ -331,7 +254,7 @@ export var JournalStore = extendStore(
           if (on.length === keys.length) noteG[gid] = 1;
           else noteTrims.push({ groupId: gid, keys: keys.filter(function(k) { return !mine(k); }) });
         });
-        // An entry's bookmark is the whole entry's: a block of it goes without it (one was made on a block until 2026-11-28).
+        // A bookmark is the whole entry's; a block goes without it.
         if (blockKey === null) { var bkm = BookmarkStore.ofPage('journal:' + id); if (bkm) bkmIds.push(bkm.id); }
         (LinkStore.all() || []).forEach(function(ln) {
           /** @type {Partial<import('./link-store.js').LinkEndpoint>} */
@@ -357,28 +280,13 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Move every journal mark still keyed by block POSITION onto its block's
-     * ID (v05-01): annotations, notes, bookmarks and link ends keyed
-     * journal:<id>:<n>. The rules are journal-mark-rekey.js; this reads the
-     * four stores and writes back only the ones where something moved.
-     * HydrationGate runs it at every boot before anything renders a journal,
-     * so a restored old backup is moved on the boot after its reload. Once
-     * nothing is keyed by position it writes nothing. Never throws.
-     *
-     * It moves nothing until all five stores have loaded: a store whose read
-     * outlived the gate's 3 s timeout serves an empty stand-in, and a pass over
-     * it would move a note without its segments, or miss the segments for
-     * good. It waits for that store instead and runs the moment every one has
-     * loaded (the refutation's F8).
-     *
-     * A tab still on an older version can have edited a mark under its old key
-     * after this pass read it; the save's cross-tab merge then keeps that edit
-     * AND this move (an edit beats a delete), and the mark is there twice. So
-     * once the pass's writes have landed it runs once more: the returned copy
-     * moves too, and one copy stays, the newer (the refutation's F7).
-     * The first pass that is not waiting stamps localStorage (n4-03): every
-     * pass after it moves a mark only onto its own words, never onto whatever
-     * block now sits at its old position. Its settling pass keeps its rules.
+     * Move the journal marks still keyed by a block's position (journal:<id>:<n>) onto its id, by
+     * journal-mark-rekey.js. HydrationGate runs it at every start before a journal is drawn, so a restored old backup
+     * is moved too. Writes nothing when there is nothing to move. Never throws.
+     * It waits until all five stores have loaded: on a stand-in it would move a note without its segments.
+     * It runs once more after its writes have landed: another tab's older copy may have come back through the merge.
+     * Then the newer of two stays.
+     * The first full pass stamps localStorage: later ones move a mark only onto its own words.
      * @param {boolean} [again] - this is that one settling pass
      * @param {boolean} [firstRules] - the settling pass of the stamping pass
      * @returns {{ moved: number, left: number, waiting?: number }}
@@ -424,9 +332,8 @@ export var JournalStore = extendStore(
         if (next.notes) { NoteStore.replaceAll(next.notes); written.push(NoteStore); }
         if (next.bookmarks) { BookmarkStore.replaceAll(next.bookmarks); written.push(BookmarkStore); }
         if (next.links) { LinkStore.replaceAll(next.links); written.push(LinkStore); }
-        // The stamp waits for this pass's moves to be on disk (the n4-03 refuter):
-        // stamped first, a tab closed mid-save would leave a mark that only its
-        // old position could place, and no later pass would place it.
+        // Not before this pass's moves are on disk, or a tab closed in between would leave marks that no later pass can
+        // place.
         var stamp = function() {
           try { localStorage.setItem(JOURNAL_REKEY_STAMP, 'v1'); } catch (_e) { /* best-effort */ }
           // n4-04: the one trace this migration leaves; it rides the next backup's diagnostics
@@ -450,8 +357,7 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Just the count summary for the delete-confirmation modal; with blockId,
-     * one block's (the editor's block-delete confirm, n4-06).
+     * The counts for the delete's question; with `blockId`, one block's.
      * @param {string} id
      * @param {string} [blockId]
      * @returns {{ highlights: number, underlines: number, squiggles: number, notes: number, bookmarks: number, links: number, total: number }}
@@ -466,8 +372,7 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Human-readable summary phrase for the delete confirmation
-     * ("2 highlights, 1 bookmark and 1 link"). Null when nothing is tied.
+     * The same as words ("2 highlights, 1 bookmark and 1 link"), or null.
      * @param {string} id
      * @param {string} [blockId] - one block's marks (n4-06)
      * @returns {string | null}
@@ -485,11 +390,8 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * n4-06: remove the marks of a block the reader deleted, once its Undo
-     * window has passed. Nothing is removed while the entry still holds a
-     * block with that id (an Undo, or a re-add, put it back): the blocks the
-     * caller passes (the open editor's, newer than its debounced save), else the
-     * stored entry's.
+     * The marks of a deleted block go once its Undo has passed; not while the entry holds a block of that id. `blocks`:
+     * the open editor's, newer than its save.
      * @param {string} id @param {string} blockId @param {any[]} [blocks]
      * @returns {number} how many marks went (0 when the block is back)
      */
@@ -506,10 +408,7 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Cascade-delete every annotation/bookmark/link tied to an entry.
-     * Best-effort: a failure in one store doesn't block the others or
-     * the parent entry deletion. With blockId, one block's marks (n4-06): a
-     * note that spans other blocks keeps its other keys.
+     * Delete the marks tied to an entry, or to one block. One store that fails does not stop the others.
      * @param {string} id
      * @param {string} [blockId]
      * @returns {void}
@@ -522,8 +421,7 @@ export var JournalStore = extendStore(
       try {
         s.noteGroupIds.forEach(function(gid) {
           NoteStore.remove(gid);
-          // one block's purge (n4-06 refuter F2): its own keys' segments go below; a note whose
-          // stored keys are out of date may still have a segment on a block that stays
+          // One block: only its own segments, for a note with outdated keys may still stand on another.
           if (blockId == null) AnnotationStore.removeGroup(gid);
         });
         s.annKeys.forEach(function(k) { AnnotationStore.removeAllForKey(k); });
@@ -533,43 +431,28 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Delete an entry. Cascades FIRST so journal-scoped annotations/
-     * bookmarks/links can't dangle. Centralized here because every
-     * delete path (hub card menu, viewer) routes through remove() — it
-     * cannot be bypassed.
+     * Delete an entry, its marks first. Every way of deleting goes through here.
      * @param {string} id
      * @param {{ skipStats?: boolean, keepMarks?: boolean }} [opts]
-     *   skipStats: omit the JournalStatsStore.recordDeletion() cascade.
-     *   Used by the editor's blank-entry prune-on-exit — that entry's
-     *   stats were never recorded (recording happens at the first
-     *   non-empty save), so a decrement would under-count real entries.
-     *   keepMarks (W16): leave the entry's marks for now. The same prune
-     *   while a block delete's Undo is still on screen: an Undo re-adds the
-     *   entry, and purgeOrphanMarks takes them once the window has closed.
+     * skipStats: omit the JournalStatsStore.recordDeletion() cascade.
+     * Used by the editor's blank-entry prune-on-exit — that entry's
+     * stats were never recorded (recording happens at the first
+     * non-empty save), so a decrement would under-count real entries.
+     * keepMarks (W16): leave the entry's marks for now. The same prune
+     * while a block delete's Undo is still on screen: an Undo re-adds the
+     * entry, and purgeOrphanMarks takes them once the window has closed.
      * @returns {void}
      */
     remove(id, opts) {
       if (!id) return;
       if (this._shouldDefer('remove', id, opts)) return;
-      // D6 — the cross-store cascade + index/stats updates are DURABLE
-      // real-apply effects; they must NOT fire during the pending/degraded
-      // overlay simulation (_applyToPendingCache → _applyingPending=true).
-      // There the entry deletion is only QUEUED (not yet durable), but
-      // _scanAssociated reads the loaded TARGET stores by key-prefix — so the
-      // cascade would durably purge the associations (NoteStore/Annotation/
-      // Bookmark/Link writes) + decrement stats immediately. If hydration
-      // never completes (app closed while degraded), the delete is then
-      // half-applied: associations gone but the entry kept = orphan; and the
-      // cascade/stats also re-fire at replay (double recordDeletion). Gating
-      // on !_applyingPending makes the whole delete atomic — it runs exactly
-      // once, on the loaded path or on queue replay, never during the overlay.
-      // The local list mutation below always runs so the overlay still
-      // reflects the deletion immediately for the UI.
+      // Not while the change only shows from the overlay: the marks would go for good at once, though the entry's own
+      // delete is still waiting, and again at the replay.
       if (!this._applyingPending && !(opts && opts.keepMarks)) this._purgeAssociated(id);
       var data = this._load(), now = Date.now(), gone = Object.assign({}, data.gone, { [id]: now });
       (data.list || []).forEach(function(e) { if (e.id === id) (e.blocks || []).forEach(function(b) { if (b && b.type === 'audio' && b.mediaId) gone[b.mediaId] = now; }); });
       data.list = (data.list || []).filter(function(e) { return e.id !== id; });
-      // Said in the same write: the draft of its words may stand in a localStorage the phone died with (deletedAt).
+      // In the same write: a draft of its words may outlive it (deletedAt).
       data.gone = gone;
       this._save();
       this._bump();
@@ -579,8 +462,8 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * When this entry was deleted, or 0. Chrome writes localStorage to the disk seconds after the page did, so a phone
-     * that dies just after a deletion still holds a draft of the entry's words, and nothing in it says they are gone.
+     * When this entry was deleted, or 0. Chrome writes localStorage seconds late, so after a sudden end a draft of its
+     * words may still be there.
      * @param {string} id
      * @returns {number}
      */
@@ -593,14 +476,14 @@ export var JournalStore = extendStore(
       this._save();
     },
 
-    /** Whether this voice note went with an entry he deleted: after a loss the sweep does not offer it back (use-journal-media-sweep.js). @param {string} mediaId */
+    /**
+     * This voice note went with a deleted entry: the sweep does not offer it back (use-journal-media-sweep.js). @param
+     * {string} mediaId
+     */
     letGo(mediaId) { return !!(this._load().gone || {})[mediaId]; },
 
     /**
-     * The marks a remove(id, { keepMarks: true }) left behind (W16): purge
-     * them, unless the entry is back (an Undo re-added it). Same deferral
-     * and overlay rules as remove(): durable only on the loaded path or at
-     * replay, never during the pending overlay.
+     * The marks a remove(id, { keepMarks: true }) left, unless the entry is back. Waits like remove().
      * @param {string} id
      * @returns {void}
      */
@@ -612,8 +495,7 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Set the pin flag explicitly. Keeps the entry's date: a pin is not an
-     * edit (update's keepDate).
+     * Keeps the entry's date.
      * @param {string} id
      * @param {boolean} pinned
      * @returns {JournalEntry | null}
@@ -621,7 +503,7 @@ export var JournalStore = extendStore(
     setPinned(id, pinned) { return this.update(id, { pinned: !!pinned }, { keepDate: true }); },
 
     /**
-     * Toggle the pin flag. Keeps the entry's date (update's keepDate).
+     * Keeps the entry's date.
      * @param {string} id
      * @returns {JournalEntry | null}
      */
@@ -632,7 +514,6 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Toggle a notebook membership on an entry.
      * @param {string} id
      * @param {string} notebookId
      * @returns {JournalEntry | null}
@@ -647,11 +528,7 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Strip a deleted notebookId from every entry that referenced it.
-     * Symmetric with NoteStore.pruneNotebook. Not an edit (W16): like a pin
-     * (update's keepDate) the stamp moves 1 ms past the entry's own, so a
-     * year-old entry keeps its date and place in the hub and the change
-     * still wins the save-time merge.
+     * Take a deleted notebook off every entry; the entries keep their dates (keepDate above).
      * @param {string} notebookId
      * @returns {void}
      */
@@ -672,8 +549,7 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Every mediaId referenced by every entry. Drives the orphan-cleanup
-     * pass that identifies stale IDB blobs.
+     * Every photo and voice note any entry holds.
      * @returns {string[]}
      */
     collectAllMediaIds() {
@@ -691,10 +567,8 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Every mediaId the journal AS STORED references, read fresh from IndexedDB. Another PWA tab's saves
-     * reach the disk without reaching this tab's memory, so the orphan sweep keeps these too (review 11-26:
-     * a photo a sibling tab linked after this tab loaded was pruned). Rejects when it cannot read, and the
-     * sweep then deletes nothing.
+     * The same, from the journal as stored: another tab's saves are not in this tab's memory. Rejects when it cannot
+     * read, and the sweep then deletes nothing.
      * @returns {Promise<string[]>}
      */
     mediaIdsOnDisk() {
@@ -715,11 +589,9 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Drop the `unlinked` marker of each of `ids` (a new photo or recording) once the journal that holds it is on
-     * disk: after this tab's last journal write has landed, and only for ids the stored journal really references.
-     * Clearing it sooner hands the media to another tab's orphan sweep before any entry on disk protects it (review
-     * 11-26). On the disk itself, that is: the marker goes there at once, and with the power cut a second after Save the
-     * recording was in no entry and not offered either (2026-12-27). Resolves with the ids it linked; an id not yet on disk keeps its marker for a later call. Never rejects.
+     * Take the `unlinked` mark off new media once the journal that holds them is on the disk, and only those it really
+     * names: sooner, another tab's sweep could take them. Resolves with the ids done; the others keep their mark for a
+     * later call. Never rejects.
      * @param {string[]} ids @returns {Promise<string[]>}
      */
     linkMediaWhenSaved(ids) {
@@ -739,9 +611,8 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Run `fn` while no tab can save the journal (the cross-tab save lock, cached-store _saveMerged), so what
-     * mediaIdsOnDisk read stays true until `fn` settles, but ten seconds at most: a delete that a storage place never
-     * answered kept every tab from saving. Runs it unlocked where navigator.locks is missing.
+     * Run `fn` while no tab can save the journal (cached-store _saveMerged's lock), ten seconds at most. Without
+     * navigator.locks it runs unlocked.
      * @template T @param {() => Promise<T>} fn @returns {Promise<T>}
      */
     withSavesHeld(fn) {
@@ -756,11 +627,7 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * True iff `mediaId` is referenced by a block in ANY entry other
-     * than `exceptEntryId`. Drives shared-media protection — a journal→
-     * journal embed shares the source's mediaId, so wiping the blob
-     * just because the SOURCE block is deleted would break every embed
-     * of it.
+     * Is it in another entry too? An entry put into another shares its media, so the file must stay.
      * @param {string | null | undefined} mediaId
      * @param {string} exceptEntryId
      * @returns {boolean}
@@ -780,8 +647,7 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Wipe everything. Used by "Clear All
-     * Personal Data" in Settings.
+     * Everything goes ("Clear All").
      * @returns {void}
      */
     clear() {
@@ -792,8 +658,7 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Replace the entire journal-entry list (W2.6 import path). The
-     * imported payload is presumed self-consistent.
+     * For an import.
      * @param {JournalStoreData | null | undefined} data
      * @returns {void}
      */
@@ -813,7 +678,7 @@ export var JournalNotebookStore = extendStore(
   CachedStore('vot-journal-notebooks', /** @type {JournalNotebookStoreData} */ ({ list: [] }), { idb: true, crossTabMerge: mergeListStore }),
   {
     /**
-     * All journal-notebooks sorted by sortIndex, then created.
+     * By sortIndex, then created.
      * @returns {JournalNotebook[]}
      */
     list() {
@@ -824,16 +689,13 @@ export var JournalNotebookStore = extendStore(
     },
 
     /**
-     * Look up a notebook by id.
      * @param {string} id
      * @returns {JournalNotebook | null}
      */
     get(id) { return (this._load().list || []).find(function(n) { return n.id === id; }) || null; },
 
     /**
-     * Create a notebook with the given name. Returns null when name is
-     * blank. NOT case-insensitive dedup (unlike NotebookStore) — callers
-     * have not requested it for the journal side.
+     * Null for a blank name. Two may have the same name.
      * @param {string | null | undefined} name
      * @returns {JournalNotebook | null}
      */
@@ -854,7 +716,7 @@ export var JournalNotebookStore = extendStore(
     },
 
     /**
-     * Rename a notebook in place. No-op when name is blank or id is unknown.
+     * Nothing for a blank name or an unknown id.
      * @param {string} id
      * @param {string | null | undefined} name
      * @returns {void}
@@ -869,8 +731,7 @@ export var JournalNotebookStore = extendStore(
     },
 
     /**
-     * Delete a notebook AND cascade — strip its id from every journal
-     * entry that referenced it (via JournalStore.pruneNotebook).
+     * And off every entry that was in it.
      * @param {string} id
      * @returns {void}
      */
@@ -884,7 +745,7 @@ export var JournalNotebookStore = extendStore(
     },
 
     /**
-     * Replace the entire journal-notebook list (W2.6 import path).
+     * For an import.
      * @param {JournalNotebookStoreData | null | undefined} data
      * @returns {void}
      */

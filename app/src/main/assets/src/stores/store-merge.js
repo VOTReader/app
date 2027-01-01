@@ -1,60 +1,18 @@
-/* ══════════════════════════════════════════════════════════════════════
-   STORE-MERGE — 3-way merge helpers for cross-tab-safe store flushes
-   ══════════════════════════════════════════════════════════════════════
-   ES module. Bundled into bundle-b via _entry-b.js. No dependencies.
+/* Merging what two open tabs wrote. Every store saves its whole cache, so a tab that loaded earlier would put its old
+   copy over the other's work; cached-store.js `_saveMerged` reads what is on disk and merges with these, under a lock.
+   In one tab `theirs` is this tab's own last save.
 
-   WHY (STORE-1): every IDB-backed CachedStore flushes its WHOLE cache under
-   one key 'v', and each tab hydrates that key once at boot and never re-reads.
-   Two PWA tabs therefore clobber each other: Tab A commits X, Tab B (whose
-   cache predates X) later writes its stale whole-cache and silently destroys X.
-   The fix re-reads the freshly-committed IDB value before each flush and MERGES
-   the local cache onto it (under a per-store navigator.locks mutex so two tabs
-   can't interleave a read-modify-write). This module is the merge brain; the
-   serialization + base tracking live in cached-store.js `_save`. PWA-only —
-   the Android APK is a single WebView and never hits this.
+   Three ways, by `base`, what this tab last synced with: without it a delete cannot be told from a record never seen.
+   - in one side only, not in base: kept
+   - deleted here, unchanged there: deleted
+   - deleted here, edited there: kept with the edit (losing hand-written words is worse than a record coming back)
+   - edited on one side: that side, whatever the clocks say (a clock set back must not undo an edit)
+   - edited on both: the later `updated`
 
-   THE THREE-WAY MERGE. Last-writer-wins on a whole blob is wrong (it clobbers).
-   A 2-way union is also wrong (it RESURRECTS deletes — a record the sibling
-   removed reappears because we still hold it). Correct resolution needs the
-   common ancestor: `base` = the IDB snapshot THIS tab last synced with (set at
-   hydrate + after each merge-write). With base, ours, and theirs we can tell a
-   delete ("in base, gone from theirs, we didn't touch it") apart from an
-   addition ("in theirs, never in base"):
+   Records are matched by `.id`, or by key in a map. Changed means: `updated` (else `created`) differs from the base's;
+   a record with no stamp is compared whole.
 
-     - add / add (id in only one side)      → keep it
-     - delete vs untouched                  → honor the delete (drop)
-     - delete vs edit                       → keep the edit (never lose content)
-     - edit vs untouched (same id both sides) → keep the edit, whatever the
-                                              clocks say (dl1, below)
-     - edit vs edit (same id both sides)    → newer `updated` wins
-
-   dl1 (2026-11-04): "edit vs untouched" used to be decided by the stamps
-   alone, newer wins and a tie to theirs. In ONE tab `theirs` is this tab's
-   own last save, so an edit stamped no later than that save lost to it and
-   the edit was gone from memory as well as disk: a device clock that steps
-   back (a manual time change, a network-time correction) reverted every edit
-   to a record last saved under the faster clock, and two saves of one record
-   in one millisecond reverted the second. A side that is still the base copy
-   now gives way to the side that changed. A record's stamp moves on every
-   change its writers make, so the same stamp as the base copy means
-   unchanged; a record with no stamp at all is compared whole.
-
-   NOTE on delete-vs-edit: "keep the edit" means a record one tab DELETES while
-   another tab concurrently EDITS is RESURRECTED (with the edit's content). This
-   is a deliberate bias — for precious, hand-authored content, silently losing an
-   edit is worse than a record reappearing — but it is a real, observable
-   behavior: if you delete an entry in one tab and edit it in another, it comes
-   back. (Concurrent edit of a just-deleted record is rare in single-user use.)
-
-   Records are matched by `.id` (arrays) or object key (maps). Conflict
-   resolution reads `updated` (fallback `created`); records with NO timestamp
-   (e.g. immutable links — add/delete only) are treated as never-edited, so
-   their deletes are always honored and their adds always kept — exactly right.
-
-   TOTALITY. Every helper is total: it never throws and coerces null/undefined/
-   wrong-typed inputs to empty. It runs in the precious write path, so a bad
-   input must degrade to "merge what we can," never crash a save.
-   ═══════════════════════════════════════════════════════════════════════ */
+   Nothing here throws: a bad input is read as empty, for a save must not fail on it. */
 
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { unpinFrom } from '../data/plan-engine.js';
@@ -67,8 +25,7 @@ function _arr(x) { return Array.isArray(x) ? x : []; }
 function _obj(x) { return (x && typeof x === 'object' && !Array.isArray(x)) ? x : {}; }
 
 /**
- * Index an array of records by `.id`. Records without an id are skipped
- * (they can't be merged identity-wise). Later duplicates overwrite earlier.
+ * By `.id`; records without one are skipped.
  * @param {any} x
  * @returns {Map<any, any>}
  */
@@ -91,11 +48,7 @@ export function stampOf(r) {
 }
 
 /**
- * Newer of two records by `stampOf`. Ties resolve to `theirs` (the already-
- * committed sibling value). With equal stamps the result therefore depends on
- * which copy is `theirs`: the copy of the tab that flushed first stays, and
- * swapping the arguments swaps the answer. Only distinct stamps make the
- * choice independent of the order.
+ * The later of two; a tie goes to `theirs`.
  * @param {any} ours
  * @param {any} theirs
  * @returns {any}
@@ -105,13 +58,8 @@ function _newer(ours, theirs) {
 }
 
 /**
- * Did `cur` change since `base`? Drives the delete-vs-edit decision and the
- * edit-vs-untouched one (`_resolve`).
- *   - present↔absent transitions count as changed
- *   - either timestamped → changed iff the stamp moved. dl1: it was "strictly
- *     newer", so an edit stamped under a clock set back read as untouched and a
- *     sibling's delete took it.
- *   - neither timestamped (booleans, immutable records) → structural compare
+ * Did `cur` change since `base`? Any other stamp counts, not only a later one; without stamps the two are compared
+ * whole.
  * @param {any} base
  * @param {any} cur
  * @returns {boolean}
@@ -126,11 +74,7 @@ function _changed(base, cur) {
 }
 
 /**
- * Both sides hold the record: the copy to keep (dl1, file header). A side that
- * did not change it since `base` gives way to the side that did, so this tab's
- * own edit survives its own last save whatever the clock did. Changed on both
- * sides (two tabs edited it), or no ancestor to tell by: the newer stamp, a
- * tie to theirs, as always.
+ * Both sides hold it: the side that changed it since `base`; changed on both, or no base, the later stamp.
  * @param {any} baseRec
  * @param {any} ours
  * @param {any} theirs
@@ -145,8 +89,7 @@ function _resolve(baseRec, ours, theirs) {
 }
 
 /**
- * Default per-key value resolver for `mergeMapByKey`: the changed side, else
- * the newer of ours/theirs (`_resolve`).
+ * As `_resolve`.
  * @param {any} baseVal
  * @param {any} ourVal
  * @param {any} theirVal
@@ -157,10 +100,7 @@ function _defaultValueMerge(baseVal, ourVal, theirVal) {
 }
 
 /**
- * 3-way merge of two arrays of records keyed by `.id`. Preserves OUR order
- * (kept/edited records stay where they were), then appends sibling-only
- * additions. See the file header for the conflict matrix.
- *
+ * Two arrays of records by `.id`, in our order, what only the other side added after them.
  * @param {any} base    last-synced snapshot
  * @param {any} ours    local cache
  * @param {any} theirs  freshly-read committed state
@@ -191,23 +131,11 @@ export function mergeRecordsById(base, ours, theirs) {
 }
 
 /**
- * 3-way merge of two plain objects keyed by property. A key present in BOTH
- * ours and theirs is resolved by `valueMerge(baseVal, ourVal, theirVal)`
- * (default: newer by `updated`). Add/delete/edit semantics mirror
- * `mergeRecordsById`. Used for keyed-record maps (notes), segment-bucket maps
- * (annotations — pass a bucket value-merge).
+ * Two maps by key; a key on both sides goes through `valueMerge` (default: `_resolve`).
  *
- * subMerge (STOR1): when the value is itself a mergeable SUB-COLLECTION (the
- * annotation segment buckets), a key present on only one side is NOT a
- * whole-bucket delete-vs-edit — it means "every member on the absent side is
- * gone". In that mode we run `valueMerge` over the UNION of keys with each
- * absent side coerced to undefined (→ the value-merge reads it as empty), so a
- * member the local tab deleted is honored even when a sibling concurrently
- * edited the same bucket — instead of resurrecting the whole bucket (and our
- * just-deleted segment with it). A bucket that merges to empty is pruned. Flat
- * scalar maps (notes) keep the default
- * key-presence semantics, where delete-vs-edit deliberately resurrects.
- *
+ * subMerge: the values are collections of their own (the annotations' buckets). A key missing on one side then means
+ * that every member went there, so the members are merged one by one, and an emptied bucket goes: else a mark deleted
+ * here would come back with its whole bucket.
  * @param {any} base
  * @param {any} ours
  * @param {any} theirs
@@ -241,13 +169,7 @@ export function mergeMapByKey(base, ours, theirs, valueMerge, subMerge) {
 }
 
 /**
- * Order-preserving union of two string arrays (dedup, ours-first). For
- * journal-index buckets — derived `entryId[]` lists with no per-id timestamp,
- * so additions from either tab are unioned. A stale id (an entry the sibling
- * deleted) may linger but is cosmetic and self-heals on the next reindex of
- * that entry; never losing a real reference is the safer bias for a derived
- * index that drives "N entries reference this" chips.
- *
+ * Two lists of strings together, ours first. For the journal's index lists, which carry no stamps.
  * @param {any} ours
  * @param {any} theirs
  * @returns {string[]}
@@ -261,17 +183,17 @@ export function unionStrings(ours, theirs) {
   return out;
 }
 
-/* ─── Pre-built per-store strategies (passed as opts.crossTabMerge) ───
-   Each takes (base, ours, theirs) and returns the merged whole-cache value
-   in that store's native shape, so cached-store can assign it straight back
-   to `_cache`. */
+/* ── What each store passes as crossTabMerge: (base, ours, theirs) => the whole cache ── */
 
 /* Reading plan runs (vot-reading-plans, mw18). */
-/** What reading alone changes in a run: its reads by date, those made outside it (reading-plan-store.js noteRead), those taken back. */
+/** What reading alone changes in a run. */
 const READ_FIELDS = new Set(['ticks', 'own', 'held', 'updated']);
 /** Nothing but reading happened to this copy since the base. @param {any} base @param {any} run */
 const onlyRead = (base, run) => Object.keys({ ...base, ...run }).every((k) => READ_FIELDS.has(k) || JSON.stringify(base[k]) === JSON.stringify(run[k]));
-/** The readings either copy knows of outside the plan, the later date of each; one a side took out since the base (it counts now) stays out. */
+/**
+ * The readings outside the plan that either copy knows of, the later date of each; one a side took out since the base
+ * stays out.
+ */
 function mergeOwn(/** @type {any} */ base, /** @type {any} */ a, /** @type {any} */ b) {
   /** @type {Record<string, string>} */ const own = {};
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
@@ -280,18 +202,10 @@ function mergeOwn(/** @type {any} */ base, /** @type {any} */ a, /** @type {any}
   return own;
 }
 /**
- * Cross-tab merge: records by id (the newer copy of a run wins, deletions
- * honoured), then the ticks of both copies merge three ways against the base:
- * a chapter read in one tab is never lost to a pace change made in another,
- * and one un-marked in one tab (C4) stays un-marked unless the other tab
- * changed it too. A newer copy that was only read in takes nothing else back: a
- * plan paused, stopped or given a new pace in one tab stays so when a tab left
- * open from before reads a chapter. A spread-out plan's pinned rest days (`rested`, kept by a
- * change of target or days) stay when only one copy has them: the other copy
- * was written before the change, or by a build that never wrote the field (the
- * app never deletes it, so a copy without it never had it). A read the merge
- * takes from or adds to the copy whose pins it keeps, dated before they end,
- * cuts them from that date, as that change does on the copy itself (unpinFrom).
+ * Reading plans: runs by id, the newer copy; then the ticks of both against the base, so a chapter read in one tab
+ * survives a change of pace in the other. A copy that was only read in takes back nothing else of the plan. Pinned rest
+ * days (`rested`) stay when only one copy has them, and a read dated before they end cuts them from that date
+ * (unpinFrom).
  * @param {any} base @param {any} ours @param {any} theirs
  * @returns {any[]}
  */
@@ -306,8 +220,7 @@ export function mergePlanStore(base, ours, theirs) {
     let other = r === o ? t : o;
     if (was && _changed(was, o) && _changed(was, t) && onlyRead(was, r) && !onlyRead(was, other)) [r, other] = [{ ...other, updated: r.updated }, r];
     if (o.own || t.own) r = { ...r, own: mergeOwn((was || {}).own || {}, o.own || {}, t.own || {}) };
-    // plan-own r7: the counting choice (countAnywhere) is the side's that changed it since the base, as a field of its
-    // own: a stale tab's later tick makes its copy the newer record, which must not take back a switch turned elsewhere.
+    // countAnywhere goes by itself to the side that changed it: a later tick in an old tab must not take it back.
     const bRec = B.get(r.id);
     if (bRec) {
       const bv = bRec.countAnywhere, ov = o.countAnywhere, tv = t.countAnywhere;
@@ -321,17 +234,14 @@ export function mergePlanStore(base, ours, theirs) {
     /** @type {Record<string, string>} */
     const ticks = {};
     for (const k of new Set([...Object.keys(ot), ...Object.keys(tt)])) {
-      // In the base and missing from either side: that side un-marked it, and it stays un-marked (C4) unless the
-      // other side changed it too: read it again on a new day (taken back, then read). A read is never lost to that.
+      // A side un-marked it: it stays un-marked, unless the other side read it again since.
       if (k in b && (!(k in ot) || !(k in tt))) {
         const kept = k in ot ? ot[k] : tt[k];
         if (kept !== b[k]) ticks[k] = kept;
         continue;
       }
       if (!(k in ot) || !(k in tt) || ot[k] === tt[k]) ticks[k] = k in ot ? ot[k] : tt[k];
-      // Both hold it, dated apart: the side that dated it anew since the base (a read taken back and read again),
-      // else (both did, or no base) the copy the merge keeps, as for the record. Never the argument position: which
-      // tab saves second must not pick the date (merge order, review 11-26).
+      // Dated apart: the side that dated it anew since the base, else the copy the merge keeps.
       else if (k in b && ot[k] === b[k]) ticks[k] = tt[k];
       else if (k in b && tt[k] === b[k]) ticks[k] = ot[k];
       else ticks[k] = k in rt ? rt[k] : ot[k];
@@ -339,15 +249,9 @@ export function mergePlanStore(base, ours, theirs) {
     const src = r.rested ? r : o.rested ? o : t.rested ? t : null;
     if (!src) return { ...r, ticks };
     if (typeof src.rested.until !== 'string') return { ...r, ticks, rested: src.rested };   // a broken field: a cut would make it live
-    // The pins were judged against the reads of the copy that holds them. A read the merge took away from it (the other
-    // copy's untick or "Not read yet"), one it gained, or one dated anew (the other copy's "I read it on…" or a read it
-    // made before it had the pins), dated before the pins end, cuts them from that date, as the change itself does on a
-    // copy that has them (unpinFrom, which keeps the days off): the older pins never come back over it. A read dated on
-    // or after the day they end changes nothing, and a read this copy took back itself is already cut (or was taken
-    // back before it pinned, so its pins never counted it). A read the other copy ADDS can only have been dated back
-    // over the pins if that copy changed on or after the day they end; one last saved before that day made its reads
-    // before the pins (offline, say), and cutting for them would judge those days against the new target, a past
-    // neither copy showed: the pins, this copy's own past, stay.
+    // The pins were judged by their own copy's reads. One taken away, gained or dated anew before they end cuts them
+    // from that date. But one the other copy adds only when that copy changed on or after the day they end: saved
+    // earlier, its reads are from before the pins.
     const st = src.ticks || {};
     if (src !== r) other = src === o ? t : o;
     const [y, mo, d] = src.rested.until.split('-').map(Number);
@@ -371,7 +275,10 @@ export function mergeListStore(base, ours, theirs) {
   return { list: mergeRecordsById(_obj(base).list, _obj(ours).list, _obj(theirs).list) };
 }
 
-/** One text changed in two windows: both changes in it, or null where they touch the same words. @param {string} was @param {string} ours @param {string} theirs */
+/**
+ * One text changed in two windows: both changes, or null where they touch the same words. @param {string} was @param
+ * {string} ours @param {string} theirs
+ */
 function _mergeText(was, ours, theirs) {
   const cut = (/** @type {string} */ x) => {
     const most = Math.min(was.length, x.length);
@@ -389,7 +296,10 @@ function _mergeText(was, ours, theirs) {
   return a.to <= z.from ? was.slice(0, a.from) + a.put + was.slice(a.to, z.from) + z.put + was.slice(z.to) : null;
 }
 
-/** One part changed in two windows, or null where they changed the same words. @param {any} was @param {any} ours @param {any} theirs */
+/**
+ * One part changed in two windows, or null where they changed the same words. @param {any} was @param {any} ours @param
+ * {any} theirs
+ */
 function _mergePart(was, ours, theirs) {
   const out = { ...ours };
   for (const f of ['text', 'cite', 'caption']) {
@@ -403,10 +313,9 @@ function _mergePart(was, ours, theirs) {
 }
 
 /**
- * A journal entry's parts, written in two windows (break2, 2026-12-24): each part goes to the side that changed it, what
- * either wrote new stays where it was written, and one part changed in both holds both changes; where they changed the
- * same words, theirs stands below ours.
- * Nothing new from theirs: `ours` itself.
+ * A journal entry's parts from two windows: each part from the side that changed it, new ones where they were written,
+ * one changed in both with both changes; where they changed the same words, theirs stands below ours. Nothing new from
+ * theirs: `ours` itself.
  * @param {any} base @param {any} ours @param {any} theirs
  * @returns {any[]}
  */
@@ -438,9 +347,8 @@ export function mergeWords(base, ours, theirs) {
 }
 
 /**
- * The journal `here` without the entries that `there` deleted ('*': all of them) after they were last written. One that `here`
- * knows to have been deleted after that, and holds all the same, was put back: it stays. (An entry written after "Delete all my
- * data" is not one that was put back, though '*' names it too.)
+ * The journal `here` without the entries `there` deleted ('*': all) after they were last written. One that `here` knows
+ * to have been deleted later than that and holds all the same was put back: it stays.
  * @param {any} here @param {any} there @param {(id: string) => boolean} [only]
  */
 export function withoutDeleted(here, there, only) {
@@ -448,8 +356,10 @@ export function withoutDeleted(here, there, only) {
   return { ..._obj(here), list: _arr(_obj(here).list).filter((r) => !(r && at(there, r.id) > 0 && at(there, r.id) >= stampOf(r) && !(at(here, r.id) && at(here, r.id) >= stampOf(r)) && (!only || only(r.id)))) };
 }
 
-/** What either of two journals says was deleted: the last fifty, each with the later of its two times. Null when there is none.
- *  @param {any} a @param {any} b @returns {{ gone: Record<string, number> } | null} */
+/**
+ * What either journal says was deleted: the last fifty, each at its later time. Null when there is none.
+ * @param {any} a @param {any} b @returns {{ gone: Record<string, number> } | null}
+ */
 export function goneOf(a, b) {
   /** @type {Record<string, number>} */ const out = { ..._obj(_obj(a).gone) };
   for (const [id, at] of Object.entries(_obj(_obj(b).gone))) out[id] = Math.max(at, out[id] || 0);
@@ -457,9 +367,10 @@ export function goneOf(a, b) {
   return last.length ? { gone: Object.fromEntries(last) } : null;
 }
 
-/** The journal: `{ list: entry[] }`, where an entry changed in two windows keeps what was written in each. `gone` is what
- *  either window deleted, and when (journal-store.js remove): the last fifty. An entry deleted here after the other window last
- *  wrote in it stays deleted, though this window had not seen those words (12-27): its photos had gone with it. */
+/**
+ * The journal: an entry changed in two windows keeps what was written in each. One deleted after the other window last
+ * wrote in it stays deleted: its photos are gone with it. `gone`: see goneOf.
+ */
 export function mergeJournalStore(base, ours, theirs) {
   const B = _byId(_obj(base).list), O = _byId(_obj(ours).list), T = _byId(_obj(theirs).list);
   return { ...goneOf(theirs, ours), list: mergeListStore(base, ours, withoutDeleted(theirs, ours, (id) => B.has(id) && !O.has(id))).list.map((/** @type {any} */ r) => {
@@ -475,9 +386,8 @@ export function mergeMapStore(base, ours, theirs) {
   return mergeMapByKey(base, ours, theirs);
 }
 
-/* A COPY THE READER PICKED (Your data, "Before a restore"; review of batch 50). After a mistaken Replace he goes on writing
-   in an old version of an entry; that one is the newer, so the words he had before the restore stayed in the copy. There
-   is no ancestor to merge by: what stands in the entry stays as it is, and only words it does not hold are put in. */
+/* ── A copy the reader picked (Your data, "Before a restore") ──
+   There is no base. An entry written in since stays as it is, and gets only the words of the copy that it lacks. */
 const WORDS = ['text', 'cite', 'caption'];
 const TEXTY = new Set(['p', 'h2', 'quote']);
 /** @param {any} p */
@@ -488,7 +398,7 @@ const _within = (a, b) => { const B = _words(b); return _words(a).every((w, i) =
 const _thing = (p) => (TEXTY.has(p.type) ? '' : p.mediaId || JSON.stringify({ ...p, id: '', text: '', cite: '', caption: '' }));
 
 /**
- * One entry with the words of its picked copy put back: `ours` itself when it holds them all.
+ * One entry with the copy's missing words put back: `ours` itself when it holds them all.
  * @param {any} ours @param {any} theirs @param {Set<string> | null} [media] the photos and recordings there are
  */
 function _putBack(ours, theirs, media) {
@@ -506,16 +416,15 @@ function _putBack(ours, theirs, media) {
     const same = !!o && (_thing(o) === _thing(t) || (!TEXTY.has(t.type) && !t.mediaId && o.type === t.type));
     if (same && _within(t, o)) { at = i + 1; continue; }
     const grew = same && _within(o, t);
-    // A photo is there once: another caption stands under it. Enter stays in the paragraph, so one paragraph is often the
-    // whole entry: the lines both begin with are there once.
+    // A photo is there once: another caption stands under it. So are the lines both paragraphs begin with.
     const put = same && !grew && t.mediaId ? { id: t.id, type: 'p', text: t.caption }
       : same && !grew && t.type === 'p' ? { ...t, text: _rest(o.text, t.text) } : t;
-    // One that stands for a part of its own in the copy is not this one: a divider or an "Amen." comes more than once.
+    // Not one that stands for another part of the copy: a divider or an "Amen." comes more than once.
     const j = out.findIndex((p) => _thing(p) === _thing(put) && _words(p).join('\n') === _words(put).join('\n') && (p.id === t.id || !own.has(p.id) || !(_within(own.get(p.id), p) || _within(p, own.get(p.id)))));
     if (j >= 0) { at = j + 1; continue; }
     const s = squeeze(put);
-    // Joined to the one above it, or long enough not to stand in other words by chance, and there as often as in the copy:
-    // a heading or a prayer comes every day.
+    // There already: joined to the part above, or long enough not to stand in other words by chance, and as often as in
+    // the copy.
     if (TEXTY.has(put.type) && (!s || (s.length >= 20 && often(all, s) >= often(was, s)) || (over && out.some((p) => squeeze(p).includes(over + prev))))) { if (same) at = i + 1; continue; }
     more = true;
     if (grew) { out[i] = { ...o }; for (const f of WORDS) if (t[f]) out[i][f] = t[f]; all = run(out); at = i + 1; continue; }
@@ -537,8 +446,10 @@ const _books = (o, t) => { const is = _arr(o.notebookIds), all = [...new Set([..
 /** What `was` says after the lines it begins with as `is` does. @param {any} is @param {any} was */
 const _rest = (is, was) => { const I = String(is || '').split('\n'), W = String(was || '').split('\n'); let n = 0; while (n < W.length && n < I.length && W[n].trim() === I[n].trim()) n++; return W.slice(n).join('\n').trim(); };
 
-/** The journal with a picked copy: as mergeListStore, and an entry written in since gets back the words it lacks.
- *  @param {any} ours @param {any} theirs @param {Set<string> | null} [media] */
+/**
+ * As mergeListStore, and an entry written in since gets back the words it lacks.
+ * @param {any} ours @param {any} theirs @param {Set<string> | null} [media]
+ */
 export function putBackJournal(ours, theirs, media) {
   const O = _byId(_obj(ours).list), T = _byId(_obj(theirs).list);
   return { list: mergeListStore(null, ours, theirs).list.map((/** @type {any} */ r) => {
@@ -568,28 +479,14 @@ export function mergeNotesStore(base, ours, theirs) {
   });
 }
 
-/** Annotations: `{ hlKey: Annotation[] }` — merge buckets by segment id.
-    subMerge=true (STOR1): a bucket the local tab emptied (deleting its last
-    segment → the hlKey is removed) merges member-wise against base instead of
-    being resurrected whole by a sibling's concurrent edit to the same hlKey. */
+/** Buckets by segment id, member by member (subMerge). */
 export function mergeAnnotationsStore(base, ours, theirs) {
   return mergeMapByKey(base, ours, theirs, function (b, o, t) { return mergeRecordsById(b, o, t); }, true);
 }
 
-/* ─── The reading history and the tallies (dl2, 2026-11-04) ─────────────
-   vot-history, vot-reading-stats, vot-reading-streak and vot-journal-stats
-   saved their whole value blind. Each tab loads it once, at boot, so a second
-   tab's save wrote the copy it had loaded over everything the first had saved
-   since: the visits it recorded, the words it credited, the reading days and
-   the journal count. Each merges here the way its writers change it: the
-   history as a log (a visit either tab added stays; one either tab removed, a
-   clear or the cap, goes), a total as the stored total plus what this tab
-   added to it since the base, a streak from both tabs' latest days.
-   With no base there is no telling what this tab added, so each keeps this
-   tab's copy, the old blind write (a total merged without its ancestor would
-   count the stored copy twice). A store saves only once it has loaded, and
-   loading sets the base, so that is a test store forced 'loaded'. In one tab
-   the stored copy is the base, and every merge here returns this tab's copy. */
+/* ── The reading history and the tallies ──
+   The history as a log; a total as the stored total plus what this tab added since the base; a streak from both tabs'
+   latest days. With no base this tab's copy stands: a total would count the stored one twice. */
 
 /** The most visits the history keeps (history-store.js add). */
 const HISTORY_CAP = 2000;
@@ -618,8 +515,7 @@ function _json(v) {
 }
 
 /**
- * A recent-nav item's identity: the tuple RecentNavStore.add dedups by (one place reads it, so a merge and the
- * store can never disagree on what counts as the same item). Two books' "introduction" are two (hl-keys.js keyIdOf).
+ * What makes two recent places the same, for RecentNavStore.add too.
  * @param {any} x @returns {string}
  */
 export function recentNavSig(x) {
@@ -631,10 +527,8 @@ export function recentNavSig(x) {
 const RECENT_NAV_CAP = 30;
 
 /**
- * vot-recent-nav (newest first, capped at 30; lw-data-8). Every navigation rewrote the whole list from the
- * window's own copy, so two windows dropped each other's recents. Keyed by recentNavSig: an item either window
- * holds is kept, at its later visit; one this window held at the base and the other dropped (its cap) goes, as
- * does one the other window still holds at the base visit after this window dropped it.
+ * The recent places, newest first: one either window holds, at its later visit, except what one side dropped since the
+ * base.
  * @param {any} base @param {any} ours @param {any} theirs
  * @returns {any[]}
  */
@@ -669,10 +563,8 @@ function _visitTs(e) {
 }
 
 /**
- * vot-history (newest first, capped). A visit either tab added is kept; one the
- * other tab no longer holds (its clear, or the cap) goes. This tab's list keeps
- * its order and the other tab's visits are woven in by time, so one tab alone
- * gets back exactly what it wrote.
+ * The history: our order, the other tab's visits woven in by time. One either side no longer holds (a clear, the cap)
+ * goes.
  * @param {any} base @param {any} ours @param {any} theirs
  * @returns {any[]}
  */
@@ -709,9 +601,7 @@ function _counted(x) {
 }
 
 /**
- * A rolling window of samples, merged as a multiset: the stored ones less those
- * this tab dropped since the base (trimmed off the front, or a reset), then the
- * ones this tab added. In one tab that is this tab's own list.
+ * A rolling window of samples: the stored ones, less those this tab dropped since the base, plus those it added.
  * @param {any} b @param {any} o @param {any} t
  * @returns {any[]}
  */
@@ -732,8 +622,7 @@ function _mergeSamples(b, o, t) {
 }
 
 /**
- * A set of strings three ways: kept when either side has it, unless the base
- * had it and either side has let it go (mergePlanStore's ticks, the same rule).
+ * Kept when either side has it, unless it was in the base and a side let it go.
  * @param {any} b @param {any} o @param {any} t
  * @returns {string[]}
  */
@@ -743,9 +632,8 @@ function _mergeStringSet(b, o, t) {
 }
 
 /**
- * Kept playlists (audio library songSets), three ways by key: a set either tab kept stays, one either tab took off
- * (it was in the base) goes, and a set both have takes the side that changed it since the base, else the later
- * `at`. Newest first.
+ * Kept playlists, by key: as a set of strings; one both have takes the side that changed it, else the later `at`.
+ * Newest first.
  * @param {unknown} b @param {unknown} o @param {unknown} t @returns {any[]}
  */
 function _mergeSongSets(b, o, t) {
@@ -775,9 +663,8 @@ function _progressMerge(b, o, t) {
 }
 
 /**
- * vot-reading-stats. Totals and each day's words: the stored figure plus what
- * this tab credited since the base. Pace samples: the stored ones and this tab's
- * new ones, the last 50. In-progress places merge by item, the latest 50 kept.
+ * Totals and each day's words: stored plus what this tab added. Pace samples: the last 50. Places in progress: by item,
+ * the latest 50.
  * @param {any} base @param {any} ours @param {any} theirs
  * @returns {any}
  */
@@ -816,9 +703,7 @@ function _daysApart(d1, d2) {
 }
 
 /**
- * Both tabs moved a streak on: the run ending on the later day, joined to the
- * earlier tab's run when that ended the day before (the tab with the later day
- * may never have seen it: a tab left open overnight restarts at 1).
+ * The run that ends on the later day, joined to the other tab's when that ended the day before.
  * @param {Record<string, any>} O @param {Record<string, any>} T @param {string} field the last-day field
  * @returns {{ last: any, current: number }}
  */
@@ -833,8 +718,7 @@ function _latestRun(O, T, field) {
 }
 
 /**
- * vot-reading-streak. Total reading days: the stored total plus the days this
- * tab counted since the base, the shared latest day once.
+ * Total reading days: stored plus this tab's since the base, the latest day both share once.
  * @param {any} base @param {any} ours @param {any} theirs
  * @returns {any}
  */
@@ -856,8 +740,7 @@ export function mergeReadingStreakStore(base, ours, theirs) {
 }
 
 /**
- * vot-journal-stats. Entries: the stored count plus this tab's new entries less
- * its deletes since the base. No entries left: no live streak (J5).
+ * Entries: stored, plus this tab's new ones, less its deletes. None left: no streak.
  * @param {any} base @param {any} ours @param {any} theirs
  * @returns {any}
  */
@@ -879,12 +762,7 @@ export function mergeJournalStatsStore(base, ours, theirs) {
   return out;
 }
 
-/* ─── The listening library and the places in recordings (h1104-16) ─────
-   vot-audio-library and vot-audio-positions saved their whole value blind, so a
-   second PWA tab's save wrote the copy it loaded over what the first had saved
-   since: a recording saved, a song kept, a place inside a recording. The same
-   rules as dl2: no base, or nothing stored yet, keeps this tab's copy; in one
-   tab the stored copy is the base and this tab's copy comes back as it is. */
+/* ── The listening library and the places in recordings: as above ── */
 
 /** The caps the two stores keep (audio-library-store.js, audio-positions-store.js). */
 const AUDIO_SAVED_CAP = 100;
@@ -912,10 +790,8 @@ function _field3(b, o, t) {
 }
 
 /**
- * A shelf of recordings (saved: savedAt; recent: playedAt), by URL. One either
- * tab added stays; one either tab removed since the base goes unless the other
- * tab changed it; one both hold is the side that changed it, else the later
- * stamp. Newest first, capped (the store sorts the same way on every read).
+ * A shelf of recordings (saved: savedAt; recent: playedAt), by URL, newest first, capped. One a side removed goes
+ * unless the other changed it.
  * @param {any} b @param {any} o @param {any} t @param {string} stampKey @param {number} cap
  * @returns {any[]}
  */
@@ -938,15 +814,17 @@ function _mergeTracks(b, o, t, stampKey, cap) {
   return out.slice(0, cap);
 }
 
-/** The recordings-started count, with the store's lower bound for a pre-counter record. @param {Record<string, any>} x */
+/**
+ * Recordings started, or for a record from before that count the least it must have been. @param {Record<string, any>}
+ * x
+ */
 function _plays(x) {
   return Object.hasOwn(x, 'plays') ? _tally(x.plays) : _arr(x.recent).length;
 }
 
 /**
- * vot-audio-library. The two recording shelves by URL; the three song shelves
- * as three-way sets; plays and completions as the stored count plus this tab's
- * new ones; the playback rate from the tab that changed it.
+ * The two shelves by URL, the three song shelves as sets, counts as stored plus new, the rate from the tab that changed
+ * it.
  * @param {any} base @param {any} ours @param {any} theirs
  * @returns {any}
  */
@@ -979,9 +857,7 @@ function _positionMerge(b, o, t) {
 }
 
 /**
- * vot-audio-positions ({ v, positions: { url: { t, d, at } } }, oldest touch
- * first). Per URL the side that moved it, else the later `at`; a place either
- * tab cleared since the base stays cleared; the 200 freshest kept.
+ * By URL the side that moved it, else the later `at`. One a side cleared stays cleared. The 200 freshest.
  * @param {any} base @param {any} ours @param {any} theirs
  * @returns {any}
  */
@@ -998,8 +874,7 @@ export function mergeAudioPositionsStore(base, ours, theirs) {
 }
 
 /**
- * A read count, normalized. `readItems` values are counts, but pre-2026-08-03
- * data holds `true` — one read.
+ * How often read; `true` in old data is once.
  * @param {any} v
  * @returns {number}
  */
@@ -1008,47 +883,20 @@ function _count(v) {
   return (typeof v === 'number' && isFinite(v)) ? v : 0;
 }
 
-/** Value-merge for read counts: the higher count, keeping its original shape
- *  (so a legacy `true` survives as `true` and never becomes `1` gratuitously). */
+/** The higher count, in its own shape. */
 function _higherCount(_b, o, t) { return _count(o) >= _count(t) ? o : t; }
 
 /** Value-merge for "where I was last": the writing tab is the recent one. */
 function _oursWins(_b, o, _t) { return o; }
 
 /**
- * vot-state — the ONE store where the two halves want opposite policies,
- * so the merge is field-discriminating rather than one shape (C2-D [D4]).
+ * vot-state: two policies in one store.
  *
- * SESSION FIELDS — tabs, activeTabIdx, theme, settings, activeReadKey — go to
- * the window that last CHANGED them (lw-data-8, 2026-12-02). They used to go to
- * the window that last WROTE, on the reasoning that the losing window rewrites
- * its copy on its next change; a window that is closed, or never changes them
- * again, never does. Reproduced with two windows on one profile: text size and
- * theme set in A, then B (opened before, so holding the old ones) wrote on a
- * tab change and its close, and the next boot came up at the old size and theme.
- * So each field is judged against `base` (with baseIsOurs, what THIS window
- * last wrote): unchanged here, the copy on disk stays; changed here, ours wins,
- * as before. settings goes key by key (text size in one window, a reading
- * option in the other: both kept); tabs and activeTabIdx are ONE unit, never
- * merged strip into strip, which would resurrect tabs the reader closed and
- * invent an arrangement neither window had. No base (the leave-record merge's
- * base holds only the maps): ours, as before.
+ * The session's fields (tabs with activeTabIdx as one, theme, activeReadKey, and settings key by key) go to the window
+ * that changed them since `base`, not to the one that writes last. No base: ours.
  *
- * ACCUMULATING MAPS — readItems, lastReadChapters, lastReadLetterMap — are
- * merged, because for them a stomped write is permanent. readItems is the
- * marked-as-read ledger that feeds My Progress, the streak and 84
- * achievements; a mark made in tab A and clobbered by tab B's stale write
- * is gone, since B never had it and A will only rewrite it if A changes
- * again. That is the loss this whole item exists for.
- *
- * All three merge through `mergeMapByKey` with `base`, so a DELETE is still
- * honored: unmarkRead / clearReadForBook / clearAllProgress remove keys, and
- * a base-blind union would resurrect every one of them on the next sibling
- * write. Read counts resolve to the higher of the two (they only ever climb,
- * and two tabs crediting the same chapter must not double it); the two
- * last-read cursors resolve to OURS (the tab writing now is the tab that
- * just read something).
- *
+ * The maps of what was read (readItems, lastReadChapters, lastReadLetterMap) merge by key against `base`, so taking a
+ * mark back holds. Read counts: the higher. The last-read places: ours.
  * @param {any} base
  * @param {any} ours
  * @param {any} theirs
@@ -1057,8 +905,7 @@ function _oursWins(_b, o, _t) { return o; }
  */
 export function mergeStateStore(base, ours, theirs, opts) {
   const B = _obj(base), O = _obj(ours), T = _obj(theirs);
-  // Start from theirs so a field only a sibling knows about (a newer app
-  // version's addition) survives, then let ours win every session field.
+  // From theirs, so that a field only a newer build knows survives.
   const out = Object.assign({}, T, O);
   _sessionFromChanger(out, B, O, T, base != null && typeof base === 'object');
   // The progress-wipe guard (below): a ledger a write would empty keeps the disk copy.
@@ -1078,10 +925,7 @@ export function mergeStateStore(base, ours, theirs, opts) {
 const _STATE_MAPS = new Set(['readItems', 'lastReadChapters', 'lastReadLetterMap']);
 
 /**
- * Plain-data equality for the session fields (what came back from structured clone or JSON: no Dates, Maps or
- * cycles). It stops at the first difference and builds no strings: the tab strip with its scroll memory is the
- * biggest session field, and a reading window changes it on every 3 s write (heart-3), so two JSON.stringify
- * calls per write would cost what heart-3 took out. Key order does not matter (a clone keeps it anyway).
+ * Plain data, compared without building strings: the tab strip is compared at every write while reading.
  * @param {any} a @param {any} b @returns {boolean}
  */
 function _sameData(a, b) {
@@ -1103,8 +947,10 @@ function _sameData(a, b) {
   return n === 0;
 }
 
-/** Two tab strips hold the same data: the active tab first (the one a write usually changed), then the rest.
- * @param {any} a @param {any} b @param {any} active @returns {boolean} */
+/**
+ * The active tab first: it is the one a write usually changed.
+ * @param {any} a @param {any} b @param {any} active @returns {boolean}
+ */
 function _sameTabs(a, b, active) {
   if (Array.isArray(a) && Array.isArray(b) && a.length === b.length && typeof active === 'number' && active >= 0 && active < a.length
     && !_sameData(a[active], b[active])) return false;
@@ -1112,11 +958,7 @@ function _sameTabs(a, b, active) {
 }
 
 /**
- * Header SESSION FIELDS: in `out` (theirs overlaid by ours), a session field this window did not change since
- * `B` takes the disk's copy back. Reads only, and no strings built (_sameData). The tab strip is compared
- * active tab first: a reading window's 3 s write changes that tab's scroll memory, so the compare ends there
- * (50 tabs x 150 scroll keys, 154 KB, node: 0.03 ms; a whole-strip walk when nothing changed, about 0.5 ms,
- * against about 4 ms for the read-ledger merge of 9000 marks every write already pays).
+ * In `out` a session field this window did not change since `B` takes the disk's copy back.
  * @param {Record<string, any>} out @param {Record<string, any>} B @param {Record<string, any>} O
  * @param {Record<string, any>} T @param {boolean} hasBase
  */
@@ -1143,29 +985,19 @@ function _sessionFromChanger(out, B, O, T, hasBase) {
   }
 }
 
-/* ─── The progress-wipe guard (datasafe 2026-10-05) ───────────────────────
-   A write whose read ledger is EMPTY while the disk copy holds a real one is
-   how a slow cold start used to erase a reader's data: the App rendered on
-   degraded defaults, the store then loaded, and the next write carried the
-   defaults - a 3-way merge reads every key missing from ours as a delete.
-   usePersistedState no longer writes from an unloaded mount; this is the net
-   under it. Only an explicit clear (clearAllProgress / clearReadForBook arm it
-   just before they empty the map) may take a ledger the BASE held (this tab
-   saw it) to nothing. Otherwise the disk ledger is kept whole, the two
-   last-read cursors union, and the session fields merge as usual; the
-   diagnostic log says so. Keyed on the base, not the disk: a tab whose base
-   never had the keys (a sibling's import) deletes nothing and is not refused.
-   useSavedState's leave-record merge passes { noGuard } - the token that
-   armed a clear lived in the page that left. useMarkAsRead and this
-   module share bundle-b, so a module-scope token is enough (no window bridge). */
+/* ── The guard over the read marks ──
+   A write whose marks are all gone, while the base held them, comes from a start on defaults and not from the reader:
+   refused (the disk's marks stay, and the log says so) unless allowProgressClear() was called just before. By the base,
+   not the disk: a tab that never had the keys deletes nothing. useSavedState's merge on leaving passes { noGuard }: its
+   token lived in the page that left. */
 const PROGRESS_GUARD_MIN_KEYS = 10;
 const PROGRESS_CLEAR_WINDOW_MS = 60000;
 let _progressClearAt = 0;
 
-/** Arm the guard for a deliberate progress clear (good for one minute). It also tells the
- *  next boot's data-health check (utils/data-safety.js) that the smaller ledger is the reader's own.
- *  W9: its own token (data-safety.js PROGRESS_RESET_KEY), which leaves out only the read marks;
- *  the whole-library skip it used to set hid a wipe at the next cold start. */
+/**
+ * For a clear the reader asked for, good for one minute. Also tells the next start's check (data-safety.js
+ * PROGRESS_RESET_KEY) that fewer read marks are meant.
+ */
 export function allowProgressClear() {
   _progressClearAt = Date.now();
   try { localStorage.setItem('vot-health-progress', '1'); } catch (_e) { /* no storage */ }
