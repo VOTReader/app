@@ -3,6 +3,7 @@
    screen holds; Add makes them parts of the plan. */
 
 import { UiButton, SectionLabel, Chip } from '../components/UiParts.jsx';
+import { ListSearch } from '../components/LibraryList.jsx';
 import { PickRow, PlanFoot } from '../components/PlanParts.jsx';
 import { shelves, allWorks, workOf, workKey, unitOf, stateOf, pickedIn, setAll, toggleOne, findWorks } from '../../data/plan-shelves.js';
 import { wholeItems, itemId, pickItems, OLD_TESTAMENT } from '../../data/plan-builder.js';
@@ -56,8 +57,7 @@ export function PlanPick({ id, shelf, work, picks, onPicks, has }) {
   const finding = find.trim().length > 1, every = allWorks();
   return (
     <div className="root-screen pl-page">
-      <SectionLabel><label htmlFor="pl-find">Find</label></SectionLabel>
-      <input id="pl-find" type="search" className="pl-field" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} />
+      <ListSearch placeholder="Find a book or letter" value={find} onChange={setFind} />
       {finding ? (<>
         {hits.works.length ? <div className="pl-hits">{rows(hits.works)}</div> : null}
         {hits.pages.length ? <ul className="ui-group is-whole pl-picks pl-hits">{hits.pages.map((h) => { const p = picks.find((x) => x.t === h.w.t && x.id === h.w.id); return (
