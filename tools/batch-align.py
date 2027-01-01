@@ -17,7 +17,7 @@ Ship gates (owner policy, unchanged): coverage >= 0.90 ships silent, 0.60-0.90
 ships + REVIEW list, < 0.60 EXCLUDED (no read-along — never a wrong highlight).
 UNSPOKEN rows and interpolated REVIEW guesses are never in tuples (engine-side).
 Other volumes' existing sync rows are preserved verbatim. CORPUS_VERSION is NOT
-bumped here — the committer bumps once per ship (see flock-audio-sync.bump_corpus).
+bumped here — the committer bumps once per ship (tools/built.mjs).
 
 Volume keys are whatever prefix AUDIO_MANIFEST carries -- `study` (the Bible/Letter
 Studies, study:<chapterId>, 2026-09-11) needed nothing here: the extractor emits the
