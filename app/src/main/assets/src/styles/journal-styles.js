@@ -56,7 +56,7 @@
   R('.jrn-drawn { grid-area: 1 / 1 / 2 / 2; position: relative; z-index: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: break-word; color: var(--text-1); cursor: text; }');
   R('.jrn-grow-p { font-family: var(--font-body); font-size: calc(var(--fs-16) * 1.1875); line-height: 1.53; margin: 4px 0; }');
   R('.jrn-grow-h2 { font-family: var(--font-serif); font-size: calc(var(--fs-16) * 1.375); font-weight: 500; line-height: 1.3; color: var(--text-1); margin: 10px 0 0; }');
-  R('.jrn-grow-title { font-family: var(--font-serif); font-size: var(--ts-display); line-height: 1.2; font-weight: 500; }');  R('.jrn-block-textarea { background: none; color: var(--text-1); outline: none; }');
+  R('.jrn-grow-title { font-family: var(--font-serif); font-size: min(var(--ts-display), 10vw); line-height: 1.2; font-weight: 500; }');  R('.jrn-block-textarea { background: none; color: var(--text-1); outline: none; }');
   R('.jrn-block-quote textarea { background: none; color: var(--cream); outline: none; }');
   R('.jrn-block-quote-cite { width: 100%; background: none; border: none; outline: none; font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); margin-top: 8px; }');
   // id-datasafe2 161: B / I / Scripture, in the bottom bar's place while words are selected.

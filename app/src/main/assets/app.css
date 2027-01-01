@@ -6427,7 +6427,6 @@
        the value buttons take the full row and wrap, so nothing is cut at the card edge at 300%. */
     .vot-large-text .settings-screen { padding-left: 12px; padding-right: 12px; }
     .vot-large-text .settings-group-head .settings-section-label { overflow-wrap: anywhere; font-size: min(var(--ts-headline), 11vw); }   /* 300 % on a phone: "Appearan / ce" */
-    .vot-large-text .jrn-grow-title { font-size: min(var(--ts-display), 17vw); }   /* and the journal's "(option / al)" */
     .vot-large-text .settings-row-head { padding-left: var(--card-pad); padding-right: var(--card-pad); }
     .vot-large-text .settings-select-trigger { max-width: 100%; flex: 1 1 100%; justify-content: space-between; text-align: left; }
     .vot-large-text .ws1-settings .settings-select-trigger { margin: 0; padding-left: 0; }   /* under the name, in line with it */
