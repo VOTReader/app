@@ -1,100 +1,29 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useReadTracker — the multi-vector "did they actually read it" detector
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into bundle-b via _entry-b.js; called from
-   ScreenLayout (Cluster D) as a bare global, once per screen instance.
+/* useReadTracker: was this page really read? One for each screen, called by ScreenLayout. In bundle-b.
 
-   REPLACES the old ScreenLayout trigger (scroll ≥90% toward the sentinel
-   → fire), which had two structural holes the owner hit:
-     - no time vector at all — a one-second flick to the bottom marked a
-       5,000-word letter read;
-     - it lived inside an onScroll handler, so content that FITS the
-       viewport (most WTLB entries) never fired a scroll event and could
-       never auto-mark. It was also accidentally coupled to the
-       progress-bar setting (the effect bailed on !showProgress).
+   READ when 90% of the words were seen AND the active time is enough:
+   - Seen: every block to read has a [data-hl-key] or [data-read-seg]. It counts in pieces of about 40 words, as far as
+   the reader got in it, each after some 800 ms of being seen without a break: a flick counts nothing. A page that fits
+   the screen is all seen, and only time decides. What an earlier sitting read counts too, in whichever translation,
+   with its time.
+   - Active time: only while the page is visible, and each tick is capped.
+   - Enough: words × 100 ms (600 words a minute), between 8 s and 300 s.
 
-   THREE VECTORS, ONE DECISION:
-     1. COVERAGE — per-segment exposure, keyed by the [data-hl-key] value
-        every reading view already stamps on its text blocks (the same
-        selector measureWordsPerLine trusts). A segment counts in pieces
-        of about 40 words, as far as he got in it: a paragraph of four
-        screens counted whole once it filled the screen, and a long
-        letter was "read" with half of it still below (Corbin 2026-12-27:
-        "like 90% scrolled through"). A piece credits after
-        ~800 ms of CONTINUOUS meaningful visibility, so a fast flick past
-        a segment credits nothing. Content that fits the viewport starts
-        at 100% coverage by itself — exactly right; time alone gates it.
-        What an earlier sitting read of the page counts with this one,
-        in whichever translation, and so does the time it took (its
-        record, below).
-     2. ACTIVE TIME — visibility-honest wall time on the screen. The
-        sweep only accrues while the document is visible, and a tick
-        delta is capped so a throttled background timer can't bank hours.
-     3. EXPECTED TIME — required dwell scales with the content:
-        clamp(words × 100 ms  [= words ÷ 600 wpm], 8 s, 300 s).
+   A sweep every 500 ms holds the blocks against the screen, and no IntersectionObserver: that never credits a block
+   taller than two screens, and loses elements that are drawn anew. Credit goes by the key, so it outlasts a new
+   drawing. Blocks are looked up again only when the page's nodes changed, and measured again only then or when its size
+   changed; where they stand is kept in the page's own coordinates.
 
-     READ  ⇔  coverage ≥ 90% (by words)  AND  activeMs ≥ required.
+   When it is read, window.__onReadingComplete({ words, activeMs, coverage }) once for each visit (placeKey).
 
-   GEOMETRY SWEEP, NOT IntersectionObserver (adversarial review
-   2026-08-03, three independent lenses): IO with practical thresholds
-   structurally cannot credit a block taller than ~2 viewports — after
-   the ratio-0 crossing no further callback fires while the block fills
-   the screen, so long poetry blocks (and everything at Text Size 300%)
-   never credit. And IO holds element references, so a mid-visit DOM
-   swap (the BibleChapterView headings toggle re-renders every verse
-   under the SAME placeKey) silently detached the whole observation set.
-   Instead, each 500 ms sweep holds the blocks against the live root
-   rect. Credit state lives in a Map keyed by the hl-key STRING, so
-   re-rendered DOM (headings toggle, late-settling corpus mounts)
-   keeps its credit and newly-mounted blocks join the denominator
-   automatically. Word counts are computed once per key and cached.
+   The pace is sampled at the END of the visit (ReadingStatsStore.recordPaceSample): at the moment of completion it
+   would always be the limit. None from a visit that went on from an earlier one. What the page stayed open afterwards
+   goes along (moreMs).
 
-   LOOKED UP ONCE, NOT TWICE A SECOND (2026-12-23). Every sweep used to
-   find the blocks again and measure each one: 15 ms on the longest
-   Answers topic on an S22, four times that on a cheap phone, twice a
-   second for as long as the page was open, also while nobody touched
-   it. The blocks are found again only when the page's nodes changed (a
-   MutationObserver, read at the sweep itself), and measured again only
-   when they were found again or the page's size changed. Where a block
-   stands is kept in the page's own coordinates, so a scroll is a
-   subtraction.
+   On the way the pieces read go into ReadingStatsStore.recordProgress under window.__readTrackerMeta.key
+   (useMarkAsRead), no more than the time allows: a later sitting begins with them. It never moves the page: that is
+   use-scroll-memory's.
 
-   On completion it fires window.__onReadingComplete(payload) — the
-   same bridge the old trigger used (per-view inert-clone guards keep
-   working) — with { words, activeMs, coverage }, at most once per
-   screen visit (placeKey). useReadProgress.markRead turns that payload
-   into the ledger increment + ReadingStatsStore completion record.
-
-   PACE SAMPLING happens at VISIT END, not at the completion instant:
-   completion fires the moment activeMs crosses the required floor, so
-   a completion-time sample is biased toward exactly the 600-wpm
-   ceiling on every fits-viewport page. The cleanup reports the FINAL
-   activeMs via ReadingStatsStore.recordPaceSample, which also rejects
-   sessions that ended at the minimum (walk-away noise). A visit that
-   goes on from an earlier one gives none: nobody knows how much of what
-   was read then was read again. Half a letter one day and all of it the
-   next came out at 56 words a minute, not 131. How long the
-   page stayed open after it counted as read goes with it (moreMs), as
-   far as mostMs allows: "Time spent reading" said a fifth of what a
-   reader of short entries had spent (2026-12-27).
-
-   FRONTIER REPORTING: while a read is in progress, the indices of the
-   credited pieces (document order) flow throttled into
-   ReadingStatsStore.recordProgress under window.__readTrackerMeta.key
-   (set by useMarkAsRead; snapshotted locally so cleanup ordering can't
-   lose the final flush), as many as the active time allows at the same
-   600 wpm, with the time they took. That data feeds the reading record (and, later,
-   the held per-letter skim indicator), and a later sitting begins with
-   it. It does NOT move the viewport:
-   resume is use-scroll-memory's saved position, full stop — the
-   frontier-jump resume was retired 2026-08-04 (owner call) because a
-   post-restore jump overrides where the reader actually left off.
-
-   The walk-away edge (screen left open on a fits-viewport page)
-   credits the LEDGER by design — adjudicated with the owner
-   2026-08-03: acceptable noise on a personal device; the pace-sample
-   boundary guard keeps such sessions out of the wpm evidence.
-   ═══════════════════════════════════════════════════════════════════════ */
+   A page that fits the screen and is left open counts as read: accepted (Corbin). */
 
 import { countTextWords } from '../utils/word-count.js';
 import { atTextEnd } from '../utils/scroll-place.js';
@@ -135,10 +64,7 @@ function _record(what, ...args) {
 }
 
 /**
- * The detector. Mounted by ScreenLayout on every screen; it self-arms
- * only while a reading view holds the __onReadingComplete bridge, so on
- * every other screen the sweep is a single property check per 500 ms.
- *
+ * Works only while a reading view has set __onReadingComplete.
  * @param {{ current: Element | null }} scrollRef  the screen's scroll container
  * @param {boolean} inert     peek clones never track
  * @param {string} placeKey   identity of the screen visit; change = reset
@@ -164,29 +90,17 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var lastReportAt = 0;
     var reportedCount = 0;
     var restoreSettled = false;
-    // A page he had read, opened below its top (Back to it from the chapter of a note, a link into it, the app opened again on
-    // it), is one he has come back to, until he goes up there and begins it again: to its first line, from below it.
+    // A page read before and opened below its top is come back to, until the reader goes up to its first line and
+    // begins again.
     var begun = false;
     var below = false;
     var trackKeySnapshot = /** @type {string | null} */ (null);
     var readBefore = false;   // when the visit began
     var undone = false;
 
-    // Current candidates in document order, excluding [inert] subtrees
-    // (portaled peek clones must never contribute) and the study notes opened
-    // at a verse, no part of the chapter (word-count.js). Falls back to the
-    // whole container as one segment for any future view shape, but not
-    // while all of it is inert: under the start's cover nothing is read.
-    //
-    // TWO attributes, because reading content and ANNOTATABLE content are
-    // not the same set. data-hl-key is the annotation anchor; prose that
-    // renders in the reading flow but was never annotatable (a letter's
-    // sectionIntro, a Bible section heading) carries data-read-seg instead.
-    // Before 2026-08-04 the detector saw only the first, so a reader could
-    // scroll past visibly-rendered intro prose and still satisfy coverage —
-    // and the detector's word total disagreed with countItemWords, which
-    // does count that prose. data-read-seg closes the gap without widening
-    // the annotation surface.
+    // The blocks to read, in order, without what is [inert] (the page beside) and the study notes opened at a verse
+    // (word-count.js). Else the whole page as one, but not while all of it is inert. data-read-seg is for text that is
+    // read but takes no marks: a letter's intro, a section's heading; countItemWords counts it too.
     var SEG_SEL = '[data-hl-key],[data-read-seg]';
     /** @typedef {{ el: Element, key: string, top: number, bottom: number }} Block  top and bottom in the page's own coordinates */
     var candidates = (/** @type {Element} */ root) => {
@@ -194,9 +108,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var out = [];
       var nodes = /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(SEG_SEL));
       for (var el of nodes) {
-        // Annotation icons can repeat their owner's data-hl-key.
-        // Only the outermost key-bearing node is reading content; nested
-        // chrome would otherwise change block indices as marks come and go.
+        // A mark's icon can repeat its block's key: only the outermost counts, or the places would shift as marks come
+        // and go.
         if (el.closest('[inert], .inline-notes') || el.parentElement?.closest(SEG_SEL)) continue;
         // Read-only segments get a namespaced key so they can never collide
         // with an annotation key (which is what the frontier records under).
@@ -209,14 +122,12 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     };
 
     var flushProgress = (force) => {
-      // Marked as read by hand, or heard to its end, on this visit (useReadProgress): the visit's frontier is not written
-      // over that. It was, on the way out, and the contents page said "48% read" of a letter just marked as read.
+      // Marked as read by hand or heard to its end in this visit: what was read before must not be written over that.
       if (!trackKeySnapshot || completedFired || window.__readClaimed === trackKeySnapshot) return;
       // Nor for the lines on the screen of a page he only came back to: a few seconds more at the end of a letter just read, and
       // its contents page said "5% read".
       if (readBefore && !begun && !_record('getProgress', trackKeySnapshot)) return;
-      // No more words than the time on the page allows: a short letter stands whole on the screen, and a second's
-      // look at it was kept as all of it read (Home then went on with the letter after it).
+      // No more words than the time allows: a look at a short letter is not all of it read.
       var room = activeMs / MS_PER_WORD;
       var credited = pieces.flatMap((p, i) => (p.since === EARLIER || (p.since === READ && (room -= p.words) >= 0) ? [i] : []));
       if (credited.length === reportedCount && !(force && credited.length)) return;   // left, it keeps the time at least
@@ -238,8 +149,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     /** The time spent on the page, a page left open on a desk not for hours. */
     var spent = () => Math.min(earlierMs + activeMs, mostMs(totalWords));
 
-    // What an earlier sitting read counts with this one, while the page has as many pieces as its record. (Until 2026-12-27 a
-    // record counted whole blocks.) A chapter has, in most translations: begun in one and finished in another, it is read.
+    // An earlier sitting's count, while the page still has as many pieces as its record.
     var resumed = false;
     var resume = (/** @type {Block[]} */ cands) => {
       var rec = trackKeySnapshot && _record('getProgress', trackKeySnapshot);
@@ -273,9 +183,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       return candidates(root);
     };
 
-    // After an Undo the page marked itself read again a few seconds later, and of one he had read before nothing he read on was
-    // kept. Are there words left to read, what he read counts on with them (a mark made by mistake); where there are none, he
-    // goes through it anew.
+    // After an Undo of the mark: what is left to read counts on with what was read; with nothing left it begins anew.
     var unread = (/** @type {string} */ key) => {
       if (key !== (trackKeySnapshot || window.__readTrackerMeta?.key)) return;
       trackKeySnapshot = key;
@@ -301,9 +209,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var meta = window.__readTrackerMeta;
       if (!trackKeySnapshot && meta?.key) { trackKeySnapshot = meta.key; readBefore = !!meta.read; }
 
-      // Found again whenever the page's nodes changed: keys are stable across
-      // re-renders, so a headings toggle or late corpus settle keeps credit and
-      // extends the denominator instead of orphaning detached elements.
+      // Again when the page's nodes changed; the keys keep their credit.
       var cands = find(root);
       var again = cands !== lastCands;
       lastCands = cands;
@@ -324,10 +230,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       }
       if (!resumed) resume(cands);
 
-      // use-scroll-memory writes this container's scrollTop for up to 90 rAF
-      // after mount (body.scroll-restoring). That transitional geometry is
-      // navigation, not reading: bank neither coverage nor active time until
-      // the restore has landed, plus one sweep for it to hold still.
+      // While use-scroll-memory puts the page in its place (body.scroll-restoring) nothing counts, and one sweep
+      // longer.
       if (!restoreSettled) {
         if (document.body.classList.contains('scroll-restoring')) { lastTick = null; return; }
         restoreSettled = true;
@@ -343,9 +247,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       if (lastTick != null) activeMs += Math.min(now - lastTick, TICK_CAP_MS);
       lastTick = now;
 
-      // The root rect once a sweep: rotation/resize/keyboard never leave a
-      // stale threshold. The UNCREDITED blocks are measured in one batched
-      // read-only pass, when they were found again or the page changed size.
+      // Each sweep, for a turned phone or a keyboard changes it. The blocks still to read are measured in one go,
+      // without a write between.
       var rootRect = root.getBoundingClientRect();
       var rootH = rootRect.height;
       var at = root.scrollTop;
@@ -399,9 +302,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       clearInterval(interval);
       watch.disconnect();
       document.removeEventListener('visibilitychange', onVis);
-      // Leaving mid-read: persist the frontier (what was actually read this
-      // visit). (trackKeySnapshot, not the live meta — the view's own
-      // cleanup may have nulled the global first.)
+      // Left while reading: keep what was read. By trackKeySnapshot, for the view may have cleared the global already.
       flushProgress(true);
       if (onUnread === unread) onUnread = null;
       window.__readClaimed = null;   // the claim was this visit's

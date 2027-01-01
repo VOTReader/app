@@ -1,36 +1,18 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useRouteFocus: focus follows the reader from screen to screen (lw-check-12, lw-ui-10)
-   ═══════════════════════════════════════════════════════════════════════
-   Every screen change used to drop keyboard and screen-reader focus to <body>, and Back never gave it to the
-   row that opened the page, so such a reader started from the top each time. Sheets already do it right
-   (use-focus-trap.js); this does the same for screens, in ONE place: App's screen mount (app.jsx, the keyed
-   RouteSlot), never per screen.
+/* useRouteFocus: the focus of a keyboard or screen reader goes along from screen to screen, as use-focus-trap.js does
+   it for sheets. In ONE place, App's screen mount (the keyed RouteSlot), never in a screen.
 
-   - A page is the screen plus, where a screen draws pages of its own (Settings' group screens), the page it
-     names through useRouteSubpage(), plus the reading it shows (its unit: the letter, the book and chapter, the
-     study's chapter, the journal's page; routeUnit() below). Every Bible chapter is one screen id, so without the unit Genesis 1 >
-     Search > a result in John 4 was taken for Back to Genesis 1 (hub review 12-03). A page turn (a swipe, Next
-     letter, the audio moving on) is the same page moved in place: nothing is pushed, and this moves no focus. The
-     reader itself gives the new page's heading the focus when the page left behind held it (ui/pager/ReaderPager.jsx).
-     Another reading on the same screen, and another place of the page a link led to (`inPage`), is a page of its own:
-     Back from it goes to the link; but what still has the focus there keeps it.
-   - Open: focus goes to the new page's heading (its top bar's <h1>, given tabindex=-1), else its Back button.
-   - Back: to the control that opened the page we left, found again by its name and place among controls of
-     the same name, when it is still there; else the heading. "Back" is a return to the page just before
-     this one on the tab's page stack, so the bar's Back, the phone's Back (use-android-back.js), the
-     browser's Back (use-history-sync.js) and the "Back to ..." pill all land alike; a jump to a page
-     further down (a Home tab from deep in) is a new open. navOrigin is one slot and stays as it is.
-   - Invisible to a touch or mouse reader: focus({ preventScroll: true }) always, never an input (no keyboard
-     pops up), nothing before the reader's first key or touch (boot; after an update's reload the place he was at, backFromUpdate below), and the ring is
-     :focus-visible only (app.css), and only after a key: html.by-tap (onInput below). It writes no scrollTop: .screen-scroll keeps its five sanctioned writers
-     (use-autoscroll.js, THE SCROLLTOP LEASE).
-   - It never takes focus from an open sheet or dialog or from a field being typed in, nor while the tab
-     switcher is open. (The pages of its cards are documents of their own: no query here finds them.)
-   - A control that goes with its own press gives the focus to what stands in its place (onPress below).
-   - Switching tabs moves nothing while focus still sits on something
-     alive; only focus that fell to <body> goes to the new tab's heading. Swiping between chapters is not a
-     page change here (the screen stays).
-   ═══════════════════════════════════════════════════════════════════════ */
+   - A page is the screen, a page of its own that it names (useRouteSubpage), and what it shows to read (routeUnit). A
+   page turn is the same page: the reader gives the new heading the focus itself (ReaderPager.jsx). Another place of the
+   page a link led to (`inPage`) is a page.
+   - Open: to the new page's heading (<h1>, tabindex=-1), else its Back button.
+   - Back: to the control that opened the page left, found by its name and its place among those of the same name; else
+   the heading. Back is a return to the page just before this one on the tab's stack, by whatever road; a jump further
+   down is an open.
+   - Nobody else sees it: focus({ preventScroll: true }), never an input, nothing before the first key or touch, a ring
+   only after a key (:focus-visible, html.by-tap). It writes no scrollTop.
+   - It never takes the focus from an open sheet, a field being typed in, or while the tab switcher is open.
+   - A control that goes with its own press gives the focus to what stands in its place (onPress).
+   - A tab switch moves nothing while the focus is on something alive. */
 
 
 export const ROUTE_FOCUSABLE = 'a[href], button, summary, [role="button"], [role="link"], [role="tab"], [role="switch"], '
@@ -60,11 +42,8 @@ const bareKey = (k) => String(k || '').split('#')[0];
 /** The screen alone. @param {string | null} k */
 const screenOf = (k) => bareKey(k).split('/')[0];
 
-/* lw-check-fix-8 (review 12-03, MED 1): a screen opened afresh is not a return, wherever it sits on the stack.
-   Search reopened from a result's bar (goSearch) found [home, search, chapter] and was taken for Back to the
-   results: the box got no focus, so a keyboard reader's typing went nowhere. How a screen was opened decides, not
-   the stack: the door that opens it says so here, and the next landing on that screen (within FRESH_MS) is a new
-   open. Kept in sharedState: goSearch (bundle b) and the route focus may be separate bundled copies. */
+/* How a screen was opened decides whether it is a return, not the stack: the door that opens it afresh says so here
+   (goSearch), and the next landing within FRESH_MS is an open. In sharedState, for the bundles may each have a copy. */
 const FRESH_MS = 2000;
 const fresh = sharedState('use-route-focus', () => ({ screen: '', at: 0, moved: 0 }));
 /** A page turn says so: whatever screen the next page is, it is the same page moved in place (a chapter turned to a letter). */
@@ -75,11 +54,10 @@ export function openRouteFresh(screen) { fresh.screen = screen || ''; fresh.at =
 export const isFresh = (s) => !!s && fresh.screen === s && Date.now() - fresh.at < FRESH_MS;
 
 /**
- * The reading a screen shows, as part of its page (null for a screen that shows none). The tab keeps every
- * field as it was last set, so only the fields this screen reads count: a Search opened from a letter, then
- * Back to it, is the same page whatever chapter a result opened meanwhile.
+ * What a screen shows to read, null for one that shows nothing. The tab keeps every field as last set, so only those
+ * this screen reads count.
  * @param {{ screen: string, isLetterScreen?: boolean, bookId?: string | null, chapterNum?: number | null,
- *   letterId?: string | null, studyId?: string | null, studyChapterId?: string | null, journalEntryId?: string | null, inPage?: number }} nav
+ * letterId?: string | null, studyId?: string | null, studyChapterId?: string | null, journalEntryId?: string | null, inPage?: number }} nav
  * @returns {string | null}
  */
 export function routeUnit(nav) {
@@ -105,8 +83,10 @@ const signature = (el) => el.tagName + '|' + (el.getAttribute('role') || '') + '
 /** The reader's pages beside the one being read come and go: none of theirs is counted. @param {Element} el */
 const isLive = (el) => !el.closest('[inert]');
 
-/** Every screen's layout, and the pages drawn without it: the Garden and the Scripture Web (2026-12-22: both opened with
- *  the voice and the keyboard on nothing, the web's own keys dead until somebody tapped it). focus-return.js holds the same list. */
+/**
+ * Every screen's layout, and the pages without one: the Garden and the Scripture Web. focus-return.js has the same
+ * list.
+ */
 const PAGES = '.screen-layout, .garden-fullscreen, .sw-root, .sw-fallback';
 
 /** The live screen's layout: the first page that is not drawn off stage. @param {Document} doc */
@@ -116,8 +96,10 @@ export function liveRouteRoot(doc) {
   return null;
 }
 
-/** A focused control, told apart from others of its name by its place among them. Fields are never kept.
- * @param {Element | null} el @param {Element | null} root @returns {{ sig: string, n: number } | null} */
+/**
+ * Known by its name and its place among controls of that name. Never a field.
+ * @param {Element | null} el @param {Element | null} root @returns {{ sig: string, n: number } | null}
+ */
 export function describeOpener(el, root) {
   if (!el || !root || el === root || !root.contains(el) || el.matches(EDITABLE)) return null;
   const sig = signature(el);
@@ -133,8 +115,8 @@ export function findOpener(desc, root) {
   const all = [...root.getElementsByTagName(tag)];
   const same = all.filter((e) => signature(e) === desc.sig && isLive(e));
   if (same[desc.n]) return /** @type {HTMLElement} */ (same[desc.n]);
-  // A row's name can carry live meta that changed while the reader was away ("· 40% read"): take the control
-  // of the same kind whose name shares the longest start with the old one, when that start is long and only one has it.
+  // A row's name can have changed meanwhile ("· 40% read"): the one of the same kind with the longest common start,
+  // when that is long and only one has it.
   const kind = desc.sig.slice(0, desc.sig.indexOf('|', tag.length + 1) + 1);
   const old = desc.sig.slice(kind.length);
   const need = Math.min(24, old.length);
@@ -149,9 +131,11 @@ export function findOpener(desc, root) {
   return /** @type {HTMLElement | null} */ (best && bestLen >= need && !tie ? best : null);
 }
 
-/** The page's heading (its top bar's named <h1>, else the first named <h1>), else its Back button. The Scripture Web is
- *  its own: it carries its name and its help, and its keys are its keys only while it has the focus itself.
- * @param {Element | null} root @returns {HTMLElement | null} */
+/**
+ * The top bar's <h1>, else the first with a name, else the Back button. The Scripture Web is its own, for its keys work
+ * only while it has the focus.
+ * @param {Element | null} root @returns {HTMLElement | null}
+ */
 export function routeHeading(root) {
   if (!root) return null;
   if (root.matches('.sw-root')) return /** @type {HTMLElement} */ (root);
@@ -164,8 +148,10 @@ export function routeHeading(root) {
   return /** @type {HTMLElement | null} */ (root.querySelector('.bar-back, .top-nav [aria-label^="Back"]'));
 }
 
-/** The first verse or paragraph that begins on the glass of a page read part way (else the one that runs through it);
- *  null at a page's top, and on a page that is not a reading. @param {Element} root @returns {HTMLElement | null} */
+/**
+ * The first verse or paragraph that begins on the screen of a page read part way, else the one that runs through; null
+ * at the top, and where there is nothing to read. @param {Element} root @returns {HTMLElement | null}
+ */
 export function placeOnGlass(root) {
   const col = [...root.querySelectorAll('.screen-scroll')].find((c) => !c.closest(OFFSTAGE) && c.querySelector('[data-hl-key]'));
   if (!col || col.scrollTop < 1) return null;
@@ -198,8 +184,7 @@ export function createRouteFocus(doc) {
   /** What last had focus on the live page: { key, n, desc } (n: which focus it was; desc null: focus left the page for the bar, the player). */
   /** @type {{ key: string, n: number, desc: { sig: string, n: number } | null } | null} */ let lastFocus = null; let heard = 0;
   let interacted = false; let scheduled = false; let gen = 0; let attached = false; let pressed = 0;
-  /** Where focus was as App named the change (its layout effect, before the new page's own effects run): a
-   *  page that gives focus to a place of its own as it opens (an Answers entry at a section) moved it since. */
+  /** A page that gives its focus to a place of its own as it opens has moved it since. */
   /** @type {Element | null} */ let focusAtChange = null;
   /** The live page's layout as of the last settle. @type {Element | null} */ let pageRoot = null;
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -215,11 +200,8 @@ export function createRouteFocus(doc) {
     const key = lastKey; const tb = lastTab;
     const rec = { key, n: ++heard, desc: root && root.contains(t) ? describeOpener(t, root) : null };
     if ((!pageRoot || root === pageRoot) && t.matches(ROUTE_FOCUSABLE)) { lastFocus = rec; return; }
-    // A layout drawn since the last settle: a field the new page focused on open (Search) fires here before App
-    // says the screen changed, and must not stand as the old page's opener. The same for a title: the reader keeps one
-    // layout, and the sheet whose link opened the page gives the new one's the focus. A frame later it is known: no page
-    // change came (the same screen drew its layout anew), or the control went with the old page (a focus and
-    // its click in one frame, as a screen reader's double tap): either way it was this page's.
+    // A field the new page focused (Search) is heard before App says that the screen changed, and must not count as the
+    // old page's opener. A frame later it is known.
     raf(() => {
       if (lastKey !== key || lastTab !== tb || (lastFocus && lastFocus.n > rec.n)) return;
       const same = pageKey() === key && tab === tb;
@@ -227,12 +209,12 @@ export function createRouteFocus(doc) {
       if (same || !t.isConnected) lastFocus = rec;
     });
   };
-  /** Which came last, a tap or a key: after a tap no ring is drawn (html.by-tap, app.css). Safari 16 gives a tapped button no
-   *  focus and takes what a script focuses next for the keyboard's, so every page opened by a tap stood with a gold frame round
-   *  its title, and every sheet with one round its first row (12-23). Letters typed in a field say nothing of how he goes about,
-   *  an on-screen keyboard has them too. A class on the root has the whole page styled again (32 to 127 ms on a slow phone), and
-   *  the first touch is mostly the start of a scroll: a touch screen has it before its first page is drawn, so only a key changes it.
-   *  @param {boolean} tap */
+  /**
+   * After a tap no ring is drawn: Safari 16 takes what a script focuses for the keyboard's. Letters typed in a field
+   * say nothing. A class on the root styles the whole page anew, so a touch screen has it from the start, and only a
+   * key changes it.
+   * @param {boolean} tap
+   */
   const byTap = (tap) => { const on = doc.documentElement.classList; if (on.contains('by-tap') !== tap) on.toggle('by-tap', tap); };
   if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) byTap(true);
   /** @param {Event} e */
@@ -242,10 +224,10 @@ export function createRouteFocus(doc) {
     else if (/** @type {KeyboardEvent} */ (e).key === 'Tab' || !(e.target instanceof Element && e.target.matches(EDITABLE))) byTap(false);
   };
 
-  /** A press that takes its own control away ("Show all", the last check of a plan's day, a row put away) left a keyboard
-   *  and a voice on nothing, at the top of everything (2026-12-22). What stands in its place has the focus then, or what the
-   *  page itself gave it to; a sheet that opened has its own. Not after a mouse, whose reader sees where they are; on a phone a
-   *  'mouse' is TalkBack's double tap (Chrome 159 on the S22, 12-23). @param {Event} e */
+  /**
+   * "Show all", the last check of a day, a row put away: what stands in its place has the focus then. Not after a
+   * mouse; but on a phone a 'mouse' is TalkBack's double tap. @param {Event} e
+   */
   const onPress = (e) => {
     interacted = true;
     const el = /** @type {HTMLElement | null} */ (doc.activeElement);
@@ -293,9 +275,10 @@ export function createRouteFocus(doc) {
     attempt();
   };
 
-  /** An update reloads the page under the reader, and a screen reader was left on nothing: it said "0 percent" of the
-   *  loading page and then no word more, though the page stood there again (TalkBack on the S22, 2026-12-23). It has the
-   *  verse he was at, or the page's title, once the page has put him back; no ring, and never after his own first touch. */
+  /**
+   * After an update's reload a screen reader is on nothing: it gets the verse the reader was at, or the title, once the
+   * page is back in its place. Without a ring, and never after a first touch.
+   */
   const backFromUpdate = () => {
     const until = now() + BACK_CAP_MS;
     const attempt = () => {
@@ -339,12 +322,10 @@ export function createRouteFocus(doc) {
     if (!stack.length || stack[stack.length - 1].key !== lastKey) stack.push({ key: lastKey, opener: null });
     const top = stack[stack.length - 1];
     top.opener = lastFocus && lastFocus.key === lastKey ? lastFocus.desc : null;
-    // Back is a return to the page just before this one. The same screen further down is a new open: the first
-    // run leaves a letter there, and Home > Volumes > that letter is not a Back to it.
+    // The same screen further down the stack is an open.
     const opened = isFresh(bareKey(key));
     if (opened) fresh.screen = ''; // taken once
-    // A screen's own pages may lie between (Library > Start a plan > the plan it started): left from any of them, the
-    // page the screen was opened from is still the one just before it.
+    // A screen's own pages may lie between: the page it was opened from is still the one before.
     let under = stack.length - 2;
     while (under > 0 && screenOf(stack[under].key) === screenOf(lastKey) && stack[under].key !== key) under--;
     const at = !opened && under >= 0 && stack[under].key === key ? under : -1;
@@ -385,8 +366,7 @@ export function createRouteFocus(doc) {
         doc.removeEventListener('click', onPress, true);
       };
     },
-    /** Whether opening screen `s` now is a return to the page just before the live one (Back by any road).
-     *  Asked by a screen as it first draws, before App names it. @param {string} s */
+    /** Would opening `s` now be a return? For a screen as it first draws, before App names it. @param {string} s */
     isReturn(s) {
       if (isFresh(s)) return false; // opened by its door, not by Back (lw-check-fix-8)
       const st = stacks.get(tab) || [];
@@ -403,8 +383,7 @@ export function createRouteFocus(doc) {
 export const RouteFocusContext = React.createContext(/** @type {RouteFocus | null} */ (null));
 
 /**
- * App's half: one manager, told the screen, the tab, whether the Tabs overview is open and the reading shown
- * (routeUnit) on every commit.
+ * App's half: one manager, told at every commit.
  * @param {{ screen: string, tab: string, overlayOpen?: boolean, unit?: string | null }} p
  * @returns {RouteFocus}
  */
@@ -418,8 +397,8 @@ export function useRouteFocus({ screen, tab, overlayOpen = false, unit = null })
 }
 
 /**
- * App's screen mount (app.jsx, around the keyed RouteSlot and nothing else): the manager for the live screen.
- * It listens for the tab switcher itself, so App is not drawn again when that opens.
+ * Around the keyed RouteSlot and nothing else. It listens for the tab switcher itself, so that App is not drawn again
+ * for it.
  * @param {{ screen: string, tab: string, unit?: string | null, children?: any }} p
  */
 export function RouteFocusScope({ screen, tab, unit = null, children }) {
@@ -429,9 +408,8 @@ export function RouteFocusScope({ screen, tab, unit = null, children }) {
 }
 
 /**
- * Whether this screen opened as a return (Back to it), read once as it first draws; false outside App's live screen.
- * Search's box takes focus as it mounts, but not on a return, where the result the reader opened takes it back
- * (lw-check-6). @param {string} screen @returns {boolean}
+ * Did this screen open as a return? Read once as it first draws; false outside App's live screen. Search's box takes
+ * the focus, but not on a return. @param {string} screen @returns {boolean}
  */
 export function useRouteReturn(screen) {
   const mgr = React.useContext(RouteFocusContext);
@@ -441,8 +419,8 @@ export function useRouteReturn(screen) {
 }
 
 /**
- * A screen with pages of its own names the one showing (null: the screen itself), so opening one moves focus
- * to its heading and Back gives focus to the row that opened it. No-op outside App's live screen.
+ * A screen with pages of its own names the one that shows (null: the screen itself). Does nothing outside App's live
+ * screen.
  * @param {string | null} page
  */
 export function useRouteSubpage(page) {
