@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VOTReader in pictures</title>
+<meta name="claude:search" content="A picture map of the VOTReader app: every page, sheet and menu as it looks on a phone, in rows under Read, Listen, Yours and Anywhere. Each row begins with a page and goes on with what opens from it. A field finds a place by its name, and a picture opens large. Also: screenshots, screen gallery, sitemap.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5ecdb,#000);--ink:light-dark(#152325,#ece6db);--dim:light-dark(#525c56,#b9b1a1);--gold:light-dark(#75500d,#d6b35f);--line:light-dark(rgba(134,96,31,.34),rgba(214,179,95,.27))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 'Source Serif 4',Georgia,serif;overflow-x:clip}
+main,header div{max-width:1400px;margin:auto;padding-inline:max(16px,3vw)}
+header{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line)}
+header div{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;padding-block:6px}
+h1{font-size:22px;font-weight:600;margin:0;flex:1 1 220px}
+nav{display:flex;gap:4px}
+nav a{display:grid;place-items:center;min-height:44px;padding-inline:10px;color:var(--gold);text-decoration:none}
+input{font:16px/1.2 inherit;font-family:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;height:44px;padding-inline:14px;flex:1 1 180px;max-width:320px}
+input::placeholder{color:var(--dim);opacity:1}
+h2{font-size:34px;line-height:1.1;font-weight:600;color:var(--gold);margin:44px 0 0}
+h3{font-size:20px;font-weight:600;margin:30px 0 12px}
+h3 span,h3 code{font-size:15px;font-weight:400;color:var(--dim);font-family:inherit}
+h3 code{margin-left:10px}
+.row{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:12px;margin-inline:calc(-1*max(16px,3vw));padding-inline:max(16px,3vw);scroll-padding-inline:max(16px,3vw)}
+figure{margin:0;flex:0 0 168px;scroll-snap-align:start}
+figure button{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000;cursor:zoom-in}
+figure:first-child button{border-color:var(--gold)}
+img{display:block;width:100%;height:auto}
+figcaption{font-size:15px;line-height:1.25;margin-top:8px;color:var(--dim)}
+figure:first-child figcaption{color:var(--ink)}
+@media(min-width:900px){.row{flex-wrap:wrap;overflow:visible}figure{flex-basis:160px}}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--bg);color:var(--ink)}
+dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+dialog>div{display:flex;align-items:center;gap:8px;padding:6px max(10px,2vw)}
+dialog p{margin:0;flex:1;font-size:18px;text-align:center}
+dialog>div button{font:inherit;color:var(--gold);background:none;border:1px solid var(--line);border-radius:8px;min-width:44px;height:44px;padding-inline:12px;cursor:pointer}
+#big{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+#big div{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center;padding:0 10px 12px}
+#big img{width:auto;max-width:100%;max-height:calc(100dvh - 70px);border:1px solid var(--line);border-radius:18px}
+[hidden]{display:none!important}
+@media(max-width:600px){nav a{padding-inline:6px}input{max-width:none}}
+</style>
+</head>
+<body>
+<header><div><h1>VOTReader in pictures</h1><nav id="parts"></nav><input id="find" type="search" placeholder="Find a place" aria-label="Find a place"></div></header>
+<main id="map"></main>
+<dialog id="look" aria-label="One picture"><div><button id="before" aria-label="Previous">‹</button><p id="name"></p><button id="after" aria-label="Next">›</button><button id="shut">Close</button></div><div id="big" tabindex="-1"></div></dialog>
+<script>
+{
+const PLACES = /* PLACES */;
+const $ = (id) => document.getElementById(id), make = (tag, text, more) => Object.assign(document.createElement(tag), text == null ? {} : { textContent: text }, more);
+const word = (s) => (s === s.toUpperCase() ? s[0] + s.slice(1).toLowerCase() : s[0].toUpperCase() + s.slice(1)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const picture = (name, file) => make('img', null, { src: file + '.webp', alt: name, loading: 'lazy', width: 412, height: 915 });
+let part = '';
+for (const p of PLACES) {
+  if (p.part !== part) { part = p.part; const id = part.toLowerCase(); $('map').append(make('h2', word(part), { id })); $('parts').append(make('a', word(part), { href: '#' + id })); }
+  const place = make('section'), head = make('h3'), row = make('div', null, { className: 'row' });
+  if (p.path.length) head.append(make('span', p.path.map(word).join(' › ') + ' › '));
+  head.append(word(p.name)); if (p.address) head.append(make('code', p.address));
+  p.shots.forEach(([name, file], i) => {
+    const one = make('figure'), press = make('button', null, { onclick: () => open(p, one) });
+    one.dataset.words = [p.part, ...p.path, p.name, name, p.address].join(' ').toLowerCase();
+    press.append(picture(word(name), file)); one.append(press, make('figcaption', word(name))); row.append(one);
+  });
+  place.append(head, row); $('map').append(place);
+}
+$('find').addEventListener('input', () => {
+  const said = $('find').value.trim().toLowerCase().split(/\s+/);
+  for (const one of document.querySelectorAll('figure')) one.hidden = !said.every((w) => one.dataset.words.includes(w));
+  for (const place of document.querySelectorAll('section')) place.hidden = !place.querySelector('figure:not([hidden])');
+  for (const h of document.querySelectorAll('h2')) { let n = h.nextElementSibling, any = false; while (n && n.tagName === 'SECTION') { any ||= !n.hidden; n = n.nextElementSibling; } h.hidden = !any; }
+});
+const big = $('big'), at = () => Math.round(big.scrollLeft / big.clientWidth), to = (i, how) => big.scrollTo({ left: i * big.clientWidth, behavior: calm ? 'auto' : how || 'smooth' });
+const said = () => { const i = at(), n = big.children.length; $('name').textContent = big.children[i] ? big.children[i].firstChild.alt : ''; $('before').disabled = i < 1; $('after').disabled = i > n - 2; };
+function open(p, one) {
+  const shown = [...one.parentElement.children].filter((f) => !f.hidden);
+  big.replaceChildren(...shown.map((f) => { const d = make('div'), img = f.querySelector('img').cloneNode(); img.loading = 'eager'; d.append(img); return d; }));
+  $('look').showModal(); to(shown.indexOf(one), 'instant'); said();
+}
+big.addEventListener('scroll', said, { passive: true });
+$('before').onclick = () => to(at() - 1); $('after').onclick = () => to(at() + 1); $('shut').onclick = () => $('look').close();
+$('look').addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') to(at() - 1); else if (e.key === 'ArrowRight') to(at() + 1); else return; e.preventDefault(); });
+}
+</script>
+</body>
+</html>
