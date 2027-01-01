@@ -308,7 +308,7 @@ export function fuzzyBookSuggest(raw) {
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i];
     if (k.length < 2) continue;
-    const d = levenshtein(t, k, 2);
+    const swap = damerau(t, k, 2), d = swap < levenshtein(t, k, 2) ? swap - 0.5 : swap;   // two letters swapped, the likeliest slip ("jhon")
     if (d < bestScore) { bestScore = d; bestId = D.BOOK_ABBREVS[k]; }
     if (bestScore === 0) break;
   }

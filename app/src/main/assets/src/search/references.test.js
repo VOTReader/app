@@ -69,7 +69,7 @@ describe('a chapter or a verse', () => {
     } finally { g.TRANSLATION_OPTIONS = was; }
   });
 
-  it('a slip of a book typed alone is offered', () => { expect(['genisis', 'zzzzzz'].map(E.fuzzyBookSuggest)).toEqual(['genesis', null]); });
+  it('a slip of a book typed alone is offered, two letters swapped first ("jhon" is no slip of Jonah’s "jon")', () => { expect(['genisis', 'jhon', 'jonh', 'micha', 'jonha', 'zzzzzz'].map(E.fuzzyBookSuggest)).toEqual(['genesis', 'john', 'john', 'micah', 'jonah', null]); });
   it('words that only look like one are searched', () => {
     for (const q of ['day 7', 'son 3', 'rome', 'silence 4', 'servant 53', 'galilee 3', 'covenant 12', 'volume 3', 'is 3 a crowd', 'one thing', 'two or three', 'three days', 'the third day john sang',
       'the second coming', 'first fruits', 'first letter', 'second chapter', 'seventh day sabbath', 'thesalonians', 'St. John',
