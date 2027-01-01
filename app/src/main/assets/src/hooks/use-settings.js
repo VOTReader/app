@@ -289,7 +289,7 @@ export function useSettings({ savedSettings, theme }) {
       shareLink: "app", linkHighlight: true, copyLink: "site", copyHighlight: false,
       copyScripture: "reference", copyLetters: "link", shareScripture: "link", shareLetters: "link",
       showScrollNotch: true,
-      // Settings › Reading › Answers Reading Path (AOGCG, 2026-10-22): the Answers landing's ticks,
+      // Settings › Reading progress › Answers progress (AOGCG, 2026-10-22): the Answers landing's ticks,
       // "N read" counts and Continue row. A new key, so every profile starts on, as the row says.
       answersReadingPath: true,
       arrowLayout: "off", // "split" | "right" | "left" | "nav" | "off"

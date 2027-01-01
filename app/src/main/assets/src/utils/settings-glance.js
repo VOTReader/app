@@ -44,7 +44,6 @@ export function settingsGlance(o) {
     ['Search', s.searchEnabled !== false],
     ['tabs', !!s.tabsEnabled],
     ['history', s.historyEnabled !== false],
-    ['bookmark', s.showBookmarkNav !== false],
   ];
   const names = (/** @type {string[]} */ list) => (list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' : '') + list[list.length - 1];
   const sentence = (/** @type {string} */ words) => words[0].toUpperCase() + words.slice(1);

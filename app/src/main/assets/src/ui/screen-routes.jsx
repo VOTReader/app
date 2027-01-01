@@ -1103,7 +1103,7 @@ export function buildScreenRoutes({
     return _kickVot(render(ANSWERS));
   };
   const _answersSite = () => (typeof ANSWERS_SITE_META !== 'undefined' ? ANSWERS_SITE_META : null);
-  // Ticks, "N read" and Continue (Settings › Reading › Answers Reading Path; on unless turned off).
+  // Ticks, "N read" and Continue (Settings › Reading progress › Answers progress; on unless turned off).
   const _answersPathOn = settings.answersReadingPath !== false;
   const _answersBrowseProps = () => ({
     isRead: (id) => isRead('answers', id), pathOn: _answersPathOn, fontScale: settings.fontScale,

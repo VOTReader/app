@@ -169,7 +169,7 @@ export function useAnswersBookmarks(entries) {
 }
 
 /* The reading path (f01 #8, U16): the topic finished last, kept on this device only. The landing's
-   Continue row goes on from it in the site's order. Settings › Reading › Answers Reading Path off
+   Continue row goes on from it in the site's order. Settings › Reading progress › Answers progress off
    stops the writes and hides the path; what is kept stays. */
 const PATH_KEY = 'vot-answers-path';
 
