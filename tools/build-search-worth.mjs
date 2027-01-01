@@ -165,6 +165,14 @@ const SAME = [['father', 'dad'], ['mother', 'mom'], ['children', 'kids'], ['chil
 /** @type {any[]} */ const rowsOf = JSON.parse(fs.readFileSync(path.join(HERE, 'letter-topics/subjects.json'), 'utf8'));
 const keyOf = (/** @type {string} */ f) => subjectKey(expandContractions(f));
 const named = new Map(rowsOf.map((s) => [keyOf(s.name), s.name]));
+/** What one says of himself, and the same by any word for father, mother and child. @param {string} x */
+const alike = (x) => [x, ...SAME.flatMap(([a, b]) => [[a, b], [b, a]]).filter(([a]) => x.split(' ').includes(a)).map(([a, b]) => x.split(' ').map((w) => (w === a ? b : w)).join(' '))];
+const sayKey = (/** @type {string} */ x) => (ofSelf(x) ? '' : '-') + keyOf(x);   // ('-': it names nobody, and is looked up whole)
+const sentences = new Set(rowsOf.flatMap((s) => (s.says || []).flatMap(alike).map(sayKey)));
+/** Does a text have the words, whoever they are said of ("jesus died for our sins": Christ died for our sins)? @param {string} x */
+const anyone = (x) => flat(x).replace(/ (?:our|your|his|her|their)(?= )/g, ' my').replace(/ (?:us|you|him|them)(?= )/g, ' me').replace(/ (?:our|your|him|her|them)sel(?:f|ves)(?= )/g, ' myself').replace(/ (?:christ|messiah|yahushua|lord|god)(?= )/g, ' jesus');
+const ofAnyone = bodies.concat(bible).map(anyone);
+const lineOf = (/** @type {string} */ x) => ofAnyone.some((b) => b.includes(anyone(x)));
 const subjects = rowsOf.map((s) => {
   const verses = (s.verses || []).map(verseOf).join(' ');
   // (`names`: words the letters say too, and the texts that say them are not the letters for it: "jesus")
@@ -174,9 +182,9 @@ const subjects = rowsOf.map((s) => {
   // verses of ours for a name, whatever was voted: whoever types it may be the one who hurts ("rape" opened with the law by which he marries her)
   for (const [of, refs] of Object.entries(s.ours || {})) for (const f of of.split(', ')) out[ownKey(f)] = refs.map(verseOf).join(' ');
   const names = typed.map(keyOf).filter((/** @type {string} */ k) => k && (named.get(k) || s.name) === s.name && !taken.has(k) && taken.add(k));
-  // what one says of himself who looks for it, by any word for father, mother and child
-  const says = (s.says || []).flatMap((/** @type {string} */ x) => [x, ...SAME.flatMap(([a, b]) => [[a, b], [b, a]]).filter(([a]) => x.split(' ').includes(a)).map(([a, b]) => x.split(' ').map((w) => (w === a ? b : w)).join(' '))])
-    .map((/** @type {string} */ x) => (ofSelf(x) ? '' : '-') + keyOf(x)).filter((/** @type {string} */ k) => k && !said.has(k) && said.add(k));   // ('-': it names nobody, and is looked up whole)
+  // what one says of himself who looks for it; and its names with "my" or "me" in them, where no text has the words ("broke up with my girlfriend")
+  const says = (s.says || []).flatMap(alike).concat(s.forms.filter(ofSelf).flatMap(alike).filter((/** @type {string} */ x) => !sentences.has(sayKey(x)) && !lineOf(x)))
+    .map(sayKey).filter((/** @type {string} */ k) => k && !said.has(k) && said.add(k));
   if (!names.length) throw new Error('letter-topics "' + s.name + '" has no name of its own');
   for (const t of s.texts) {
     const text = textOf.get(t.unit) || '', i = text.indexOf(t.words);

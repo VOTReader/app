@@ -1,7 +1,8 @@
 # The letters' subjects
 
 `subjects.json`: what readers look for in the letters. A row is a subject:
-- `name`, shown to the reader, and `forms`, the other names it is typed by. A word the letters use for their own things ("wrath", "widow",
+- `name`, shown to the reader, and `forms`, the other names it is typed by (one with "my" or "me" in it counts as a sentence of `says`,
+  unless a text has the words, whoever they are said of). A word the letters use for their own things ("wrath", "widow",
   "wilderness") is no form: who types it looks for a letter that says it;
 - `texts`, up to six of the Volumes that speak to it, best first, each with the words the passage opens on;
 - `verses`, best first, for a name no reader voted on (OpenBible.info) and for a sentence; without them a sentence has those voted for the `name`;
