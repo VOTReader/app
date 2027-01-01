@@ -1393,6 +1393,9 @@ export function buildScreenRoutes({
         onOpenHighlights={goHighlightsIndex}
         onOpenBookmarks={goBookmarksIndex}
         onOpenLinks={goLinksIndex}
+        onOpenJournal={goJournalHub}
+        onOpenSaved={() => _goFrom({ screen: 'my-progress' }, 'audio-library-saved')}
+        onOpenPlan={(id) => { openPlanNav([{ v: 'plan', id }]); _goFrom({ screen: 'my-progress' }, 'reading-plans'); }}
         onOpenSource={(endpoint) => _listOpen(endpoint, { sourceLetterTitle: 'Progress' })}
       />
     ),
@@ -1616,7 +1619,7 @@ export function buildScreenRoutes({
     'audio-library-saved': () => (
       <AudioSavedScreen
         onBack={goNavOrigin}
-        backLabel="Back to Listen"
+        backLabel={navOrigin && navOrigin.screen === 'my-progress' ? 'Back to Progress' : 'Back to Listen'}
         onOpenTrack={(track) => _openAudioText(track, 'audio-library-saved')}
         onOpenVolumes={() => _enterAudioSub('audio-library-volumes')}
       />
