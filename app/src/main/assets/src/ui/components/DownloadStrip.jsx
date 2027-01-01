@@ -125,7 +125,8 @@ export function DownloadStrip({ off, name = '', onMakeRoom }) {
       ) : null}
       <div className="dl-strip-actions">
         {reason === 'space' && onMakeRoom ? <UiButton small onClick={onMakeRoom}>Make room</UiButton> : null}
-        {reason === 'later' && typeof off.retryAll === 'function' ? <UiButton small onClick={() => off.retryAll()}>Try again now</UiButton> : null}
+        {/* room made outside the app (photos taken off the phone) is not seen here: he says so */}
+        {(reason === 'later' || reason === 'space') && typeof off.retryAll === 'function' ? <UiButton small onClick={() => off.retryAll()}>Try again now</UiButton> : null}
         {canPause && reason === 'paused' ? <UiButton small icon="play" onClick={() => off.resume()}>Continue</UiButton> : null}
         {canPause && count && reason !== 'paused' && reason !== 'space' ? <UiButton small icon="pause" onClick={() => off.pause()}>Pause</UiButton> : null}
         <button type="button" className="ui-btn is-small" onClick={() => setAsking(true)} aria-expanded={asking}>{canPause ? 'Cancel' : 'Cancel all'}</button>
