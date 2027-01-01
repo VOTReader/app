@@ -33,7 +33,7 @@ export function BookmarkPopover({ id, onClose }) {
     <ActionSheet key="menu" open onClose={onClose} title={name} sub={relativeDate(bkm.created) || undefined} portal
       actions={[
         /* intuit-fix #58: it opens only on its own page, so there is no Open. */
-        { id: 'edit', icon: 'pen', label: 'Edit', onSelect: () => { if (window.__bookmarkEdit) window.__bookmarkEdit(id); } },
+        { id: 'rename', icon: 'pen', label: 'Rename', onSelect: () => { if (window.__bookmarkEdit) window.__bookmarkEdit(id); } },
         { id: 'delete', icon: 'trash', label: 'Delete bookmark', danger: true, keepOpen: true, onSelect: () => setAsking(true) },
       ]}>
       {/* a record from before 2026-07 may carry a thought: it still shows */}

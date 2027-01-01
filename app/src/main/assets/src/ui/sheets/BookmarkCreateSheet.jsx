@@ -111,7 +111,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
         {/* All but Cancel | Save scrolls: over the keyboard with large text the name's field stays, and Save with it. */}
         <div className="bkm-create-body" ref={bodyRef}>
           <div className="ui-sheet-head">
-            <h2 className="ui-sheet-title" id="bookmark-create-title">Edit bookmark</h2>
+            <h2 className="ui-sheet-title" id="bookmark-create-title">Rename bookmark</h2>
             {whereLine(pending) && <div className="ui-sheet-sub bkm-create-source">{whereLine(pending)}</div>}
           </div>
           <div className="ui-field is-square rd-field">
