@@ -1,58 +1,24 @@
 /**
- * VOTReader Service Worker
+ * VOTReader's service worker.
  *
- * Cache strategy:
- *   CORE_CACHE (versioned) — critical-path assets cached on install.
- *     Cleared and rebuilt on every version bump.
- *   CORPUS_CACHE (stable) — lazy-loaded corpus bundles cached on first fetch.
- *     NOT cleared on version bump (corpus data rarely changes).
- *     Only cleared when CORPUS_VERSION changes.
- *   SONGS_CACHE (unversioned) — the Songs of the Letters catalog, covers and
- *     lyrics, stale-while-revalidate. The song mp3 shards are never cached here.
- *   OFFLINE_AUDIO_CACHE (unversioned, the reader's own) — recordings saved for
- *     offline on the web (cf1). Written by the page (utils/offline-audio-web.js),
- *     only read here; no deploy ever deletes it.
+ * CORE_CACHE (by version): the app itself, kept at install, new with every build.
+ * CORPUS_CACHE (by CORPUS_VERSION): the lazy corpora and the reading fonts. An app update leaves it alone.
+ * SONGS_CACHE (no version): the songs' catalog, covers and words; never a song's sound.
+ * OFFLINE_AUDIO_CACHE (no version, the reader's own): saved recordings, written by the page
+ * (utils/offline-audio-web.js). No deploy deletes it.
  *
- * Update lifecycle (fully automatic):
- *   A new SW installs and takes over at once (Corbin 2026-11-20: nothing makes
- *   an update wait; takeOver below). activate claims every open page,
- *   'controllerchange' fires in sw-register.js, and each page reloads onto the
- *   new build; only that reload waits, while a note, voice memo or backup is
- *   open (update-hold.js). If skipWaiting fails, the build waits and a page
- *   asks with SKIP_WAITING. From 2026-10-23 to 11-20 (up1) a new build waited.
+ * A new build installs and takes over at once: it claims every open page, and each page reloads onto it
+ * (sw-register.js). Only that reload waits, while a note, a voice memo or a backup is open (update-hold.js).
  *
- * STALE-CACHE RESILIENCE — two layers, because a fresh cache KEY does not prove
- * fresh BYTES:
- *
- *   1. Every precache fetch goes out as `cache: 'reload'` (see freshReq). A plain
- *      cache.add() may satisfy itself from the browser's HTTP cache, so a
- *      brand-new vot-core-<newhash> bucket could be filled with the PREVIOUS
- *      deploy's bytes and pinned there — nothing invalidates that bucket until the
- *      NEXT version bump, and coreFirst never revalidates. Asset URLs here are
- *      unhashed (./dist/bundle-a.js) and GitHub Pages serves them with a max-age,
- *      so this is a real failure mode, not a theoretical one.
- *
- *   2. `cache: 'reload'` only governs the LOCAL HTTP cache; it has no authority
- *      over the shared CDN in front of Pages (measured: Fastly serves X-Cache HIT
- *      even when the request carries Cache-Control: no-cache, and it strips the
- *      query string from its cache key, so query-string busting cannot work here
- *      either — only a new PATH or byte verification can). What closes the gap is
- *      ASSET_INTEGRITY: install verifies every CORE text asset against a
- *      sha256 generated from the same files that produced CACHE_VERSION, and
- *      REFUSES to install a build whose bytes disagree. See the block comment on
- *      ASSET_INTEGRITY for why that beats content-hashed filenames here.
- *
- * Pages does purge its edge atomically on publish (measured: every asset returns
- * age=0 / x-cache: MISS sharing one deploy-stamped ETag prefix), so layer 2 is
- * defence for the instant around a purge — and for truncated or rewritten
- * responses, which no URL scheme can detect.
+ * A new cache key does not prove new bytes. So every install fetch goes past the browser's HTTP cache (freshReq), and
+ * because the CDN before GitHub Pages heeds no request header and no query string, every file that boots the app is
+ * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
 const CACHE_VERSION = 'v1.0.2-287a32112b';
 const CORPUS_VERSION = 'c101'; // c100->c101 (2026-12-31): fix(bibles): 38 misread words of the Geneva Bible. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
-// lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
-// hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
-// it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
+// A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
+// BUILD_KEY tells a refused build from any later publish.
 const WORKER_FINGERPRINT = 'ba35f5c0c1da';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
@@ -68,25 +34,19 @@ const CORE_ASSETS = [
   './dist/bundle-b.js',
   './dist/bundle-c.js',
   './dist/bundle-d.js',
-  // The search worker (sr9, 2026-10-14): reads the warm index and runs the meaning model off the page's
-  // thread. Not CRITICAL: without it search does the same work on the page (worker-client.js).
+  // The search worker. Not CRITICAL: without it the page does the same work (worker-client.js).
   './dist/bundle-w.js',
-  // The search's substitution lexicon (search200 B7, engine.js setAlignLexiconSource; ~180 KB, ~67 KB
-  // gzipped): fetched beside the index, verified against ASSET_INTEGRITY like the code. Not CRITICAL:
-  // without it a quote with a word traded for another is aligned as before, the rest of search alike.
+  // The search's substitution lexicon (engine.js setAlignLexiconSource). This and the next three are not CRITICAL:
+  // without one the rest of search is the same.
   './search-lexicon.json',
-  // Every verse's KJV wording, for the search (search200 fix1 "ed", engine.js setKjvTwinSource; ~1.6 MB, ~955 KB
-  // gzipped): fetched beside the index, verified against ASSET_INTEGRITY. Not CRITICAL: without it a verse is
-  // searched in the reader's edition alone, the rest of search alike.
+  // Every verse's KJV words, for the search (setKjvTwinSource).
   './search-kjv-twin.json',
-  // What readers type for what the texts say (engine.js setReaderWordsSource): read when Search opens. Not CRITICAL:
-  // without it a search has no synonyms or named passages, the rest of it alike.
+  // What readers type for what the texts say (setReaderWordsSource).
   './search-words.json',
-  // Which verses matter most (engine.js setWorthSource), alike: without it a topic's verses come in the words' order.
+  // Which verses matter most (setWorthSource).
   './search-worth.json',
-  // Where a poem's lines begin, edition by edition (VerseLines.jsx, tools/gen-verse-lines.mjs; 1-32 KB gzipped each):
-  // all of them, so an edition kept on the device has its lines there too. Not CRITICAL: without one its verses are
-  // paragraphs, word for word the same. The build writes them, as index.html's list of translations has them.
+  // Where a poem's lines begin, edition by edition (VerseLines.jsx, tools/gen-verse-lines.mjs). Not CRITICAL: without
+  // one its verses are paragraphs. The build writes the list.
   // ── BEGIN GENERATED: lines-<translation>.json (tools/sync-sw-version.js) ──
   './lines-nkjv.json',
   './lines-web.json',
@@ -103,37 +63,23 @@ const CORE_ASSETS = [
   './lines-lxx.json',
   './lines-orig.json',
   // ── END GENERATED: lines-<translation>.json ──
-  // The screens bundles e-h and their four screens-*.min.css sheets were
-  // lazy and precached best-effort here until lz1 (2026-10-13); their code is
-  // in bundle-d and their rules in app.min.css again, both CRITICAL below, so
-  // a screen can no longer be missing offline while the shell boots.
-  // U18: react.min.js / react-dom.min.js are NOT listed — they are
-  // CONCATENATED into bundle-a.js (build.py) and never loaded standalone, so
-  // precaching them was pure double-caching + extra install-failure surface
-  // (addAll is all-or-nothing). search-data.js is in the same position for the
-  // same reason: it is bundled into bundle-d.js, never fetched on its own.
-  // The interface face (12-22): every name, label and button is set in it, so it installs with the shell (CRITICAL below).
+  // react and search-data.js are not here: they are inside bundle-a and bundle-d.
+  // The interface's own face: CRITICAL below.
   './fonts/reading/source-serif-4-latin-wght-normal.woff2',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2',
   './fonts/eb-garamond-latin-wght-normal.woff2',
   './fonts/eb-garamond-latin-wght-italic.woff2',
   './fonts/vot-glyphs.woff2', // the UI's symbols for every family (tools/gen-vot-glyphs.py)
-  // (The other Reading Fonts are NOT here: fonts/reading/ lives in the STABLE
-  //  corpus cache — see READING_FONT_PRECACHE — so an app-version bump
-  //  doesn't re-download ~1.7 MB of never-changing font files.)
+  // The reading fonts are in READING_FONT_PRECACHE: they never change.
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-192-maskable.png',
   './icons/icon-512-maskable.png',
-  // P4pwa: the <head> apple-touch-icon (180) + favicons (32/16) were referenced
-  // but NOT precached → 503 offline AND outside the content-hash (editing them
-  // wouldn't bump CACHE_VERSION). Best-effort (not in CRITICAL_ASSETS).
   './icons/icon-180.png',
   './icons/icon-32.png',
   './icons/icon-16.png',
   './garden-cover.jpg',   // the Garden's page in the reading order (ui/screens/GardenDoor.jsx)
-  // Its pages small (its pages sheet, and a page's place until the photograph comes: ~1.2 MB once, then carried from
-  // version to version) and the letters their words are from.
+  // Its pages small (its pages sheet, and until the photograph comes) and the letters their words are from.
   './garden-pages.json',
   './garden-small-1.webp',
   './garden-small-2.webp',
@@ -150,8 +96,7 @@ const CORE_ASSETS = [
   './study-title-part-two-title.jpg',
   './study-title-part-three-title.jpg',
   './study-chart-chronology.jpg',
-  // 2026-08-09: the seven Lamb of God narrative illustrations (owner call —
-  // restored from the study PDF; study-image blocks in lamb-of-god ch3-ch12).
+  // The seven pictures of the Lamb of God study.
   './study-lamb-supper.jpg',
   './study-lamb-gethsemane.jpg',
   './study-lamb-thorns.jpg',
@@ -159,26 +104,15 @@ const CORE_ASSETS = [
   './study-lamb-burial.jpg',
   './study-lamb-resurrection.jpg',
   './study-lamb-emmaus.jpg',
-  // 2026-10-19 (aogcg phase 1a): the three images Answers Only God Can Give
-  // shows, vendored from the site capture (media sidecars of kind 'image' in
-  // src/data/answers-meta.js): the chronology chart (Regarding the Holy Days
-  // of God), Man's Holidays vs God's Holy Days (Holy Days and Regarding the
-  // Holidays of Men) and the Main Page banner. Best-effort like the others.
+  // The pictures Answers shows (src/data/answers-meta.js).
   './answers-chart-chronology.jpg',
   './answers-holidays-vs-holy-days.jpg',
   './answers-banner.jpg',
   './offline.html',
 ];
 
-// P2pwa: the CRITICAL shell — the directory index, index.html, the minified
-// CSS, the four eager bundles and the interface face's two files (12-22: the
-// installed app must never open in another face, first run and offline
-// included). A partial boot is useless, so these stay all-or-nothing on
-// install. Everything ELSE in CORE_ASSETS (the other fonts, icons,
-// images, offline page) caches best-effort: a single 404 there
-// must NOT abort the install, or the SW never reaches 'installed' → the
-// update-available prompt never fires → the client is silently pinned to the
-// old version. (Keep this subset of the CORE_ASSETS literal above.)
+// What the app cannot boot without, first run and offline alike: all or nothing at install. The rest of CORE_ASSETS is
+// kept as it can be had: one 404 there must not hold the reader on the old build.
 const CRITICAL_ASSETS = new Set([
   './',
   './index.html',
@@ -197,55 +131,24 @@ const CORPUS_BUNDLES = new Set([
   'bundle-a-vot.js',
 ]);
 
-// Lazy corpus bundles pre-cached on install so the WHOLE reader works
-// offline — not just the sections a user happened to open while online.
-// Relative to scope; resolves identically to the page's lazy-loader
-// script.src so the cached entry is hit on later offline loads.
+// The lazy corpora, kept at install so that all of the reader works offline. Paths as the page's loader asks for them.
 const CORPUS_PRECACHE = [
   './dist/bundle-a-bible.js',
   './dist/bundle-a-matthew.js',
   './dist/bundle-a-vot.js',
-  // SW1: Bible Studies is raw-injected as src/data/bible-studies.js (not a dist
-  // bundle), so the reader's "works fully offline" promise used to miss it.
-  // Precache it into the stable corpus cache. (The 7 alt-translation
-  // bible-<code>.js are ~32 MB total — too much to precache — so they
-  // cache-on-use via corpusFirst when the user actually opens one.)
+  // The other Bibles are kept as they are opened: 32 MB is too much for everyone.
   './src/data/bible-studies.js',
-  // The Scripture Web graph asset (2026-08-10) — raw-injected the same way,
-  // ~2.5 MB of delta-encoded cross-reference arrays that change only when the
-  // vendored dataset is refreshed. Stable corpus cache, never re-downloaded on
-  // an app-version bump.
   './src/data/scripture-web-data.js',
-  // Search's "Letters that cite" row (FEAT1, 2026-11-11): the graph's own citation rows, ~119 KB, written
-  // with it by gen-scripture-web.mjs; injected the first time a Bible reference result shows. Joined by
-  // --rebaseline like answers.js (a new file changes no byte a client holds); a later edit is a bump.
+  // Written with the graph by gen-scripture-web.mjs: Search's "Letters that cite" and a verse's "Related verses".
   './src/data/verse-cites.js',
-  // A verse's "Related verses" (2026-12-22), ~724 KB, written in the same run: injected the first time a reader asks.
-  // Joined by --rebaseline as verse-cites.js did; a later edit is a bump.
   './src/data/verse-related.js',
-  // Answers Only God Can Give (2026-09-22) — raw-injected by
-  // utils/sync-loaders.js the first time a reader opens Answers, ~2.5 MB of
-  // topic pages. Precached like Bible Studies: Answers is a Home card, and a
-  // reader offline on the day they first open it should still get it. It
-  // joined at c61 by --rebaseline, not a bump: a NEW file changes no byte a
-  // client holds, and install() skips every entry the bucket already has, so
-  // clients fetch only this file. Any later EDIT to it is a bump.
+  // Joined by --rebaseline, not a bump: a new file changes no byte a client holds. A later edit is a bump.
   './src/data/answers.js',
-  // The Answers sidecars (c72, 2026-10-19): what the site shows beyond the
-  // words (sections, links, media, attributions...), keyed by entry id and
-  // raw-injected by utils/sync-loaders.js loadAnswersMeta. Precached beside
-  // answers.js so an offline reader gets both halves of a topic page.
   './src/data/answers-meta.js',
 ];
 
-// Reading Fonts (2026-07-31) — all vendored locally, @font-face'd in
-// app.css, served corpusFirst from the STABLE corpus cache: they never
-// change, so they must not be re-downloaded on every app-version bump
-// like CORE assets are. Precached best-effort + skip-if-present on
-// install (same discipline as CORPUS_PRECACHE) so EVERY font choice
-// works offline, not just ones the user tried while online. Keep in
-// sync with fonts/reading/ (tools/gen-reading-fonts.mjs prints this
-// list; reading-fonts.test.js gates registry ↔ disk ↔ app.css).
+// Kept in the corpus cache: they never change. In step with fonts/reading/ (tools/gen-reading-fonts.mjs prints this
+// list).
 const READING_FONT_PRECACHE = [
   './fonts/reading/cormorant-garamond-latin-400-normal.woff2',
   './fonts/reading/cormorant-garamond-latin-700-normal.woff2',
@@ -309,68 +212,27 @@ const READING_FONT_PRECACHE = [
 
 // ── Install: pre-cache critical shell + full corpus ─────────────
 
-// Force every precache fetch past the browser's HTTP cache. `reload` still
-// WRITES the fresh response back into the HTTP cache, so this costs one
-// revalidation-free fetch per asset on a version bump — the same bytes we
-// were going to download anyway — and buys the guarantee that a new cache
-// bucket holds new bytes. (Wrapping in a Request is the only way to set a
-// cache mode on cache.add/addAll, which take no init.)
+// Past the browser's HTTP cache, or a new bucket could be filled with the last deploy's bytes.
 const freshReq = (url) => new Request(url, { cache: 'reload' });
 
-// ONE EXCEPTION (12-22): the first install of all, for a file this build names a hash for. The page he is reading
-// from has just downloaded these same files; asking the server for them again held the line for another megabyte
-// while a slow phone was still waiting for its words. So the browser's own copy is looked at first, and it is kept
-// only when its bytes are this build's (addVerified): any other goes the old way, past the cache. An update never
-// looks there: its page is still the build before it.
+// Except at the first install of all, for a file with a hash: the page has just downloaded the same files, so the
+// browser's copy is looked at first and kept when its bytes are this build's (addVerified). An update never looks
+// there: its page is the build before it.
 const firstInstall = () => !(self.registration && self.registration.active);
 
 /** The letters: with the shell, all a first install waits for (installCore). */
 const LETTERS = './dist/bundle-a-vot.js';
 
 /**
- * INTEGRITY-VERIFIED PRECACHE (2026-08-11).
+ * CHECKED BY HASH. coreFirst never asks again for what it has, so wrong bytes in this build's bucket would stay until
+ * the next deploy. tools/sync-sw-version.js writes the hashes from the same files, in the same loop, as CACHE_VERSION.
  *
- * CACHE_VERSION busting the Cache-API key proves the KEY is new. It does not
- * prove the BYTES are. The one gap left after this session's measurements is a
- * service worker whose install straddles a deploy: GitHub Pages purges its edge
- * atomically (measured — every asset returns age=0 / x-cache: MISS sharing one
- * deploy-stamped ETag), so a mixed set is only reachable in the instant around
- * that purge. Reachable is not zero, and the consequence is the worst kind:
- * coreFirst is unconditional cache-first with no revalidation, so wrong bytes
- * committed to vot-core-<newhash> are pinned until the NEXT deploy.
+ * Checked: the .js, .css, .html and .json of the core, the interface's font, and './' (index.html's hash); the build
+ * fails if a CRITICAL file has none. Pictures and the other fonts are not. A corpus file is kept only when it matches
+ * ASSET_REVISIONS, but a mismatch there only leaves it out.
  *
- * The alternative fix was content-hashed filenames, so a URL implies its bytes.
- * That is a permanent tax (committed dist/ churns a new name per build, orphans
- * need pruning, ~45 references across 11 files) to fix a one-time race, and it
- * only proves the URL is new — not that the response was not truncated or
- * rewritten in transit. Verifying the bytes is strictly stronger and local.
- *
- * ASSET_INTEGRITY below is GENERATED by tools/sync-sw-version.js from the same
- * files, read the same way, in the same loop that produces CACHE_VERSION — so the
- * expectation and the version cannot describe different builds.
- *
- * SCOPE, stated exactly, because an overclaim here is how a gap hides:
- *   COVERED — the CORE text assets (.js/.css/.html/.json) and the interface font, plus './' which borrows
- *     index.html's hash. './' is the document that BOOTS the app on every
- *     navigation to /app/ and was the one CRITICAL asset originally left
- *     unverified; sync-sw-version now fails the build if any CRITICAL asset has no
- *     hash, so that hole cannot reopen.
- *   NOT COVERED — the other fonts, icons and images (cosmetic if stale, and the bulk of the
- *     bytes), and the ~10 MB corpus: CORPUS_PRECACHE, the lazy corpus bundles and
- *     fonts/reading all live in the STABLE bucket that CACHE_VERSION has no
- *     authority over. Their staleness contract is CORPUS_VERSION, enforced by
- *     tools/check-corpus-version.js — which is also what covers them being pinned
- *     the LONGEST of anything here. Since W27 (2026-10-13) a corpus file is also
- *     kept only when its bytes match ASSET_REVISIONS (install, repair, cache-on-use),
- *     but a mismatch there only leaves it out: it never refuses the install.
- *
- * FAILURE DIRECTION IS THE POINT. On a mismatch we refetch once, and if it still
- * disagrees we THROW, which fails the install. The old service worker stays in
- * control, the reader keeps a working app, and the browser retries the update on
- * its next check. "Retry in an hour" replaces "pinned to broken bytes until the
- * next deploy". A permanent mismatch would mean the published bundles genuinely
- * disagree with the published SW — a broken deploy that SHOULD be refused, and
- * one the deploy's own committed-dist diff gate makes near-impossible.
+ * On a mismatch it asks once more, then throws and the install fails: the old worker goes on serving and the browser
+ * tries again later.
  */
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
@@ -408,11 +270,8 @@ const ASSET_INTEGRITY = {
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 
-/* ASSET_REVISIONS (REPORT #10, v06-02/04, 2026-09-25), generated beside ASSET_INTEGRITY: the sha256 of every
-   other file an update would download again although it did not change (core pictures and fonts, the
-   precached corpus, the reading fonts, the runtime src/data files cached on use). copyForward puts the
-   previous bucket's copy into the new bucket when it hashes to this revision (or to ASSET_INTEGRITY for a
-   text asset), so an update fetches only what changed. A copy that does not match is never used. */
+/* The sha256 of every other file an update would fetch again though it did not change (pictures, fonts, the corpus, the
+   src/data files kept on use): copyForward takes the last bucket's copy when it matches. */
 // ── BEGIN GENERATED: ASSET_REVISIONS (tools/sync-sw-version.js) ──
 const ASSET_REVISIONS = {
   './answers-banner.jpg': '44ad6ca52196a96b323473a5387b3e03d9ac6573b5ad30a8a84c1966801df8a8',
@@ -612,8 +471,8 @@ const ASSET_REVISIONS = {
 // ── END GENERATED: ASSET_REVISIONS ──
 
 /**
- * Put an older bucket's copy of `url` into `cache` when its bytes are this build's (its revision). Newest
- * older bucket first. False when there is no expectation, no older copy, or no copy that matches.
+ * Put an older bucket's copy of `url` into `cache` when its bytes are this build's, newest bucket first. False when
+ * there is none.
  * @param {Cache} cache  the new bucket
  * @param {string} url
  * @param {string} prefix  'vot-core-' or 'vot-corpus-'
@@ -628,8 +487,7 @@ async function copyForward(cache, url, prefix, current) {
     for (const key of keys) {
       const old = await (await caches.open(key)).match(url);
       if (!old) continue;
-      // Read once and store what was read (a clone read in full would make the browser buffer the original too:
-      // two copies of a 5 MB Bible per worker, four workers).
+      // Read once and store what was read: a clone read in full holds a 5 MB Bible twice.
       const buf = await old.arrayBuffer();
       if ((await sha256Stripped(buf)) !== want) continue;
       await cache.put(url, new Response(buf, { status: old.status, statusText: old.statusText, headers: old.headers }));
@@ -647,9 +505,8 @@ async function addCore(cache, url) {
 }
 
 /**
- * lw-engine-22: this build's own bucket already holds the file from an earlier attempt to install it (a refused
- * install leaves the files it verified in place). Kept when its bytes still match the hash this build names;
- * a file with no hash is kept as it is. So the next attempt fetches only what failed, not the whole shell again.
+ * An earlier, refused attempt at this build left the files it had verified: kept while their bytes still match (a file
+ * with no hash as it is), so the next attempt fetches only what failed.
  */
 async function keptFromEarlierAttempt(cache, url) {
   try {
@@ -661,17 +518,12 @@ async function keptFromEarlierAttempt(cache, url) {
   } catch (_e) { return false; }
 }
 
-/* ── A REFUSED BUILD IS TRIED AGAIN SPARINGLY (lw-engine-22, review-sw MED 1) ──
-   The browser installs a worker that differs from the active one at every update check: each return to the app
-   and every five minutes in view (sw-register pokeUpdate), and at navigations. A build refused because a file it names never matches
-   its hash (a stale CDN copy, a wrong generated hash) or answers an HTTP error stays refused until a new build is
-   published, so each attempt only cost data and a toast. Now its refusal is remembered by build: the next
-   attempts wait 15 min, 1 h, 4 h, 16 h, then a day (refusing at once, telling no page), the reader is told once
-   per build, and a newly published build (another CACHE_VERSION) is tried at once. A refusal the network caused
-   (a fetch with no answer) does not hold the next attempt back. Readers stay on the build they have meanwhile.
-   THE SAME BUILD FIXED ON THE SERVER IS NOT HELD (hub, 22b): a held attempt sends one HEAD (no body) for the file
-   that failed; when its ETag or Last-Modified differs from the refused copy's, or a file that answered an HTTP
-   error now answers, the install runs on that attempt. With neither header to compare, the back-off holds. */
+/* ── A refused build is tried again sparingly ──
+   The browser installs a differing worker at every update check, so a build whose files do not match would be fetched
+   over and over. Its refusal is remembered: the next attempts wait 15 min, 1 h, 4 h, 16 h, then a day, and the reader
+   is told once. A new build is tried at once, and a refusal the network caused holds nothing back. A held attempt asks
+   by one HEAD whether the failed file has changed on the server (ETag, Last-Modified, or answering at last); if so the
+   install runs. */
 const SW_META_CACHE = 'vot-sw-meta';
 const REFUSED_KEY = './__vot-refused-build';
 const REFUSED_WAIT_MS = [15 * 60e3, 60 * 60e3, 4 * 60 * 60e3, 16 * 60 * 60e3, 24 * 60 * 60e3];
@@ -694,15 +546,15 @@ async function writeRefusal(r) {
 async function forgetRefusal() {
   try { await (await caches.open(SW_META_CACHE)).delete(REFUSED_KEY); } catch (_e) { /* nothing to forget */ }
 }
-/** The server, not the link, refused: a hash that never matched, or a checked file that is not there (404/410).
- *  Only those hold attempts back; a 5xx, a captive portal's answer or a drop is retried as before.
- *  lw-engine-22c (refuter LOW 3): an answer that came through a redirect (a portal's page, a rewriting proxy) is not
- *  the server's and is not counted. */
+/**
+ * The server refused, not the link: a hash that never matched, or a file that is not there (404/410). Only those hold
+ * attempts back. An answer that came through a redirect (a portal, a proxy) is not the server's.
+ */
 function serverRefused(err) {
   if (!err || !err.swUrl || err.swRedirected) return false;
   return !!(err.swExpected || err.swHttp === 404 || err.swHttp === 410);
 }
-/** The validators a response carries, to tell later whether the server's copy changed. */
+/** To tell later whether the server's copy changed. */
 function validatorsOf(res) {
   try {
     const h = res && res.headers;
@@ -731,21 +583,14 @@ async function refusedFileChanged(r) {
 /** When this build may be tried again, or 0 when it may be tried now. */
 function refusedUntil(r) {
   if (!r || r.build !== BUILD_KEY || !r.held || !(r.count > 0)) return 0;
-  // lw-engine-22c (refuter LOW 2): a record stamped in the future was written on a clock since set back; it would
-  // hold past the 24 h cap, so it holds nothing.
+  // A record from the future was written on a clock since set back: it holds nothing.
   if (!(r.at <= Date.now())) return 0;
   const until = r.at + REFUSED_WAIT_MS[Math.min(r.count, REFUSED_WAIT_MS.length) - 1];
   return Date.now() < until ? until : 0;
 }
 
 /**
- * sha256 of a body, with CR bytes stripped.
- *
- * The strip mirrors sync-sw-version.js, which hashes local files CR-stripped so
- * a Windows working tree (CRLF) and a CI checkout (LF) agree. On GitHub Pages the
- * served text is already LF and this is a no-op; it is what makes verification
- * also hold when the local preview server serves a CRLF working tree.
- *
+ * sha256 of a body without its CRs, as sync-sw-version.js hashes the files (a Windows working tree has them).
  * @param {ArrayBuffer} buf
  * @returns {Promise<string>} lowercase hex
  */
@@ -764,10 +609,8 @@ async function sha256Stripped(buf) {
 }
 
 /**
- * Fetch one asset, verify it against the hash this build names for it (ASSET_INTEGRITY for a core asset,
- * ASSET_REVISIONS for a corpus file since W27) when there is one, and put it in the cache. Returns nothing;
- * THROWS if the bytes cannot be made to match (see FAILURE DIRECTION above).
- *
+ * Fetch one file, check it against the hash this build names for it, if any, and keep it. Throws when the bytes cannot
+ * be made to match.
  * @param {Cache} cache
  * @param {string} url
  * @param {string | undefined} expected
@@ -776,14 +619,11 @@ async function sha256Stripped(buf) {
  */
 async function addVerified(cache, url, expected, plain = firstInstall()) {
   if (!expected) {
-    // No expectation (binary asset, or an older SW's map): behave as before.
+    // No hash for it.
     await cache.add(freshReq(url));
     return;
   }
-  // service-worker-5 (2026-09-04): swUrl/swExpected/swActual ride the thrown
-  // Error so a CRITICAL-asset failure (below) can report exactly which asset
-  // and hashes refused the install, without re-deriving them from the
-  // message string. lastActual survives past the loop for the final throw.
+  // The error carries the file and both hashes, for the message to the page below.
   let lastActual = null;
   /** @type {{ etag: string | null, lm: string | null } | null} */
   let lastValidators = null;
@@ -795,9 +635,7 @@ async function addVerified(cache, url, expected, plain = firstInstall()) {
       throw Object.assign(new Error('[sw] ' + url + ' HTTP ' + res.status),
         { swUrl: url, swHttp: res.status, swRedirected: redirected });
     }
-    // clone() BEFORE reading: a Response body is single-use, and cache.put must
-    // receive the original so the stored entry keeps its real headers
-    // (Content-Type especially — a bundle served as octet-stream will not run).
+    // clone() first: a body can be read once, and the kept entry needs its real headers.
     const actual = await sha256Stripped(await res.clone().arrayBuffer());
     lastActual = actual;
     lastValidators = validatorsOf(res);
@@ -817,34 +655,24 @@ async function addVerified(cache, url, expected, plain = firstInstall()) {
 }
 
 self.addEventListener('install', (event) => {
-  // THE NEW BUILD TAKES OVER THE MOMENT IT HAS INSTALLED (Corbin 2026-11-20; takeOver below). From 2026-10-23 to
-  // then (up1) it waited for the page to ask, at the next open or after 10+ minutes away.
   event.waitUntil((async () => {
     const refusal = await readRefusal();
     const until = refusedUntil(refusal);
-    // lw-engine-22c (refuter LOW 1): only an update is held. A first-ever install has no worker to keep serving, so
-    // holding it would leave a new reader online-only; it tries at every visit.
+    // Only an update is held. A first install has no worker that goes on serving, so it tries at every visit.
     if (until && self.registration && self.registration.active && !(await refusedFileChanged(refusal))) {
       throw new Error('[sw] this build was refused ' + refusal.count + ' time(s); not tried again before '
         + new Date(until).toISOString() + ' unless ' + refusal.url + ' changes on the server');
     }
     try {
       await installCore();
-      // An older worker (one that predates the 2026-09-25 pruning guard) may delete this worker's buckets while it
-      // installs. The boot shell must be in its bucket when install resolves: install once more (unchanged files
-      // come from the previous bucket, so it is cheap), and refuse the install if it is still not there, so the
-      // previous worker keeps serving and the browser tries again later.
+      // A very old worker may delete this one's buckets while it installs. The shell must be there when install
+      // resolves: once more, and if it is still not, the install is refused.
       if (!(await shellCached())) {
         await installCore();
         if (!(await shellCached())) throw new Error('[sw] the boot shell vanished from its cache during install');
       }
     } catch (err) {
-      // service-worker-5 (2026-09-04): a refused install (a bad deploy, a
-      // partially purged edge, a truncated upload — see ASSET_INTEGRITY above)
-      // used to pin every client on the OLD build with ZERO signal reaching the
-      // page: the only trace was this console.warn, in a devtools panel a phone
-      // cannot open. Failing the install is still the right call (the previous
-      // worker keeps serving) — but the page should get to say SOMETHING.
+      // The page hears of a refused install: on a phone nobody sees this console.
       console.warn('[sw] install refused:', err && err.message);
       const same = refusal && refusal.build === BUILD_KEY;
       const told = !!(same && refusal.told);
@@ -854,7 +682,7 @@ self.addEventListener('install', (event) => {
           url: (err && err.swUrl) || null, http: (err && err.swHttp) || 0, v: (err && err.swValidators) || null,
         });
       } else if (!told) {
-        // A drop, a 5xx, a portal: not counted and holds nothing back; only noted so the reader is told once.
+        // Not counted, holds nothing back: noted so that the reader is told once.
         await writeRefusal(same ? Object.assign({}, refusal, { told: true })
           : { build: BUILD_KEY, at: Date.now(), count: 0, held: false, told: true });
       }
@@ -869,28 +697,19 @@ self.addEventListener('install', (event) => {
         actual: (err && err.swActual) ? err.swActual.slice(0, 12) : null,
       };
       for (const client of clientsList) client.postMessage(payload);
-      throw err; // still fail the install — the previous worker keeps serving
+      throw err; // the install fails, the worker before it goes on serving
     }
     if (refusal) await forgetRefusal();
     await takeOver();
   })());
 });
 
-// ── Nothing makes an update wait (Corbin 2026-11-20) ──
-// up1 (2026-10-23) had a new build wait until the page asked, and the page asked at an open only for a build
-// that was already waiting. So every open ran the build the PREVIOUS open had downloaded: a reader back after
-// three weeks spent that whole visit on three-week-old code, and the page that would have had to ask for the
-// new build was the old build's own. Corbin, with his phone's Chrome and a reader's iPhone both on old builds:
-// "Make sure updates are actually pushing ... there's no reason users should be outdated." Offered a build
-// that waits only for a reader well into a session or for a recording playing: "No, neither of those should
-// make the update wait. Clearly we're having issues pushing updates."
-// So the build that has just installed skips waiting, activate claims every open page, and each page reloads
-// onto it wherever the reader is (sw-register.js, controllerchange; its state restore lands them where they
-// were). The only thing left that waits is that page's reload while a note, voice memo or backup is open
-// (update-hold.js): the takeover itself never does. What bounds how often a reader is reloaded is the publish
-// schedule (two windows a day), not this file.
+// ── Nothing makes an update wait ──
+// Corbin 2026-11-20: "there's no reason users should be outdated". The build skips waiting, claims every open page, and
+// each reloads onto it where the reader is (sw-register.js). Only that reload waits, while a note, a voice memo or a
+// backup is open (update-hold.js).
 
-/** Run once this build has installed. Never throws: if it fails the build waits and the page asks (SKIP_WAITING). */
+/** Never throws: if it fails the build waits and the page asks (SKIP_WAITING). */
 async function takeOver() {
   try { await self.skipWaiting(); } catch (_e) { /* the page asks when it next sees this build waiting */ }
 }
@@ -903,9 +722,11 @@ async function shellCached() {
   return true;
 }
 
-/** The install's files a few at a time: its line is shared with the reader, and it begins no further file while a
- *  recording he asked for needs it (HOLD_OFFLINE, sent for a minute at most: the browser ends an install after five).
- *  @param {string[]} urls @param {(url: string) => Promise<any>} add @returns {Promise<PromiseSettledResult<any>[]>} */
+/**
+ * The install's files a few at a time: the reader shares its line. None begins while a recording the reader asked for
+ * needs the line (HOLD_OFFLINE, for a minute at most: the browser ends an install after five).
+ * @param {string[]} urls @param {(url: string) => Promise<any>} add @returns {Promise<PromiseSettledResult<any>[]>}
+ */
 async function inTurn(urls, add) {
   const done = /** @type {PromiseSettledResult<any>[]} */ (new Array(urls.length));
   let next = 0;
@@ -920,20 +741,15 @@ async function inTurn(urls, add) {
   return done;
 }
 
-/** The install body, split out so the try/catch above stays a thin wrapper. */
 async function installCore() {
   const core = await caches.open(CORE_CACHE);
-  // Critical shell — all-or-nothing; a miss here SHOULD fail install. Every critical file is let finish first
-  // (lw-engine-22): what verified stays in this build's bucket for the next attempt, so a refusal over one file
-  // does not cost the others' download again.
+  // All or nothing. Every critical file is let finish first: what verified stays for the next attempt.
   const critical = await inTurn(CORE_ASSETS.filter((a) => CRITICAL_ASSETS.has(a)), (u) => addCore(core, u));
   const refused = critical.find((r) => r.status === 'rejected');
   if (refused) throw refused.reason;
-  // THE FIRST INSTALL OF ALL KEEPS THE LETTERS AND GOES TO WORK (12-23). It used to wait for the whole library (~9 MB):
-  // on a slow line that took minutes, and somebody who closed the app before it was done had nothing on a plane, not
-  // even what he had read. Now this worker is there as soon as the shell and the letters are kept, and the page has the
-  // rest fetched behind the reader (offline-library.js fill -> REPAIR_OFFLINE). An update still brings its whole library
-  // before it takes over: the older build serves until then.
+  // The first install waits for the shell and the letters only: on a slow line the whole library took minutes, and who
+  // closed the app before had nothing offline. The page has the rest fetched (offline-library.js fill ->
+  // REPAIR_OFFLINE). An update brings its whole library first: the older build serves until then.
   if (firstInstall()) {
     await Promise.allSettled([
       addCore(core, './offline.html'),
@@ -941,21 +757,8 @@ async function installCore() {
     ]);
     return;
   }
-  // Everything else — best-effort, so a single 404 (e.g. a partial deploy or
-  // a renamed asset) doesn't abort the install and silently pin the old SW.
-  // NOTE: an integrity failure here does NOT fail the install — addVerified
-  // throws and allSettled turns it into the warning below. Deliberate: the fonts
-  // and offline.html are not needed to boot, so refusing a whole good update over
-  // one of them would trade a working new build for a broken screen.
-  //
-  // BE HONEST ABOUT THE COST, because it is not "no consequence": coreFirst is
-  // cache-first with NO cache-on-use, so an asset skipped here stays uncached for
-  // the ENTIRE life of this CACHE_VERSION. Online it is refetched from the network
-  // every time (slower, but correct). OFFLINE it is simply unavailable, so a
-  // font falls back and
-  // offline.html falls back to the 503 branch in coreFirst. The next deploy
-  // re-attempts it. That is the right trade for a non-boot asset, but it is a real
-  // degradation and not a silent no-op — which is why it is warned, loudly.
+  // As it can be had: a 404 or a wrong hash here does not stop the install. But coreFirst keeps nothing on use, so what
+  // is missed here stays missing offline until the repair or the next build: hence the warning.
   const bestEffort = CORE_ASSETS.filter((a) => !CRITICAL_ASSETS.has(a));
   const results = await inTurn(bestEffort, (u) => addCore(core, u));
   const failed = results
@@ -965,40 +768,24 @@ async function installCore() {
     console.warn('[sw] install: ' + failed.length + ' best-effort asset(s) not cached:', failed);
   }
 
-  // Full corpus into the STABLE corpus cache, so an app-version bump
-  // won't re-download ~10 MB (only a CORPUS_VERSION bump will). Best-
-  // effort: a miss (e.g. the user went offline mid-install) must NOT
-  // fail the install — corpusFirst still caches it on first use. Skip-
-  // if-present so a re-install never re-fetches what's already there.
+  // Into the corpus cache, skipping what is there. A miss must not fail the install: corpusFirst keeps a file on first
+  // use.
   const corpus = await caches.open(CORPUS_CACHE);
-  // A few at a time (inTurn), not one flat allSettled: the list is
-  // ~60 URLs / ~9 MB, and firing them all at once saturates the link on
-  // the very visit that installs the SW — racing the page's own bundle
-  // fetches for first paint. 4 stays under the browser's per-host limit.
+  // Not all at once: about 60 files would race the page's own on the first visit.
   const precacheQueue = CORPUS_PRECACHE.concat(READING_FONT_PRECACHE);
-  // service-worker-4 (2026-09-04): this loop used to swallow every failure
-  // with no counter, no console.warn, no client message — install still
-  // resolved, the worker activated, and Settings reported the new
-  // CACHE_VERSION as if everything were healthy while the reader was
-  // silently NOT offline-capable (corpusFirst's miss branch 503s later, on
-  // a plane, with no earlier signal at all). Mirror the CORE best-effort
-  // path above: collect what failed, warn with the count and list, and
-  // additionally tell every open client — corpus misses have no other
-  // surface (unlike CORE, corpusFirst never revalidates a hit, so a miss
-  // here can stay invisible for the CORPUS_VERSION's entire lifetime).
+  // Said aloud, and to every open page: a corpus file that is missing shows nowhere else until the reader is offline.
   const corpusFailed = [];
   await inTurn(precacheQueue, async (url) => {
     try {
       if (!(await corpus.match(url)) && !(await copyForward(corpus, url, 'vot-corpus-', CORPUS_CACHE))) {
-        await addVerified(corpus, url, ASSET_REVISIONS[url]);   // never another build's bytes (W27)
+        await addVerified(corpus, url, ASSET_REVISIONS[url]);   // never another build's bytes
       }
     } catch (_e) {
-      corpusFailed.push(url); // best-effort — corpusFirst still caches on first use
+      corpusFailed.push(url); // corpusFirst keeps it on first use
     }
   });
-  // The files cached on use (alternate translations, timings) that a reader already had: carried over when
-  // unchanged, so a corpus bump does not make them download again the next time they open. Never fetched here: one that
-  // changed comes with the page's fill (offlineLibraryPlan), and the older copy opens until then.
+  // What a reader had kept by using it (other Bibles, timings) is carried over when unchanged, never fetched here: one
+  // that changed comes with the page's fill (offlineLibraryPlan), and the older copy opens until then.
   const precached = new Set(precacheQueue);
   for (const url of Object.keys(ASSET_REVISIONS)) {
     if (!/^\.\/src\/data\//.test(url) || precached.has(url)) continue;   // a regex, not a quoted path: list-runtime-src-assets reads quoted ones as precache entries
@@ -1015,29 +802,21 @@ async function installCore() {
   }
 }
 
-// ── Offline library: status from the cache itself, repair of only what is missing (B5) ──
+// ── The offline library: its state, and the repair of what is missing ──
 //
-// B5 (2026-09-22). The install's best-effort passes (the non-critical CORE assets above, the
-// corpus + reading-font precache below) can finish with files missing, and until now the only
-// trace was a console warning and a DiagnosticLog line: the reader saw a healthy app until a
-// book would not open offline. Two messages close that:
+// CHECK_OFFLINE -> OFFLINE_STATUS { total, missing: [url], complete }
+// REPAIR_OFFLINE -> fetches only the missing files, then answers OFFLINE_STATUS
+// HOLD_OFFLINE -> no answer: a repair or an install begins no further file for three seconds, and search's stand still,
+// because a recording the reader asked for needs the line (said again while it does)
 //
-//   CHECK_OFFLINE   -> OFFLINE_STATUS { total, missing: [url], complete }
-//   REPAIR_OFFLINE  -> fetches ONLY the missing files (same verified / fresh-request paths as
-//                      install), then answers OFFLINE_STATUS
-//   HOLD_OFFLINE    -> no answer: the repair, or an install, begins no further file for three seconds, and
-//                      search's stand still, because a recording the reader asked for needs the line (said again while it does)
-//
-// The status is never a record of what an install believed it did: it is read back from the
-// caches every time, so "complete" means every file is in its cache right now (an eviction
-// under storage pressure shows up as incomplete too). CRITICAL assets are included: install
-// already guarantees them, and counting them costs one match each and catches an eviction.
+// The state is read from the caches every time, never from what an install believed it did: the browser may have thrown
+// files out.
 
-/** Every file the offline library needs, the cache it belongs in, and the hash its bytes must match (if any): what every
- *  reader has, and what this one kept by using it (a Bible edition, the words of the Hebrew and Greek, timings), read from
- *  the older corpus buckets. An edition a new corpus changed used to go with its bucket: with no signal, "KJV isn't on this
- *  phone yet" of a Bible he had downloaded (r13). Now the older copy stays and opens until the repair has brought this
- *  build's. One that did not change the install has carried over. */
+/**
+ * Every file the offline library needs, its cache and its hash, if any: what every reader has, and what this one kept
+ * by using it (a Bible, the Hebrew and Greek words, timings), read from the older corpus buckets. One that a new corpus
+ * changed stays there and opens until the repair has brought this build's.
+ */
 async function offlineLibraryPlan() {
   const plan = CORE_ASSETS.map((url) => ({ url, bucket: CORE_CACHE, hash: ASSET_INTEGRITY[url] }))
     .concat(CORPUS_PRECACHE.concat(READING_FONT_PRECACHE)
@@ -1055,16 +834,16 @@ async function offlineLibraryPlan() {
   return plan;
 }
 
-/** What is read comes before what only looks nice or helps a search: the order the missing files are fetched in. */
+/** What is read comes before what only looks nice or helps a search. */
 const FETCH_FIRST = [LETTERS, './dist/bundle-a-bible.js'];
 /** @param {{ url: string }} item */
 const turnOf = (item) => { const i = FETCH_FIRST.indexOf(item.url); return i >= 0 ? i : CORPUS_PRECACHE.includes(item.url) ? 2 : 3; };
 
-/** The files a repair is fetching now: a page that asks for one waits for that copy instead of fetching it a second time. */
+/** What a repair is fetching now: a page that asks for one waits for that copy. */
 /** @type {Map<string, Promise<void>>} */
 const _coming = new Map();
 
-/** The plan entries whose cache does not hold them right now. */
+/** The files of the plan whose cache does not hold them. */
 async function offlineMissing(asked) {
   const plan = asked || await offlineLibraryPlan();
   const open = {};
@@ -1088,11 +867,10 @@ async function offlineStatus() {
   };
 }
 
-/** A repair already running (two tabs, or a Retry after the page gave up waiting):
-    later callers share it instead of downloading every missing file again. */
+/** Shared by later callers (two tabs, a second Try again). */
 let _repairInFlight = null;
 
-/** Fetch only the missing files (2 at a time: a reader's own requests share the line), then report from the caches. */
+/** Fetch only the missing files, two at a time (the reader shares the line), then report from the caches. */
 function repairOffline() {
   if (!_repairInFlight) {
     _repairInFlight = repairOfflineOnce().finally(() => { _repairInFlight = null; });
@@ -1106,18 +884,18 @@ async function repairOfflineOnce() {
   return status;
 }
 
-/** The status check; a library that has become whole (cache-on-use filled the gaps) lets the old one go. */
+/** The state; a library that has become whole lets the old one go. */
 async function checkOffline() {
   const status = await offlineStatus();
   if (status.complete) await pruneStale([]);
   return status;
 }
 
-/** Until when the repair or an install begins no further file (HOLD_OFFLINE), and search's files stand still. */
+/** Until when the repair or an install begins no further file (HOLD_OFFLINE). */
 let _holdUntil = 0;
 
-/* WHAT HE TAPS COMES FIRST (2026-12-31). A file an open page asks the network for (a page, another Bible) counts as something he
-   waits for, for a minute at most: a line that has died holds nothing up for good. */
+/* A file an open page asks the network for counts as something the reader waits for, for a minute at most: a dead line
+   holds nothing up for good. */
 const ASKED_MS = 60000;
 /** @type {Set<{ at: number }>} those on their way */
 const _asked = new Set();
@@ -1129,7 +907,7 @@ function asked(answer) {
   answer.then(here, here);
   return answer;
 }
-/** Something he asked for needs the line. */
+/** Something the reader asked for needs the line. */
 function lineTaken() {
   const now = Date.now();
   for (const one of _asked) if (now - one.at > ASKED_MS) _asked.delete(one);
@@ -1153,73 +931,53 @@ async function repairMissing() {
         _coming.set(item.url, coming);
         await coming.finally(() => { _coming.delete(item.url); });
       } catch (_e) {
-        // Reported by the status below: a file that is still not in its cache is still missing.
+        // The state below says what is still missing.
       }
     }
   }));
   return offlineStatus();
 }
 
-// ── Activate: clean old versioned caches ────────────────────────
-
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // Claim already-open tabs BEFORE deleting their old core cache:
-    // skipWaiting() alone activates this SW but leaves existing tabs on the
-    // old controller, so the 'controllerchange' reload in sw-register.js
-    // never fires in them — and once the old cache is gone below, such a tab
-    // would 503 offline. claim() is what moves those tabs onto this SW and
-    // fires controllerchange.
+    // Before the old core cache goes: an open tab left on the old worker would have nothing offline. claim() also fires
+    // the controllerchange that reloads it.
     await self.clients.claim();
     await pruneStale(await offlineMissing());
   })());
 });
 
-/* ── THE OLD LIBRARY STAYS UNTIL THE NEW ONE IS WHOLE (REPORT #10, v06-03, 2026-09-25) ──
-   Install is best-effort for everything but the CRITICAL shell: a phone that loses signal
-   halfway through a new corpus (5 MB of Bible in one file) still installs, and activate used to
-   delete the previous vot-corpus-* / vot-core-* at once. An offline reader was then left with
-   neither copy: the Bible, Studies and Answers answered 503. Now a stale bucket is deleted only
-   once its kind's new bucket holds every file the offline library needs (offlineMissing, read
-   from the caches); until then the stale buckets holding what the new one misses stay
-   (staleToDrop), and the fetch paths fall back to them only when a fetch fails: the current
-   bucket or the network answers first. The fallback serves corpus files, pictures, fonts and
-   offline.html, never an older build's code or shell (oldCopyServes). An old corpus next to
-   new code is the trade: marks made offline on an older corpus whose paragraphs later moved
-   could sit one paragraph off, against the Bible not opening at all. The repair and the
-   status check (sent 9 s after every load, offline-library.js) prune once the new bucket is
-   whole. */
+/* ── The old library stays until the new one is whole ──
+   Install keeps what it can of everything but the CRITICAL shell, so a phone that loses its signal halfway would be
+   left with neither copy. A stale bucket goes only once the new one of its kind holds every file the library needs
+   (offlineMissing); until then it serves corpus files, pictures, fonts and offline.html when a fetch fails, never code
+   (oldCopyServes). The repair and the status check prune once the new library is whole. */
 
 /**
- * Delete the stale versioned buckets the new ones no longer need.
+ * Delete the stale buckets the new ones no longer need.
  * @param {{ bucket: string }[]} missing  offlineMissing() for the current buckets
  */
 async function pruneStale(missing) {
-  // A worker only ever prunes buckets OLDER than its own. The page sends CHECK_OFFLINE to the ACTIVE worker 9 s
-  // after every load; during an update that is the old worker, whose "stale" buckets would include the ones the
-  // new worker is installing into right then (the refutation of 2026-09-25, round 3). So: nothing is pruned while
-  // a newer worker is installing or waiting, and a bucket created after this worker's own is never touched.
+  // Only buckets older than this worker's own, and none while a newer worker installs or waits: during an update the
+  // page still asks the old worker, to whom the new one's buckets would look stale.
   const reg = self.registration;
   if (reg && (reg.installing || reg.waiting)) return;
   const keys = await caches.keys();
   const drop = []
-    // An old core bucket is worth keeping only for what it may serve offline (oldCopyServes), never for code.
+    // An old core bucket is worth keeping only for what it may serve offline, never for code.
     .concat(await staleToDrop(keys, 'vot-core-', CORE_CACHE, missing.filter((m) => oldCopyServes(m.url)), true))
     .concat(await staleToDrop(keys, 'vot-corpus-', CORPUS_CACHE, missing));
-  // One-day design (2026-07-31): the download-on-demand font bucket.
-  // Fonts are all vendored + corpus-cached now; reclaim the space.
+  // A bucket of fonts from before they came with the app.
   if (keys.includes('vot-fonts-v1')) drop.push('vot-fonts-v1');
   await Promise.all(drop.map((key) => caches.delete(key)));
 }
 
 /**
- * The stale buckets of one kind that hold nothing the current one misses. Newest first (caches.keys()
- * lists buckets in creation order), a stale bucket is kept while it holds a missing file no bucket kept so
- * far holds: two short installs in a row (the 5 MB Bible failing twice on a weak signal) keep the bucket
- * that still has the Bible, not merely the newest one.
+ * The stale buckets of one kind that hold nothing the current one misses. Newest first, one is kept while it holds a
+ * missing file no kept one holds: after two short installs the Bible may be only in the older.
  */
 async function staleToDrop(keys, prefix, current, missing, trim = false) {
-  // caches.keys() is in creation order: only the buckets created before this worker's own are its to judge.
+  // caches.keys() is in the order they were made: only those before this worker's own are its to judge.
   const own = keys.indexOf(current);
   if (own < 0) return [];
   const stale = keys.slice(0, own).filter((k) => k.startsWith(prefix));
@@ -1232,8 +990,7 @@ async function staleToDrop(keys, prefix, current, missing, trim = false) {
     for (const url of need) if (await cache.match(url)) held.push(url);
     if (held.length) {
       need = need.filter((u) => !held.includes(u));
-      // trim (old core buckets, lw-engine-22 LOW 5): a bucket kept for a picture or a font keeps only those, not the
-      // ~4 MB of code and CSS it can never serve (oldCopyServes); on a full phone that space is the squeeze.
+      // trim: an old core bucket kept for a picture or a font keeps only those, not 4 MB of code it can never serve.
       if (trim) await keepOnly(cache, held);
     } else drop.push(key);
   }
@@ -1248,33 +1005,29 @@ async function keepOnly(cache, urls) {
       const k = typeof req === 'string' ? req : req.url;
       if (!urls.includes(k) && !tails.some((t) => t !== '/' && k.endsWith(t))) await cache.delete(req);
     }
-  } catch (_e) { /* a bucket that cannot be trimmed is kept whole, as before */ }
+  } catch (_e) { /* kept whole */ }
 }
 
-/** The current build's copy: this core bucket, then this corpus bucket. Never an older bucket. */
+/** This build's copy, never an older bucket's. */
 async function matchCurrent(request, opts) {
   return (await (await caches.open(CORE_CACHE)).match(request, opts))
     || (await (await caches.open(CORPUS_CACHE)).match(request, opts));
 }
 
-/** Files an older build's copy can stand in for offline: pictures, fonts, the offline page. Never code:
-    an old bundle next to the new ones is a crash at best and old code writing new stores at worst (the
-    hazard index.html's own reload guards). */
+/**
+ * What an older build's copy can stand in for offline: pictures, fonts, the offline page. Never code: an old bundle
+ * beside new ones crashes, or writes new stores.
+ */
 function oldCopyServes(url) {
   return /\.(jpe?g|png|webp|gif|svg|ico|woff2?|ttf|otf)$/i.test(url) || /\/offline\.html$/.test(url);
 }
 
-/* ── THIS BUILD'S BYTES, OR NOT KEPT (sweep W27, 2026-10-13) ──
-   A file this worker's buckets lack goes to the network, and right after a deploy the network holds the NEXT
-   build: its code ran inside this page, and its corpus files were kept under this build's name. Now every
-   file the build names a hash for (ASSET_INTEGRITY for code, ASSET_REVISIONS for the corpus, the timings and
-   the reading fonts) is kept only when its bytes are this build's. Another build's are never kept, and the
-   worker asks for its own update at once, so the page reloads onto that build (sw-register) instead of at the
-   next check. Until then: code and timings answer 503 (another build's code is a crash at best, and
-   timings belong to the recordings list of the build that made them: over another build's they light the
-   wrong words), and corpus text is the other build's for now, marked (otherBuildCopy) so search never keeps
-   an index built from it. Offline, an older library's file stands in the same way: carried into this
-   build's bucket when its bytes are this build's, else text marked and timings refused. */
+/* ── This build's bytes, or not kept ──
+   Right after a deploy the network holds the next build. A file with a hash (ASSET_INTEGRITY, ASSET_REVISIONS) is kept
+   only when its bytes are this build's; another build's makes the worker ask for its own update at once. Until then
+   code and timings answer 503 (timings belong to the recordings of their build, and would light the wrong words), and a
+   corpus text is shown but marked (otherBuildCopy), so that search keeps no index of it. Offline an older library's
+   file stands in the same way. */
 
 /** The read-along timing files (src/data/audio-sync*.js, bible-sync-<edition>.js). */
 const TIMING_FILE = /\/src\/data\/(?:audio-sync(?:-[a-z0-9-]+)?|bible-sync-[a-z0-9-]+)\.js$/;
@@ -1285,15 +1038,15 @@ function scopeKey(url) {
   return path.startsWith(SW_DIR) ? './' + path.slice(SW_DIR.length) : null;
 }
 
-/** Whether a response's bytes are `want` (read from a clone: the response itself stays unread). */
+/** Whether a response's bytes are `want`, read from a clone. */
 async function isThisBuilds(response, want) {
   return (await sha256Stripped(await response.clone().arrayBuffer())) === want;
 }
 
-/** The network holds another build: look for it now, not at the page's next check (at most once a minute). With
-    `failed` (a 503: another build's code or timings, so what the page asked for did not load), also tell the pages
-    (ANOTHER_BUILD); the build reg.update() finds takes over on its own once installed (takeOver). Another build's TEXT is
-    served (marked) and told nobody: the reader is reading it. @param {boolean} [failed] */
+/**
+ * The network holds another build: look for it now (at most once a minute). With `failed`, what the page asked for did
+ * not load, and the pages are told (ANOTHER_BUILD). @param {boolean} [failed]
+ */
 let _updateAskedAt = 0;
 function askForUpdate(failed) {
   if (failed) try {
@@ -1309,7 +1062,8 @@ function askForUpdate(failed) {
 
 /**
  * Another build's corpus file, for this page to read for now: its bytes and one more line, which puts its path on
- * window.__votOtherCorpus (search/cache.js: an index built from it is never kept). Not a script: served as it is.
+ * window.__votOtherCorpus (index.html's loader; search/cache.js never keeps an index built from it). Not a script:
+ * served as it is.
  * @param {Response} response
  * @param {string} key  its scopeKey
  */
@@ -1325,32 +1079,16 @@ async function otherBuildCopy(response, key) {
   return new Response(out, { status: response.status, statusText: response.statusText, headers });
 }
 
-// ── Message: the page asks a waiting build to take over ────
-// A build skips waiting by itself once it has installed (takeOver above), so this is the second door: a page
-// that finds a build waiting all the same (sw-register.js, step 4) asks, and it takes over. No conditions:
-// from 2026-10-23 to 2026-11-20 (up1) it refused while another window was on screen or busy.
+// A build skips waiting by itself (takeOver). This is the second door: a page that finds one waiting all the same asks
+// (sw-register.js).
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     const work = takeOver();
     if (typeof event.waitUntil === 'function') event.waitUntil(work);
   }
-  // GET_VERSION — let the PAGE ask which build is actually serving it.
-  //
-  // Added 2026-08-11 after a long misdiagnosis: the owner could not distinguish
-  // "my change is live but the cache is stale" from "my change was never
-  // published", because nothing in the app reported a build identity. Both look
-  // identical from the reader's chair (old content on screen), and the natural
-  // response — clearing caches — cannot fix an unpushed branch, so the real cause
-  // stayed hidden across several attempts.
-  //
-  // CACHE_VERSION cannot be baked into the page or a bundle: it is a hash OVER
-  // those files (see tools/sync-sw-version.js), so writing it into one of them
-  // would be circular. The service worker is the only place that both knows the
-  // version and is excluded from the hashed set — so the page asks it.
-  // B5: the offline library's status and repair (offlineStatus / repairOffline
-  // above). Answered on the caller's MessageChannel port, like GET_VERSION.
-  // waitUntil keeps the worker alive through a repair's downloads; a failure to
-  // read the caches answers "not complete", never "complete".
+  // GET_VERSION: which build serves the page. CACHE_VERSION is a hash over the page's own files, so only the worker can
+  // know it.
+  // CHECK_OFFLINE, REPAIR_OFFLINE: answered on the caller's port. A failure to read the caches answers "not complete".
   if (event.data && event.data.type === 'HOLD_OFFLINE') _holdUntil = Date.now() + 3000;
   if (event.data && (event.data.type === 'CHECK_OFFLINE' || event.data.type === 'REPAIR_OFFLINE')) {
     const work = (event.data.type === 'REPAIR_OFFLINE' ? repairOffline() : checkOffline())
@@ -1364,9 +1102,9 @@ self.addEventListener('message', (event) => {
       });
     if (typeof event.waitUntil === 'function') event.waitUntil(work);
   }
-  // OLDER_TABS: whether a tab of an older build is open, for the mover of photos and voice notes (src/utils/media-move.js). Every
-  // build answers BUSY (src/utils/sw-register.js); one that looks where they are moved to says `kept`. 2: one is; 1: a tab says
-  // nothing (asleep, or still loading); 0: none.
+  // OLDER_TABS: whether a tab of an older build is open, for the mover of photos and voice notes
+  // (src/utils/media-move.js). Every build answers BUSY (src/utils/sw-register.js); one that looks where they are moved
+  // to says `kept`. 2: one is; 1: a tab says nothing (asleep, or still loading); 0: none.
   if (event.data && event.data.type === 'OLDER_TABS') {
     const ask = (tab) => new Promise((says) => {
       const { port1, port2 } = new MessageChannel();
@@ -1383,8 +1121,7 @@ self.addEventListener('message', (event) => {
       cacheVersion: CACHE_VERSION,
       corpusVersion: CORPUS_VERSION,
     };
-    // Prefer the MessageChannel port the caller supplied; fall back to posting
-    // back to the asking client so a portless caller still gets an answer.
+    // The caller's port, or the client that asked without one.
     if (event.ports && event.ports[0]) {
       event.ports[0].postMessage(reply);
     } else if (event.source) {
@@ -1393,15 +1130,11 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// ── Song votes: Background Sync drains the outbox (sy4-3) ───────
-// Corbin 2026-10-22: a 👍 made with no signal sends when the link is back, even
-// with the app closed. The page keeps the outbox in IDB ('votreader' / meta /
-// 'song-votes-outbox', utils/song-votes.js) and registers the 'song-votes' sync
-// tag when a send fails; the browser fires it once online. Only 👍 or its
-// clearing is ever in it (👎 never leaves the device). The Worker is idempotent
-// per (install, song, at): a vote the page also sent is harmless. The database
-// is opened at its current version only: a worker must never create or
-// upgrade the app's database (an upgrade here is aborted).
+// ── Song votes, sent when the link is back ──
+// The page keeps them in IDB ('votreader' / meta / 'song-votes-outbox', utils/song-votes.js) and asks for the sync
+// 'song-votes' when a send fails. Only a like or its clearing is ever in it. A vote sent twice is harmless
+// (votes/README.md). The database is opened at its current version only: a worker must never make or upgrade the app's
+// database.
 const SONG_VOTE_URL = 'https://votes.votreader.workers.dev/v1/vote';
 const SONG_VOTE_OUTBOX = 'song-votes-outbox';
 const SONG_VOTE_MAX_AGE_MS = 89 * 24 * 3600 * 1000;
@@ -1531,7 +1264,7 @@ async function drainSongVotes() {
     const db2 = await openAppDb();
     if (db2) {
       try {
-        // Remove what was sent, unless a newer vote for the song took its place meanwhile.
+        // Remove what was sent, unless a newer vote for the song took its place.
         await metaOp(db2, 'readwrite', (store, done) => {
           readMetaEntry(store, SONG_VOTE_OUTBOX, (curRaw) => {
             if (curRaw === null) { done(undefined); return; }
@@ -1549,7 +1282,7 @@ async function drainSongVotes() {
       }
     }
   }
-  // A rejection asks the browser to fire the sync again later (its own backoff).
+  // A rejection makes the browser fire the sync again later.
   if (kept) throw new Error('song votes wait for the network');
 }
 
@@ -1558,12 +1291,9 @@ self.addEventListener('sync', (event) => {
   if (event.tag === 'mail') event.waitUntil(navigator.locks ? navigator.locks.request(MAIL_DB, drainMail) : drainMail());
 });
 
-// ── A message to the maker: Background Sync empties the outbox (ov3-mail) ──
-// utils/mailbox.js keeps each message as 'out:<id>' in a database of its own
-// ('votreader-mail', store 'box') and asks for the sync 'mail' when it is sent,
-// so one written offline goes later with the app closed. The Worker takes the
-// same id once (mail/README.md). The lock keeps this and an open page from
-// sending the same pictures twice.
+// ── A message to the maker, sent when the link is back ──
+// utils/mailbox.js keeps each as 'out:<id>' in 'votreader-mail' / 'box' and asks for the sync 'mail'. The server takes
+// an id once (mail/README.md). The lock keeps this and an open page from sending the same pictures twice.
 const MAIL_URL = 'https://mail.votreader.workers.dev/v1/message';
 const MAIL_DB = 'votreader-mail';
 
@@ -1603,70 +1333,53 @@ async function drainMail() {
   }
 }
 
-// ── Fetch: cache-first for core, cache-on-use for corpus ────────
-
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   if (event.request.method !== 'GET') return;
-  // Same-origin only. Cross-origin requests (Garden images on github.com /
-  // *.githubusercontent.com) pass straight to the network — the SW caches
-  // nothing for them and shouldn't proxy opaque cross-origin responses. (This
-  // is why the Garden is the one online-only feature on web; see offline.html.)
+  // Other origins (the Garden's pictures) go straight to the network.
   if (url.origin !== self.location.origin) return;
 
-  // Recordings saved for offline on the web (cf1): the player points a saved
-  // one at <scope>/offline-audio/<tag>/<file>.mp3 and this answers from
-  // OFFLINE_AUDIO_CACHE, byte ranges included (Safari will not play media
-  // without 206s). A saved one comes here whatever the signal (downloads brief
-  // 2026-10-23, item 2); one not saved streams from GitHub's own URL.
+  // Saved recordings: the player asks for <scope>/offline-audio/<tag>/<file>.mp3, whatever the signal; one not saved
+  // streams from its own URL.
   const savedAudio = OFFLINE_AUDIO_PATH.exec(url.pathname);
   if (savedAudio) {
     event.respondWith(offlineAudioResponse(event.request, OFFLINE_AUDIO_RELEASES + savedAudio[1] + '/' + savedAudio[2]));
     return;
   }
 
-  // The on-device meaning search (src/search/semantic.js): its files are kept in their own
-  // cache, fetched once and never again (see SEMANTIC_CACHE).
+  // The files of the search by meaning (SEMANTIC_CACHE).
   if (SEMANTIC_PATH.test(url.pathname)) {
     event.respondWith(semanticResponse(event, SEMANTIC_MANIFEST.test(url.pathname)));
     return;
   }
 
-  // What's new (up1): the list the deploy writes beside index.html after the release is built, so no build's
-  // precache or integrity map can name it. Straight to the network, never kept: an old copy would announce an
-  // older release. Offline the page says nothing.
+  // The deploy writes it after the build, so no hash can name it, and an old copy would announce an old release.
   if (url.pathname === SW_DIR + 'whats-new.json') return;
 
-  // An older build's page asking for a screen bundle this build folded into bundle-d (lz1): reload it onto this build.
+  // An older build's page asking for a screen bundle that is now in bundle-d: reload it onto this build.
   if (url.pathname.startsWith(SW_DIR) && RETIRED_SCREEN_FILE.test(url.pathname.slice(SW_DIR.length))) {
     event.respondWith(retiredScreenResponse(url.pathname));
     return;
   }
 
-  // A shared link (…/app/the-wide-path?p=letter:the-wide-path:3, src/utils/passage-link.js) and a page's own address
-  // (…/app/the-wide-path, src/utils/page-names.js): the small file at that name is for the messenger's card. Here the app opens on
-  // it at once, with no signal too; index.html's head reads the name.
+  // A page's own address (src/utils/page-names.js) or a shared link: the small file at that name is for a messenger's
+  // card. Here the app opens at once, with no signal too; index.html's head reads the name.
   if (event.request.mode === 'navigate' && url.pathname.startsWith(SW_DIR) && PAGE_NAME.test(url.pathname.slice(SW_DIR.length))) {
     event.respondWith(LINK_ASK.test(url.search) ? Response.redirect(new URL(SW_DIR + url.search, url).href)
       : asked(matchCurrent('./index.html', { ignoreSearch: true }).then((shell) => shell || coreFirst(event.request))));
     return;
   }
 
-  // Songs of the Letters (2026-09-24, catalog-schema.md "App side"). On the
-  // PWA's own origin, beside /app/: the mp3 shards (/songs-<n>/) PASS THROUGH —
-  // 3 MB range-requested media the SW must not proxy or pin — and the catalog,
-  // covers and lyrics (/songs/) are stale-while-revalidate: shown at once from
-  // the last copy, refreshed for next time. (The APK never registers this
-  // worker; it reaches the same host cross-origin, straight to the network.)
-  // The catalog itself is network-first (n3-06, networkFirstCatalog).
+  // The songs, beside /app/ on the same origin: their sound (/songs-<n>/) passes through; catalog, covers and words are
+  // kept. The catalog asks the network first (networkFirstCatalog).
   if (/^\/songs-\d+\//.test(url.pathname)) return;
   if (url.pathname === '/songs/catalog.json') {
     event.respondWith(networkFirstCatalog(event));
     return;
   }
-  // platform-8: a cover is named by its song id and never changes, so a kept one answers alone; a lyric is text a
-  // correction can reach, so it stays stale-while-revalidate (the audit measured those asks as mostly 304s).
+  // A cover never changes, so a kept one answers alone. A lyric can be corrected: shown from the copy, and asked for
+  // again.
   if (url.pathname.startsWith('/songs/thumbs/')) {
     event.respondWith(cacheFirstSongFile(event.request));
     return;
@@ -1677,28 +1390,10 @@ self.addEventListener('fetch', (event) => {
   }
 
   const filename = url.pathname.split('/').pop();
-  // SW1: the dist corpus bundles AND the raw-injected corpus DATA files
-  // (src/data/bible-studies.js + the bible-<code>.js alt-translations) are served
-  // from the stable corpus cache, so Studies + alt-translations work offline like
-  // the rest of the reader (studies precached on install; translations on use).
-  // ANY runtime-injected src/data/*.js belongs in the STABLE corpus cache. This
-  // was `/src/data/bible-[a-z-]+\.js$/` and therefore missed
-  // src/data/scripture-web-data.js (2.6 MB, injected by ScriptureWebScreen), which
-  // fell through to coreFirst — where it is not in CORE_ASSETS, so it was never
-  // cached on use and the Scripture Web could not work offline at all. It only
-  // appeared to work because CORPUS_PRECACHE lists it and coreFirst's
-  // caches.match() searches EVERY bucket, so an install-time precache hit covered
-  // for the miss; if that best-effort precache failed, the screen was
-  // network-only forever. Every file this pattern can match is large,
-  // version-stamped corpus data by nature (the alternate translations,
-  // bible-studies, the cross-reference graph), so the general rule is correct and
-  // survives the next data file landing here. Keep in sync with
-  // tools/list-runtime-src-assets.js, which derives the same set for the deploy.
+  // Every src/data/*.js the page injects, and the corpus bundles, by a general rule: a name left out fell through to
+  // coreFirst and was never kept on use. In step with tools/list-runtime-src-assets.js.
   const isCorpusData = /\/src\/data\/[a-z0-9-]+\.js$/.test(url.pathname);
-  // Reading Fonts ride the stable corpus cache too (never change; must
-  // not re-download on app-version bumps). corpusFirst also caches-on-use,
-  // so a font missed by the best-effort install precache still becomes
-  // offline-permanent the first time it renders.
+  // The reading fonts too: one the install missed is kept the first time it is drawn.
   const isReadingFont = url.pathname.includes('/fonts/reading/');
   if (CORPUS_BUNDLES.has(filename) || isCorpusData || isReadingFont) {
     event.respondWith(asked(corpusFirst(event.request)));
@@ -1710,21 +1405,18 @@ self.addEventListener('fetch', (event) => {
 
 async function coreFirst(request) {
   const navigate = request.mode === 'navigate';
-  // A navigation with a query (a ?p= share link, a ?utm= tag) boots this build's cached shell online too
-  // (W27): the network's index.html may be the next build's, next to this build's cached bundles.
+  // A navigation with a query boots this build's shell: the network's index.html may be the next build's.
   const cached = await matchCurrent(request, navigate ? { ignoreSearch: true } : undefined);
   if (cached) return cached;
 
   try {
     const response = await fetch(request);
-    // W27: code this build names a hash for is this build's bytes, kept, or a 503 (THIS BUILD'S BYTES above).
-    // Not a navigation: install guarantees this build's shell in its bucket, and a document the network
-    // answered is reloaded onto its own worker when that worker claims it (sw-register).
+    // Code with a hash is this build's, or a 503. Not a navigation: a document the network answered reloads onto its
+    // own worker (sw-register).
     const key = navigate ? null : scopeKey(request.url);
     const want = key && ASSET_INTEGRITY[key];
-    // h1104-19: a picture, icon or UI font the install's best-effort pass missed is kept here too, when its bytes are
-    // this build's (ASSET_REVISIONS), or it showed online and never offline. Another build's is shown, never kept:
-    // a picture is not code, so it is no reason for a 503.
+    // A picture or UI font the install missed is kept when its bytes are this build's. Another build's is shown, not
+    // kept.
     const revision = !want && key && ASSET_REVISIONS[key];
     if ((want || revision) && response.ok && !response.redirected) {
       if (!(await isThisBuilds(response, want || revision))) {
@@ -1736,17 +1428,14 @@ async function coreFirst(request) {
     }
     return response;
   } catch (_e) {
-    // Offline: an older build's copy of a picture or font, kept while this build's library is
-    // incomplete (pruneStale). Never an older build's code (oldCopyServes).
+    // Offline: an older build's picture or font (pruneStale), never its code.
     if (request.mode !== 'navigate' && oldCopyServes(new URL(request.url, self.location.origin).pathname)) {
       const kept = await caches.match(request);
       if (kept) return kept;
     }
     if (request.mode === 'navigate') {
-      // SW-2: a deep link carrying a query string (…/index.html?x=1, …/?utm=…) misses
-      // the exact-match cache; fall back to the precached shell (ignoreSearch) so the
-      // app still boots offline, before serving the offline page. THIS build's shell:
-      // a kept older core bucket holds an older index.html, and it was created first.
+      // An address with a query boots this build's own shell offline too: a kept older bucket holds an older
+      // index.html, and was made first.
       const shell = await matchCurrent('./index.html', { ignoreSearch: true });
       if (shell) return shell;
       const offline = (await matchCurrent('./offline.html')) || (await caches.match('./offline.html'));
@@ -1756,10 +1445,7 @@ async function coreFirst(request) {
   }
 }
 
-/* The songs bucket. Not versioned by CACHE_VERSION or CORPUS_VERSION, so a
-   deploy's activate leaves it alone (it deletes only stale vot-core-* /
-   vot-corpus-*): the catalog and covers belong to the songs sites, which
-   publish on their own day, not to this build. */
+/* No version, so a deploy leaves it alone: the songs are published on days of their own. */
 const SONGS_CACHE = 'vot-songs-v1';
 
 async function staleWhileRevalidate(event) {
@@ -1767,15 +1453,14 @@ async function staleWhileRevalidate(event) {
   const cache = await caches.open(SONGS_CACHE);
   const cached = await cache.match(request);
   const network = fetch(request).then(async (response) => {
-    // Only a clean answer replaces the copy: never a 404, a 5xx, or a redirect
-    // (a captive portal's page would otherwise become "the catalog").
+    // Never a 404, a 5xx or a redirect: a captive portal's page would become the catalog.
     if (response && response.ok && !response.redirected) {
       try { await cache.put(request, response.clone()); } catch (_e) { /* quota: still serve */ }
     }
     return response;
   }).catch(() => null);
   if (cached) {
-    // The refresh outlives this response: keep the worker alive until it lands.
+    // Keep the worker alive until the refresh lands.
     if (typeof event.waitUntil === 'function') event.waitUntil(network);
     return cached;
   }
@@ -1783,7 +1468,7 @@ async function staleWhileRevalidate(event) {
   return response || new Response('Songs not available offline', { status: 503, statusText: 'Service Unavailable' });
 }
 
-/** A song's cover: the kept copy, else the network's, kept when it answers cleanly (platform-8). */
+/** A song's cover: the kept copy, else the network's. */
 async function cacheFirstSongFile(request) {
   const cache = await caches.open(SONGS_CACHE);
   const cached = await cache.match(request);
@@ -1796,10 +1481,8 @@ async function cacheFirstSongFile(request) {
   return response || new Response('Songs not available offline', { status: 503, statusText: 'Service Unavailable' });
 }
 
-/* TAKEN DOWN, DROPPED (platform-8, audit 2026-11-23). Covers and lyrics stayed in the songs bucket after their song
-   was hidden or delisted (537 of 2,150 songs hidden then). A fresh catalog drops every kept cover and lyric of a song
-   it hides or no longer lists, on any link (it fetches nothing). A catalog that lists no songs drops nothing: that is
-   a broken answer, not a takedown of the whole catalog. */
+/* A fresh catalog drops the kept covers and words of every song it hides or no longer lists. One that lists no songs is
+   a broken answer and drops nothing. */
 const SONG_FILE = /^\/songs\/(?:thumbs\/\d+|lyrics)\/([0-9a-f]{12})\.(?:webp|json)$/;
 async function pruneSongFiles(catalogResponse) {
   let catalog = null;
@@ -1816,17 +1499,12 @@ async function pruneSongFiles(catalogResponse) {
   }
 }
 
-/* n3-06: the catalog is the one songs file that changes in place (a takedown
-   hides a song, a publish adds some), so the network's answer wins: stale-while-
-   revalidate answered with the previous launch's copy and a takedown reached a
-   web reader a launch late. The copy answers only when the network fails,
-   answers badly (not ok, or redirected: a captive portal), or takes longer than
-   SONGS_CATALOG_WAIT_MS; a slow answer still lands for the next ask. Covers
-   and lyrics are named by song id and never change: they stay SWR. */
+/* The catalog changes in place (a song taken down, others added), so the network's answer wins. The copy answers when
+   the network fails, answers badly (not ok, or redirected), or takes longer than this; a slow answer still lands for
+   the next ask. */
 const SONGS_CATALOG_WAIT_MS = 4000;
 
-/* The copy, marked X-VOT-Fallback: 1 so the page (song-catalog.js) knows it got
-   no fresh answer and asks again when the link returns. */
+/* Marked X-VOT-Fallback: 1, so that the page (song-catalog.js) asks again when the link returns. */
 function markedCopy(cached) {
   try {
     const headers = new Headers(cached.headers);
@@ -1850,7 +1528,7 @@ async function networkFirstCatalog(event) {
     }
     return response;
   }).catch(() => null);
-  // The request outlives a copy answered after the wait: keep the worker alive until it lands.
+  // Keep the worker alive until a late answer lands.
   if (typeof event.waitUntil === 'function') event.waitUntil(network);
   let timer = null;
   const late = new Promise((resolve) => { timer = setTimeout(() => resolve('late'), SONGS_CATALOG_WAIT_MS); });
@@ -1863,25 +1541,16 @@ async function networkFirstCatalog(event) {
   return response || new Response('Songs not available offline', { status: 503, statusText: 'Service Unavailable' });
 }
 
-/* mw16 (seam walk 2026-10-22, O2): a letter's song covers came only from the
-   covers a reader had already seen online, so a letter first opened offline
-   showed the plain note tile. After a fresh catalog, the 256 px cover of every
-   listed song (~8.6 KB each: 1,613 covers were 13.85 MB on 11-23, and it grows
-   with the catalog) is fetched into the songs
-   bucket in the background: a pause first so a launch's own requests go
-   ahead, a few at a time, only the ones the bucket lacks (covers are named by
-   song id and never change), and it stops at the first network failure. One
-   run at a time: a catalog that lands during a run is warmed right after it
-   (the newest one only); an interrupted run continues after the next catalog.
-   Never on Data Saver or mobile data (web-platform-n2, audit 2026-11-23): there
-   the covers come as the reader sees them. */
+/* After a fresh catalog the covers the bucket lacks are fetched behind everything else, or a letter first opened
+   offline had none: after a pause, a few at a time, one run at a time, until the first network failure. Never on Data
+   Saver or mobile data. */
 const SONG_THUMB_WARM_DELAY_MS = 15000;
 const SONG_THUMB_WARM_AT_ONCE = 3;
 const SONG_THUMB_ID = /^[0-9a-f]{12}$/;   // audio-track.js SONG_ID: the page builds no cover URL for any other id
 let songThumbWarm = null;
 let songThumbWarmNext = null;
 
-/** Data Saver, or the browser says mobile data (Chrome gives a worker navigator.connection; elsewhere it cannot tell). */
+/** Data Saver, or the browser says mobile data (only Chrome can tell). */
 function meteredLink() {
   const conn = self.navigator && /** @type {any} */ (self.navigator).connection;
   return !!(conn && (conn.saveData || conn.type === 'cellular'));
@@ -1899,7 +1568,7 @@ async function drainSongThumbWarm() {
     songThumbWarmNext = null;
     try { await runSongThumbWarm(run); } catch (_e) { /* best effort: the next catalog tries again */ }
   }
-  // The same synchronous step as the last check above: no catalog can queue in between and be dropped.
+  // In the same step as the last check above: no catalog can queue in between and be dropped.
   songThumbWarm = null;
 }
 
@@ -1943,33 +1612,23 @@ async function corpusFirst(request) {
   }
 
   try {
-    // cache:'reload' for the same reason the install precache uses it — this
-    // response gets PINNED under the versioned corpus key until the next
-    // CORPUS_VERSION bump, so it must not come from a stale HTTP-cache copy.
+    // Past the HTTP cache: this answer is kept until the next CORPUS_VERSION.
     const response = await fetch(request, { cache: 'reload' });
-    // SW-4: don't cache a REDIRECTED response — corpus URLs are exact same-origin
-    // file paths with no expected redirect, so a redirect signals something unusual
-    // (a captive portal / proxy); caching it would pin the wrong bytes under the
-    // corpus URL. response.ok already excludes 4xx/5xx.
+    // A redirect is a portal or a proxy, not the file.
     if (response.ok && !response.redirected) {
-      // W27: another build's bytes are never kept under this build's name (THIS BUILD'S BYTES above).
       if (want && !(await isThisBuilds(response, want))) {
         if (TIMING_FILE.test(key)) { askForUpdate(true); return new Response('Another build\'s timings', { status: 503, statusText: 'Service Unavailable' }); }
         askForUpdate();
         return otherBuildCopy(response, key);
       }
       const cache = await caches.open(CORPUS_CACHE);
-      // SW2: await the put so respondWith keeps the SW alive until the corpus
-      // bytes are committed — a fire-and-forget put can be killed mid-write,
-      // forcing a re-fetch. Guard it so a cache-write failure (e.g. quota) still
-      // serves the response we already hold.
+      // Awaited, or the worker may be stopped mid-write. A full store still serves what we hold.
       try { await cache.put(request, response.clone()); } catch (_e) { /* still serve */ }
     }
     return response;
   } catch (_e) {
-    // Offline: the previous corpus, kept while this one is incomplete (pruneStale), still reads. A file whose
-    // bytes are this build's is carried into this build's bucket; another build's text is marked, and its
-    // timings never paint over this build's recordings (W27).
+    // Offline: the previous corpus still reads (pruneStale). A file whose bytes are this build's moves into this
+    // build's bucket; another's text is marked, and its timings are refused.
     try {
       if (want && await copyForward(await caches.open(CORPUS_CACHE), key, 'vot-corpus-', CORPUS_CACHE)) {
         const carried = await matchCurrent(request);
@@ -1987,36 +1646,28 @@ async function corpusFirst(request) {
   }
 }
 
-/* ── Recordings saved for offline on the web (cf1, Corbin 2026-09-26) ──
-   The page saves a recording through the relay (audio.votreader.workers.dev: the
-   release downloads answer without CORS) into OFFLINE_AUDIO_CACHE, keyed by its
-   GitHub URL, and plays it from <scope>/offline-audio/<tag>/<file>.mp3. This is
-   the reader's own data: activate never deletes it (pruneStale touches only stale
-   vot-core-* / vot-corpus-*), and only the reader's Remove does. A media element
-   asks in byte ranges (Safari's first ask is bytes=0-1, and it will not play a
-   file answered without a 206), so a range is cut from the stored bytes. */
+/* ── Recordings saved for offline ──
+   The page saves one through the relay (release downloads answer without CORS), keyed by its GitHub URL, and plays it
+   from <scope>/offline-audio/<tag>/<file>.mp3. The reader's own: only the reader's Remove deletes it. A range is cut
+   from the stored bytes: Safari plays nothing answered without a 206. */
 const OFFLINE_AUDIO_CACHE = 'vot-offline-audio-v1';
 
-/* MEANING SEARCH, KEPT (path to 500, 2026-10-05). The on-device model, its runtime and the
-   passage vectors (~70 MB, <scope>/semantic/) are fetched once, in the background
-   (sw-register.js warmMeaningSearch) or when Search first needs them, and kept in their own
-   cache: no deploy deletes it (pruneStale touches only vot-core-* / vot-corpus-*). Every file
-   but the manifest is named by its version or its bytes (units-<sha>.bin), so a stored copy is
-   never stale: cache-first, forever. The manifest names the current ones and is asked of the
-   network first, the stored one answering offline; semantic.js deletes the files it no longer
+/* ── The search by meaning, kept ──
+   Its model, runtime and passage vectors (~70 MB, <scope>/semantic/), fetched once, in the background (sw-register.js
+   warmMeaningSearch) or when Search first needs them. Every file but the manifest is named by its version or its bytes,
+   so a copy is never stale. The manifest is asked of the network first; semantic.js deletes the files it no longer
    names. */
 const SEMANTIC_CACHE = 'vot-semantic-v1';
 const SEMANTIC_PATH = /\/semantic\/[A-Za-z0-9][A-Za-z0-9._/-]{0,120}$/;
 const SEMANTIC_MANIFEST = /\/semantic\/manifest\.json$/;
 
-/** The files on their way (web-platform-n1): a second ask for one waits for the first's copy, never a second download. */
+/** On their way: a second ask waits for the first's copy. */
 /** @type {Map<string, Promise<void>>} */
 const semanticInFlight = new Map();
 
-/* SEARCH'S FILES STAND BACK (2026-12-31). 45 MB nobody asked for came down beside a letter's voice: on a line of 0.8 Mbit/s it
-   spoke 42 s after his tap and stopped again. Asking before each file was not enough, one of them is 34 MB. So while something he
-   asked for needs the line the download is cut, and goes on afterwards from the byte it had reached. Whether a recording needs it
-   only the page knows: it is asked while a file comes (LINE, src/utils/sw-register.js, answered with HOLD_OFFLINE). */
+/* These 45 MB stand back while something the reader asked for needs the line: the download is cut, and goes on from the
+   byte it had reached. Only the page knows whether a recording needs it: it is asked while a file comes (LINE,
+   src/utils/sw-register.js, answered with HOLD_OFFLINE). */
 const LINE_LOOK_MS = 500;
 /** semantic.js gives a file up that sends nothing for 45 s: a held one sends a byte it has in hand this often. */
 const HELD_BYTE_MS = 20000;
@@ -2028,7 +1679,7 @@ async function askForLine() {
   } catch (_e) { /* nobody to ask */ }
 }
 
-/** A file behind whatever he asks for. @param {any} request @returns {Promise<Response>} */
+/** A file behind whatever the reader asks for. @param {any} request @returns {Promise<Response>} */
 async function fetchBehind(request) {
   await askForLine();
   for (const till = Date.now() + HELD_BYTE_MS; lineTaken() && Date.now() < till;) await lookAgain();
@@ -2108,7 +1759,7 @@ async function semanticResponse(event, networkFirst) {
       const kept = await cache.match(request);
       if (kept) return kept;
     } else {
-      // set in the same step as the look above: an ask that comes while this one waits for its answer finds it
+      // in the same step as the look above: a later ask finds it
       semanticInFlight.set(request.url, new Promise((res) => { landed = () => { semanticInFlight.delete(request.url); res(); }; }));
     }
   }
@@ -2121,13 +1772,8 @@ async function semanticResponse(event, networkFirst) {
     const hit = await cache.match(request);
     return hit || new Response('Not available offline', { status: 503, statusText: 'Service Unavailable' });
   }
-  // a redirect is a captive portal or a proxy, not the file: never pinned (SW-4). A store that refuses the
-  // copy (full storage, common on iOS) loses only the copy: the page still gets the good download, which
-  // used to become a 503 and turn meaning search off for the session (sweep W35).
-  // THE ANSWER AT ONCE (web-platform-n1, audit 2026-11-23): the page gets the response as soon as its headers
-  // arrive and the copy is stored as the bytes stream in. Awaiting the store held the headers back until the whole
-  // file was in, and semantic.js gives up on a file that sends nothing for 45 s: under about 7 Mbps the meaning
-  // files never arrived, and the worker's orphaned downloads ran on beside the next try.
+  // A redirect is a portal or a proxy: never kept. A full store loses only the copy. The answer goes out as soon as its
+  // headers arrive and is stored as it streams: semantic.js gives up on a file that sends nothing for 45 s.
   if (response && response.ok && !response.redirected) {
     const store = cache.put(request, response.clone()).catch(() => { /* full store: served, not kept */ }).then(done);
     if (typeof event.waitUntil === 'function') event.waitUntil(store);
@@ -2137,18 +1783,13 @@ async function semanticResponse(event, networkFirst) {
   return response;
 }
 
-/* THE RETIRED SCREEN BUNDLES (lz1, 2026-10-13). bundle-e..h.js and screens-e..h.min.css were folded into bundle-d.js
-   and app.min.css; no build after that one asks for them and the server no longer has them. An OLDER build's page that
-   this worker claims still lazy-loads them by name when the reader opens Settings, Search, the Scripture Web, Notes or the
-   Listening Library. Their sw-register reloads a claimed page only when it started controlled (this one's also when
-   another build claims it, sweep W26), so a page whose first worker claimed it never learns of the takeover: its loader
-   would get a 404 and show "Couldn't load this section." with a Try again that 404s forever. So this worker answers
-   those names itself, offline too: the stylesheet is empty (the old loader waits on it before the script) and the script does what the old build's own update reload does (sw-register
-   reloadNow: mark it, let the page save, reload), at most once a minute per tab so a page that somehow asks again cannot
-   loop. Only this worker's own dist/ (another folder of the origin keeps its files). Keep it while older builds can still
-   be open; a future file must not reuse these names. */
+/* The retired screen bundles: older builds load bundle-e..h.js and screens-e..h.min.css by name, and the server no
+   longer has them. Their page may never learn that this worker claimed it, and its Try again would fail for good. So
+   this answers the names, offline too: an empty stylesheet (the old loader waits on it) and a script that does what the
+   old build's own update reload does (mark it, let the page save, reload), at most once a minute per tab. Only this
+   worker's own dist/. No future file may take these names. */
 const SW_DIR = (self.location.pathname || '/').replace(/[^/]*$/, '');
-/* A page's name, and what a shared link asks the app for. GitHub shows privacy.html at /app/privacy, offline.html at /app/offline. */
+/* A page's name. GitHub shows privacy.html at /app/privacy, offline.html at /app/offline. */
 const PAGE_NAME = /^(?!(privacy|offline)$)[\w-]+$/;
 const LINK_ASK = /[?&](p|songs|garden|plan)=./;
 const RETIRED_SCREEN_FILE = /^dist\/(?:bundle-[e-h]\.js|screens-[e-h]\.min\.css)$/;
@@ -2179,8 +1820,8 @@ const OFFLINE_AUDIO_RELEASES = 'https://github.com/VOTReader/votreader-assets/re
 const OFFLINE_AUDIO_PATH = /\/offline-audio\/(audio-[a-z0-9-]{1,40})\/([A-Za-z0-9][A-Za-z0-9_.-]{0,159}\.mp3)$/;
 
 /**
- * A saved recording, whole or the byte range asked for. Not saved (removed while it played): the
- * release itself, by redirect, so an online reader still hears it.
+ * A saved recording, whole or the range asked for. Not saved (removed while it played): the release itself, by
+ * redirect.
  * @param {Request} request @param {string} key the recording's GitHub URL
  */
 async function offlineAudioResponse(request, key) {
