@@ -3,6 +3,7 @@
 
 import { voiceOptions } from './VoicePicker.jsx';
 import { DownloadConfirmSheet, holdForWifi } from './DownloadConfirm.jsx';
+import { stripModel } from './DownloadStrip.jsx';
 import { UiButton } from './UiParts.jsx';
 import { SPACE_MARGIN, downloadWhenOnline, formatBytes, unitState, useOfflineAudio, useOnline } from './OfflineAudioControls.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -50,7 +51,9 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
     // Of what was asked for and what is here already: one letter on its way is not "0 of 30".
     const states = units.map((x) => unitState(off, x.tracks.map((t) => t.url)).status);
     const done = states.filter((s) => s === 'saved').length;
-    return <UiButton icon="dl" onClick={() => onOpenDownloads('phone')}>{'Downloading · ' + done + ' of ' + (done + states.filter((s) => s === 'downloading').length)}</UiButton>;
+    // Paused, or waiting for room or Wi-Fi: it says so, as Downloads does.
+    const now = stripModel(off, online);
+    return <UiButton icon="dl" onClick={() => onOpenDownloads('phone')}>{(now ? now.line1.split(' · ')[0] : 'Downloading') + ' · ' + done + ' of ' + (done + states.filter((s) => s === 'downloading').length)}</UiButton>;
   }
   const todo = units.filter((x) => !x.tracks.every((t) => off.statusOf(t.url) === 'saved'));
   const tracks = todo.flatMap((x) => x.tracks.filter((t) => off.statusOf(t.url) !== 'saved').map((t) => _item(t, x.name)));
