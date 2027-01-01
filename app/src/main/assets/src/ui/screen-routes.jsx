@@ -831,15 +831,17 @@ export function buildScreenRoutes({
     setNavOrigin(_hereOrigin({ plansAt }));
     return true;
   };
-  // One of the app's pages by its address (utils/page-names.js). Back is the page he was on.
+  // One of the app's pages by its address (utils/page-names.js). Back is the page he was on. Songs and Reading plans open at their first
+  // page, which is what the address names, and not at the one he left inside them.
   if (!bgDraw) window.__openPage = (/** @type {string} */ name) => {
     const page = (askOfPage(name) || {}).nav;
     if (!page) return false;
-    setNavOrigin(_hereOrigin());
+    setNavOrigin(_hereOrigin(page.screen === 'reading-plans' ? { plansAt: planNavNow() } : undefined));
+    if (page.screen === 'reading-plans') openPlanNav([]);
     if (page.bookId) setBookId(page.bookId);
     if (page.studyId && setStudyId) setStudyId(page.studyId);
     if (page.letterId) setLetterId(page.letterId);
-    if (page.audioColKey) setAudioColKey(page.audioColKey);
+    if (page.audioColKey || page.screen === SONGS_SCREEN) setAudioColKey(page.audioColKey || encodeSongsRoute([]));
     setScreen(page.screen);
     return true;
   };
