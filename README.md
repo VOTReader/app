@@ -1,5 +1,7 @@
 # VOTReader
 
+![CI](https://github.com/VOTReader/app/actions/workflows/ci.yml/badge.svg)
+
 A scripture-reading app: the Volumes of Truth letters, the Bible in several translations (restored-name editions
 included), the Matthew Study Bible, doctrine studies, a journal, highlights, notes and links, recorded audio with
 read-along highlighting, and the Scripture Web. One JavaScript codebase ships two ways:
