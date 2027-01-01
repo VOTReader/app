@@ -250,4 +250,7 @@ export function keepTopic(ctx) {
   for (const i of at) if (ctx.inTopic(out[i]) && !(out[i].terms && out[i].terms.length)) out[i].byTopic = true;   // (its card says why it is there)
   const verses = at.map((/** @type {number} */ i) => out[i]).sort((/** @type {any} */ a, /** @type {any} */ b) => topicWorth(b) - topicWorth(a));
   at.forEach((/** @type {number} */ i, /** @type {number} */ k) => { out[i] = verses[k]; });
+  // A word no text says ("karate"): the verses readers chose for it go before the letters that are only like it in meaning.
+  const like = (/** @type {any} */ e) => e.byMeaning && !(e.terms && e.terms.length);
+  if (!subjectOf(ctx.wanted) && out.every((/** @type {any} */ e) => e.doc.kind === 'verse' || like(e))) out.splice(0, out.length, ...out.filter(ctx.inTopic), ...out.filter((/** @type {any} */ e) => !ctx.inTopic(e)));
 }
