@@ -23,10 +23,12 @@ describe('a chapter or a verse', () => {
   each({
     'john 3:16': ['John 3:16', 'jn 3 16', 'John 3.16', 'john 3v16', 'John 3;16', 'John 3, 16', 'john3:16', 'John 3:16f', 'John 3:16ff', 'John 3:16a',
       'john chapter 3 verse 16', 'John ch. 3 v 16', 'john three sixteen', 'chapter 3 of john verse 16', 'third chapter of john 16th verse', 'the gospel of john chapter three verse sixteen',
-      'St. John 3:16', 'Saint John 3:16', 'jhon 3:16', 'what does John 3:16 say?', 'go to john 3:16', 'Juan 3:16', 'Juan 3,16', 'john 3:16 king james version', 'John 3:16 RVR1960'],
+      'St. John 3:16', 'Saint John 3:16', 'jhon 3:16', 'what does John 3:16 say?', 'go to john 3:16', 'Juan 3:16', 'Juan 3,16', 'john 3:16 king james version', 'John 3:16 RVR1960',
+      'John 3:16; 4:1', 'john 3:16;4:1', 'John 3:16, 4:1', 'John 3:16; 18'],   // of a list, the first
     'john 3': ['John 3', 'john chapter 3', 'John ch 3', 'ch 3 john', 'john three', 'the third chapter of john', '3rd chapter of john', 'john the 3rd chapter', 'what does the bible say about john 3'],
     'psalms 23': ['Psalm 23', 'ps 23', 'ps23', 'Pslm 23', 'Psalm number 23', 'psalm twenty-three', '23rd psalm', 'the 23rd psalm, KJV', 'The Twenty-Third Psalm', 'the 23rd psalm of david', 'what is the 23rd psalm?', 'Salmo 23'],
-    'genesis 1:1': ['Gen. 1:1', 'Génesis 1:1'], 'psalms 119': ['Psalm 119', 'psalm one hundred and nineteen', 'one hundred nineteenth psalm'],
+    'genesis 1:1': ['Gen. 1:1', 'Génesis 1:1'], 'psalms 119': ['Psalm 119', 'psalm one hundred and nineteen', 'one hundred nineteenth psalm', 'psalm one nineteen', 'Psalm 1 19'],
+    'psalms 121': ['psalm one twenty one'], 'psalms 1:6': ['psalm one six'],   // (the first psalm has six verses)
     'psalms 100': ['the hundredth psalm'],
     'isaiah 53': ['Isaiah 53', 'Is 53', 'Isaih 53', '53rd chapter of isaiah', 'chapter fifty three of isaiah'],
     '1corinthians 13': ['1 Corinthians 13', '1Cor13', '1st cor 13', 'I Corinthians 13', 'First Corinthians chapter 13', 'one corinthians 13', 'chapter 13 1 corinthians', 'thirteenth chapter of first corinthians', 'paul’s first letter to the corinthians chapter 13'],
@@ -38,6 +40,7 @@ describe('a chapter or a verse', () => {
   each({
     'john 3:16-18': ['John 3:16-18', 'John 3:16–18', 'John 3 16-18', 'John 3:16, 17, 18', 'john 3 16 to 18', 'John 3 verses 16-18'],
     'john 3:16-17': ['John 3:16,17', 'john 3 16 17', 'john 3:16 and 17'],
+    'matthew 5:3-12': ['Matthew 5:3-12, 17; 6:9'],
     'john 14:1-16:33': ['John 14:1-16:33'], 'john 14:5-20': ['John 14:5-14:20'],
     'romans 8:28-30': ['Romans 8, 28-30', 'Romans 8:28a-30b'], 'romans 8-9': ['Romans 8, 9', 'romans 8 and 9'],
     'matthew 5-7': ['Matthew 5-7', 'Matthew 5, 6, 7', 'matthew 5 through 7'], 'jude 1:3-5': ['Jude 3-5'],

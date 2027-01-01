@@ -247,6 +247,9 @@ export function nearBookToken(raw, withVerse) {
    verse 16", "John 3:16 KJV", "John 3:16,17", "1st cor 13", "2nd tim 3:16" and "Psalm
    23:1-6" typed with an en dash each fell through to a text search of its words and digits. */
 export const TRANSLATION_TAG = /(?:\s*,)?\s+\(?(?:kjv|nkjv|niv|esv|nasb|nlt|rsv|nrsv|asv|web|ylt|amp|msg|csb|hcsb|net|cjb|brm|wop|bsb|hnv|lsv|lsb|gnv|geneva|ebr|rvr(?: ?(?:19)?60)?|darby|n?kjv-r)\)?$/;
+/** A verse with more places of its book after it ("John 3:16; 4:1", "Rom. 3:23, 5:8"): the first is opened. */
+const PLACES = /^(.*?[a-z.]\s*\d+:\d+(?:-\d+)?)((?:\s*[;,]\s*\d+(?::\d+)?(?:-\d+(?::\d+)?)?)+)$/;
+
 /**
  * A reference in the shape the Bible-reference patterns read: a pasted dash as a
  * hyphen, a translation's name dropped, an ordinal as its digit, "chapter" and
@@ -258,6 +261,7 @@ export function refShape(lower) {
   return lower
     .replace(/[\u2010-\u2015\u2212]/g, '-')
     .replace(TRANSLATION_TAG, '')
+    .replace(PLACES, (m, first, more) => (/[:;]/.test(more) ? first : m))
     .replace(/^(?:1st|first)\s+/, '1 ')
     .replace(/^(?:2nd|second)\s+/, '2 ')
     .replace(/^(?:3rd|third)\s+/, '3 ')
@@ -529,6 +533,8 @@ export function parseReference(query, parseOpts) {
       const ch = parseInt(cvM[1], 10);
       const vs = parseInt(cvM[2], 10);
       const ve = cvM[3] ? parseInt(cvM[3], 10) : null;
+      // "Psalm one nineteen": the first has six verses, so this is a number past a hundred said in two parts
+      if (bookId === 'psalms' && ch === 1 && vs > 9 && vs <= 50 && ve === null) return { kind: 'ref-bible', bookId, bookTitle, chapter: 100 + vs };
       return ve !== null
         ? { kind: 'ref-bible', bookId, bookTitle, chapter: ch, verseStart: vs, verseEnd: ve }
         : { kind: 'ref-bible', bookId, bookTitle, chapter: ch, verseStart: vs };
