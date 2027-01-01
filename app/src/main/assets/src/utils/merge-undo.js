@@ -1,22 +1,14 @@
 // @ts-check
-/* ═══════════════════════════════════════════════════════════════════════
-   merge-undo — the phone's library as it was just before a merge, so Undo puts back exactly what was there
-   (ORDER-merge, Corbin 11-28)
-   ═══════════════════════════════════════════════════════════════════════
-   Kept in its own IndexedDB database, `vot-merge-undo` (one record per restore, stored in small pieces: lw-data-25
-   below), written BEFORE the merge's first write:
-   - `pre`: every part the merge writes, as IndexedDB held it (an export reads the same), null where the phone had none;
-   - `mediaBefore`: the ids of the photos and voice notes the phone held (a merge only ADDS media and never replaces
-     an id the phone holds, so Undo deletes the ids that are new and the phone's own bytes were never touched);
-   - `votes`: the Liked Songs map as stored (a merge's votes join it).
-   How big: the written parts as JSON, no media bytes; a heavy library is a few MB.
-   When it goes (lw-data-16, one record per restore id, see below): a finished Undo, Done on a landed result (that
-   record and older ones), Clear all (the database is deleted with the rest), or MERGE_UNDO_KEEP_MS after the
-   first try (the sheet then offers no Undo).
-   The result the sheet shows rides in localStorage (MERGE_RESULT_KEY), set only when the merge landed, and in the
-   record as its `note`: Chrome writes localStorage to the disk seconds later, and a phone can die in them.
-   Replace (lw-data-1) keeps the same record and sheet, with `kind: 'replace'` on both (see MergeUndoCopy).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The library as it was just before a restore or merge, so that Undo puts it back. In an IndexedDB database of its own,
+   `vot-merge-undo`, written before the restore's first write:
+   - `pre`: every part the restore writes, as it stood; null where there was none
+   - `mediaBefore`: the ids of the photos and voice notes that were here. A merge only adds media, so Undo takes the new
+   ids off again.
+   - `votes`: the Liked Songs
+   It goes when Undo is done, when the reader closes a landed result, with Clear all, or after MERGE_UNDO_KEEP_MS.
+   What the sheet says is in localStorage (MERGE_RESULT_KEY), set only once the restore landed, and in the record as
+   `note`: Chrome writes localStorage seconds late, and a phone can die in them. A Replace keeps the same, with `kind:
+   'replace'`. */
 
 import { readLsKeys, writeLsKeys } from './ls-keys-copy.js';
 import { writeValue, foldRows, commitNow, PIECES_PER_TX } from '../stores/idb-chunks.js';
@@ -55,24 +47,19 @@ const VOTES_META = 'song-votes';
 /** The localStorage keys a Replace rewrites or drops (backup.js RESTORE_LS_KEYS_TOUCHED; merge-undo.test.js pins them together). */
 export const REPLACE_UNDO_LS_KEYS = ['vot-state', 'vot.journalRekey', 'vot-journal-draft', 'vot-journal-new-entry-stats', 'vot-note-draft'];
 
-/* ═══ lw-data-25 (audit C1): how a copy is stored ═══════════════════════════════════════════════════════════════
-   A copy is a few MB. Written as one record in one transaction it is the shape stores/idb-chunks.js's header says a
-   kill turns into "Unknown corruption" (a LevelDB backing store holds every database of the origin, this one too),
-   so it goes through idb-chunks: every value in pieces under the flush line, every readwrite transaction committed.
-   And it is never written twice (a phone nearly full must not need room for two). For record key K:
-     K                 the head: { undo: 2, tok, at, names, kind, seq, file, status, tries, lsKeys? } (small)
-     K#p:pre:<part>    that part as the phone held it         K#p:media  mediaBefore        K#p:votes  votes
-     K#p:ls:<key>      one localStorage key (a Replace)        K#st       what changed since: status, seq, tries,
-                                                                          names/kind/lsKeys a retry added, file
-   Parts are written first and the head last, so a reader never meets a head without its parts. A status change
-   writes K#st alone; a retry writes only the parts the first try lacked and those the reader wrote in since
-   (_keepWritten), then K#st. The head says 'tok', not 'token',
-   so an open tab of an older build (which takes any record with a token for a whole copy) passes over it.
-   A whole record an older build wrote (under its id, or the single key 'pre') stays where it is and reads as before,
-   with K#st and K#p: entries layered over it. A record a part of which cannot be read is never offered (its Undo
-   would empty that part) and goes. Deleting: the head (or whole record) first, so the record is gone at once, then
-   the rest at most PIECES_PER_TX keys a transaction. Entries left with no head (a kill mid-write or mid-delete) are
-   swept by the next restore, under the backup lock. */
+/* ── How a copy is stored ──
+   A few MB, so in pieces through idb-chunks.js (its header says why), and never written twice, for a full phone has no
+   room for two. For record key K:
+   K the head: { undo: 2, tok, at, names, kind, seq, file, status, tries, lsKeys? }
+   K#p:pre:<part> that part K#p:media mediaBefore K#p:votes votes
+   K#p:ls:<key> one localStorage key (a Replace)
+   K#st what changed since: status, seq, tries, file, and what a retry added
+   The parts first and the head last, so that no head stands without its parts. A change of status writes only K#st; a
+   retry only the parts the first try lacked and what was written since (_keepWritten). 'tok' and not 'token': an older
+   build takes any record with a token for a whole copy.
+   A whole record of an older build (under its id, or 'pre') is read as before, with K#st and K#p: over it. One with an
+   unreadable part is never offered: its Undo would empty that part. Deleted with the head first; pieces without a head
+   are swept by the next restore. */
 
 const HEAD = 'undo';
 const PART = '#p:';
@@ -210,8 +197,10 @@ async function _sweepOrphans() {
   if (orphans.length) await _withDb((db) => _deleteBatched(db, orphans));
 }
 
-/** Every stored key of these values: each value's own key and its pieces (idb-chunks' K#chunk:...).
- *  @param {IDBDatabase} db @param {string[]} vkeys @returns {Promise<string[]>} */
+/**
+ * Each value's own key and its pieces.
+ * @param {IDBDatabase} db @param {string[]} vkeys @returns {Promise<string[]>}
+ */
 function _keysOf(db, vkeys) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readonly');
@@ -226,9 +215,11 @@ function _keysOf(db, vkeys) {
   });
 }
 
-/** A copy a full disk (or any error) cut short: take back what it wrote, then let the error reach the restore, which
- *  stops before its first write (refute-undo-1: on a full phone the pieces would stay until the next restore).
- *  @param {string[]} vkeys @param {any} err @returns {Promise<never>} */
+/**
+ * A copy cut short, by a full disk say, takes back what it wrote; the error then stops the restore before its first
+ * write.
+ * @param {string[]} vkeys @param {any} err @returns {Promise<never>}
+ */
 async function _takeBack(vkeys, err) {
   await _withDb(async (db) => _deleteBatched(db, await _keysOf(db, vkeys))).catch(() => { /* swept under the lock later */ });
   throw err;
@@ -262,27 +253,27 @@ function _writePart(key, name, v) {
   return _withDb((db) => writeValue(db, STORE, key + PART + name, v === undefined ? null : v));
 }
 
-/* ═══ lw-data-16: one record per restore id ═══════════════════════════════
-   Each Replace or Merge has its own record, key = its id (= its token): the copy above plus
-   - at: when its before-state was taken (the 24 h clock; a retry keeps it), seq: its latest try's start (order;
-     the TOP record is the highest seq), file: the backup's exportDate, status: running | failed | landed, tries.
-   Written only by the restore under the backup Web Lock (beginRestoreUndo before its first write, endRestoreUndo
-   after its last), by Undo under the lock, and by settleDeadTries under the lock. A retry of the SAME file while the
-   top record is unfinished IS that restore: same id, same before-state. Dropped only by: a finished Undo (its own),
-   a landed restore the reader closed (its own and every older one: confirmRestoreUndo), or age. Sheets only read.
-   An Undo that runs is 'undoing', one that died 'cut': no restore to go on with. Its sheet comes at every boot until it
-   is answered, whatever its age; kept as it is, the library is the reader's, and the copy goes as a landed one's does.
-   The old single record (key 'pre', builds before lw-data-16) reads as a landed record with its token as id. */
+/* ── One record for each restore ──
+   Its key is its id. `at`: when the copy was taken (a retry keeps it); `seq`: the order of the latest tries, the
+   highest on top; `file`: the backup's date; `status`: running, failed, landed, 'undoing', or 'cut' (an Undo that
+   died). Written only under the backup lock.
+   Another try of the SAME file while the top record is unfinished is the same restore, with the same copy. A record
+   goes with its Undo, with a landed restore that was closed (and all older ones), or by age. A cut Undo's sheet comes
+   at every start until it is answered.
+   An old build's single record ('pre') reads as a landed one. */
 
-/** `took`: his entries and notes in whose place an Add put the backup's newer copy, by id; not there where that is not
- *  known (a Replace, a copy an older build made): it may be every one.
- *  @typedef {MergeUndoCopy & { id: string, seq: number, file?: string | null, status: 'running' | 'failed' | 'landed' | 'undoing' | 'cut', tries: number, note?: any, took?: string[] }} UndoRecord */
+/**
+ * `took`: the entries and notes whose place the backup's newer copy took, by id. Absent where that is not known: it may
+ * be any.
+ * @typedef {MergeUndoCopy & { id: string, seq: number, file?: string | null, status: 'running' | 'failed' | 'landed' | 'undoing' | 'cut', tries: number, note?: any, took?: string[] }} UndoRecord
+ */
 
 /** @param {UndoRecord | null | undefined} r */
 export const isFreshUndo = (r) => !!r && Date.now() - (+r.at || 0) < MERGE_UNDO_KEEP_MS;
 
-/** An Undo that died keeps its copy until the reader has answered for it, however late he comes: half of each library
- *  stands there. Any other copy has its day. @param {UndoRecord} r */
+/**
+ * Half of each library stands there until the reader has answered. Any other copy has its day. @param {UndoRecord} r
+ */
 const _keeps = (r) => r.status === 'undoing' || r.status === 'cut' || isFreshUndo(r);
 
 /** Every live record, oldest first (too-old ones, and ones a part of which is lost, are dropped on the way). @returns {Promise<UndoRecord[]>} */
@@ -298,10 +289,11 @@ async function _readLive() {
   return { recs: entries.filter((x) => !x.broken && _keeps(x.rec)).map((x) => x.rec), orphans };
 }
 
-/** Any boot (lw-data-17): drop the copies past their day. A cheap read with no lock wait; a phone that never kept a
- *  copy is not given an empty database. True when a copy says its try or its Undo still runs (another tab's, or one that
- *  died), or the newest holds the words of a landed restore nobody has closed.
- *  @returns {Promise<boolean>} */
+/**
+ * At every start: drop the copies past their day. Waits for no lock, and makes no database where there is none. True
+ * when a try or an Undo still runs or died, or when a landed restore was not closed yet.
+ * @returns {Promise<boolean>}
+ */
 export async function dropOldUndo() {
   try {
     const idb = /** @type {any} */ (globalThis).indexedDB;
@@ -310,8 +302,7 @@ export async function dropOldUndo() {
       if (!dbs.some((/** @type {{ name?: string }} */ d) => d.name === MERGE_UNDO_DB)) return false;
     }
     const { recs, orphans } = await _readLive();
-    // refute-undo-1: pieces of a copy that never got its head (a kill, or a full disk before its take-back ran) are
-    // swept only while no restore holds the lock (one that runs is writing exactly such pieces).
+    // Only while no restore holds the lock: one that runs is writing just such pieces.
     if (orphans.length) await withBackupLockIfFree(_sweepOrphans);
     return recs.some((r) => /^(running|undoing|cut)$/.test(r.status)) || !!(topUndo(recs) || {}).note;
   } catch (_e) { return false; /* kept until a later boot */ }
@@ -328,9 +319,10 @@ async function _dropWhere(which) {
 /** The parts a reader writes in. The rest (places, streaks, settings) goes back as it was. */
 const WRITTEN = ['vot-annotations', 'vot-notes', 'vot-bookmarks', 'vot-links', 'vot-notebooks', 'vot-journal', 'vot-journal-notebooks', 'vot-reading-plans'];
 
-/** Of a part as it stands, the records `is` says yes to, in the part's own shape (a list, or a map of records or lists);
- *  null when there are none.
- *  @param {any} v @param {(r: any, id: string) => boolean} is @returns {any} */
+/**
+ * The records of a part that `is` says yes to, in the part's own shape; null when there are none.
+ * @param {any} v @param {(r: any, id: string) => boolean} is @returns {any}
+ */
 function _those(v, is) {
   if (Array.isArray(v)) { const got = v.filter((r) => r && is(r, r.id)); return got.length ? got : null; }
   /** @type {Record<string, any>} */ const out = {};
@@ -341,13 +333,17 @@ function _those(v, is) {
   return Object.keys(out).length ? out : null;
 }
 
-/** What was written after `t`. A restore writes the backup's records with the times they came with; only a plan of the
- *  oldest kind is dated by the start after it, which makes a run of it (plan-catalog.js migrateRp1).
- *  @param {any} v @param {number} t */
+/**
+ * Written after `t`. A restore keeps the backup's times; only a plan of the oldest kind is dated by the start after it
+ * (plan-catalog.js migrateRp1).
+ * @param {any} v @param {number} t
+ */
 const _since = (v, t) => _those(v, (r) => (+r.updated || +r.created) > t && !(r.from === 'rp1' && r.created > t));
 
-/** The entries of his own he has deleted since the latest try began go from the copy too.
- *  @param {MergeUndoCopy & { seq?: number, took?: string[] }} rec @param {any} now the journal as it stands @param {string[]} changed */
+/**
+ * The reader's own entries deleted since the latest try began go from the copy too.
+ * @param {MergeUndoCopy & { seq?: number, took?: string[] }} rec @param {any} now the journal as it stands @param {string[]} changed
+ */
 function _dropDeleted(rec, now, changed) {
   const { list = [], gone = {} } = now || {}, took = rec.took, his = rec.pre['vot-journal'];
   const stays = (/** @type {string} */ id) => !(gone[id] > (rec.seq || rec.at)) || !took || took.indexOf(id) >= 0 || list.some((/** @type {any} */ e) => e.id === id);
@@ -356,9 +352,11 @@ function _dropDeleted(rec, now, changed) {
   changed.push('vot-journal');
 }
 
-/** After a try that did not finish: the entries and notes the backup's copy stands in the place of. One that is on the disk as
- *  the copy holds it was never reached: what he writes in it goes on from his own words, and those of the copy are not joined
- *  to them again (a sentence he took out was back, 12-31). @param {UndoRecord} r @param {{ get: (s: string, k: string) => Promise<any> }} idb */
+/**
+ * After a try that did not finish: where the backup's copy really stands. An entry that is still as the copy holds it
+ * was never reached, and its words must not be joined a second time. @param {UndoRecord} r @param {{ get: (s: string,
+ * k: string) => Promise<any> }} idb
+ */
 async function _tookInFact(r, idb) {
   /** @type {string[]} */ const took = [];
   for (const name of ['vot-journal', 'vot-notes']) {
@@ -369,13 +367,14 @@ async function _tookInFact(r, idb) {
   return took;
 }
 
-/** What the reader wrote since this restore's latest try began is his, not the backup's: it is joined to the library
- *  the copy holds, as one he picks himself is (`join`: data-safety.js mergeForRestore), before a retry writes over it and
- *  before an Undo does. Where the backup's copy of an entry or a note stood in the place of his own, he wrote on in that
- *  one: the words of both stay. In one the restore never touched, his last word on it does, and one he deleted stays so.
- *  @param {MergeUndoCopy & { seq?: number, took?: string[] }} rec its `pre` changes
- *  @param {{ idb: { get: (s: string, k: string) => Promise<any> }, join?: (name: string, ours: any, theirs: any, opts?: any) => any }} env
- *  @returns {Promise<string[]>} the parts that changed */
+/**
+ * What the reader wrote since the latest try is joined to the copy (`join`: data-safety.js mergeForRestore) before a
+ * retry or an Undo writes over it. Where the backup's copy had taken an entry's place, the words of both stay; in one
+ * the restore never touched, the last word stands, and one that was deleted stays so.
+ * @param {MergeUndoCopy & { seq?: number, took?: string[] }} rec its `pre` changes
+ * @param {{ idb: { get: (s: string, k: string) => Promise<any> }, join?: (name: string, ours: any, theirs: any, opts?: any) => any }} env
+ * @returns {Promise<string[]>} the parts that changed
+ */
 async function _keepWritten(rec, env) {
   /** @type {string[]} */ const changed = [];
   if (!env.join) return changed;
@@ -398,10 +397,9 @@ async function _keepWritten(rec, env) {
 }
 
 /**
- * The restore's first step, under the backup lock and before its first write: a retry of the same file while the
- * top record is unfinished continues that record (its before-state kept, with what was written since; parts it lacks
- * added as they are now, the failed try never wrote them); otherwise a new record with a fresh copy goes on top. Throws
- * when nothing was kept.
+ * The restore's first step, under the lock and before its first write: goes on with the top record when it is an
+ * unfinished try of the same file (parts it lacks are added as they are now), else a new one. Throws when nothing was
+ * kept.
  * @param {readonly string[]} names
  * @param {{ idb: { get: (s: string, k: string) => Promise<any> }, mediaStore: { allIds: () => Promise<string[]> }, join?: (name: string, ours: any, theirs: any, opts?: any) => any }} env
  * @param {number} now
@@ -453,9 +451,11 @@ export async function beginRestoreUndo(names, env, now, opts = {}) {
   return rec;
 }
 
-/** The restore's last step, under the same lock: landed or failed. An Undo's first: undoing, so the next boot finds one
- *  the phone died in. `note`: what the sheet says of a landed one, kept here too, for the phone that dies before
- *  localStorage is on its disk. @param {string} id @param {UndoRecord['status']} status @param {any} [note] @param {string[]} [took] */
+/**
+ * The restore's last step: landed or failed. An Undo's first: undoing, so that the next start finds one that died.
+ * `note`: what the sheet says, kept here too. @param {string} id @param {UndoRecord['status']} status @param {any}
+ * [note] @param {string[]} [took]
+ */
 export async function endRestoreUndo(id, status, note, took) {
   const hit = (await _all()).find((x) => x.rec.id === id);
   if (!hit) return;
@@ -479,17 +479,14 @@ export async function confirmRestoreUndo(id) {
 /** An old build's copy of a try that did not finish names no file: a retry of any file continues it (refuter r1). */
 const ANY_FILE = '*';
 
-/** Under the backup lock (nobody is restoring): a 'running' record is a try that died, an 'undoing' one an Undo that did.
- *  Marks them failed and cut; returns them. One whose note says it landed did: only its last word here was refused.
- *  Also an old build's single copy (key 'pre') of a try that did not finish becomes a failed record of its own, so
- *  'Keep as it is' (which removes the note) cannot turn it back into a landed one: (1) its result note says failed;
- *  (2) refuter r2: it was killed mid-write, so no note of its own, but the restore marker it set just after taking
- *  the copy is still there (an old build's marker shape, marker time >= copy time; a finished restore removed its own
- *  marker; this build's markers have another shape, so a try of this build that failed never counts - refuter r3). The second is
- *  settled as a dead try, so the boot shows its 'did not finish' sheet. lw-data-25: the copy stays under 'pre' (moving
- *  a few MB is the one big transaction this file must not write); pre#st says what it is now.
- *  @param {string | null} [bootMarker] the restore marker as this page found it at boot (default: as it is now)
- *  @param {{ get: (s: string, k: string) => Promise<any> }} [idb] the library as that try left it (_tookInFact) */
+/**
+ * Under the lock nobody restores, so a 'running' record is a try that died and an 'undoing' one an Undo that did:
+ * marked failed and cut, and returned. One whose note says it landed did.
+ * An old build's copy under 'pre' of a try that did not finish becomes failed too: its note says so, or the old build's
+ * restore marker is still there, no older than the copy. The copy stays where it is, and pre#st says what it is now.
+ * @param {string | null} [bootMarker] the restore marker as this page found it at boot (default: as it is now)
+ * @param {{ get: (s: string, k: string) => Promise<any> }} [idb] the library as that try left it (_tookInFact)
+ */
 export async function settleDeadTries(bootMarker, idb) {
   try {
     await _sweepOrphans().catch(() => {});
@@ -498,8 +495,7 @@ export async function settleDeadTries(bootMarker, idb) {
     try { note = JSON.parse(localStorage.getItem(MERGE_RESULT_KEY) || 'null'); } catch (_e) { /* no note */ }
     let marker = bootMarker;
     if (marker === undefined) { try { marker = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { marker = null; } }
-    // Only an old build's marker counts (version 1, the builds that kept their copy under 'pre'): a later build's
-    // restore or Undo marker can be left behind by a try that failed (refuter r3). restore-marker.js has the versions.
+    // Only an old build's marker (version 1; restore-marker.js).
     const m = parseRestoreMarker(marker);
     const markerAt = m && m.v === 1 ? m.at : NaN;
     const ownNote = !!(legacy && note && note.token === legacy.rec.id);
@@ -540,13 +536,12 @@ export async function dropMergeUndo() {
 }
 
 /**
- * Put the phone's library back as the copy holds it, with what the reader wrote since (_keepWritten): each part the
- * merge wrote, the media ids it added taken off again, the Liked Songs map as it was. Raw IndexedDB writes (the caller
- * fences the stores and reloads after, as the automatic snapshot's restore does).
+ * Put the library back as the copy holds it, with what was written since (_keepWritten): every part, the added media
+ * taken off, the Liked Songs. Straight into IndexedDB: the caller holds the stores and reloads after.
  * @param {MergeUndoCopy} copy
  * @param {{ idb: { get: (s: string, k: string) => Promise<any>, put: (s: string, k: string, v: any) => Promise<any>, delete: (s: string, k: string) => Promise<any> },
- *   mediaStore: { list: () => Promise<any[]>, delete: (id: string) => Promise<any> }, onWrite?: () => void,
- *   join?: (name: string, ours: any, theirs: any, opts?: any) => any }} env
+ * mediaStore: { list: () => Promise<any[]>, delete: (id: string) => Promise<any> }, onWrite?: () => void,
+ * join?: (name: string, ours: any, theirs: any, opts?: any) => any }} env
  * @returns {Promise<void>}
  */
 export async function applyMergeUndo(copy, env) {
@@ -567,15 +562,14 @@ export async function applyMergeUndo(copy, env) {
     wrote();
   };
   let gone = 0;
-  // A copy without the '+' in its token (takeMergeUndo) did not see the photos and voice notes in the kept place (journal-media-store.js, TWO
-  // PLACES: an older build's, or it could not say) and would have them deleted: what its restore brought is left to the weekly sweep.
+  // Without the '+' in its token the copy did not see the media in the kept place (journal-media-store.js, TWO PLACES),
+  // and they would be deleted: then the weekly sweep looks after what the restore brought.
   const sawAll = copy.token.includes('+') || !(/** @type {any} */ (navigator).storageBuckets);
   // What was made after the copy is the reader's own (a voice note recorded in another tab), which no restore brought.
   const photos = async () => { if (sawAll) for (const { id, created } of await env.mediaStore.list()) if (!before.has(id) && !(created > copy.at)) { await env.mediaStore.delete(id); gone++; wrote(); } };
-  // The library first: an Undo cut short after it leaves photos nothing points at, never entries without their photos.
-  // Only on a phone those photos have filled do they go first, for no other write is let in until they are gone; and
-  // then the browser gives their room back late, so the library is tried again for a while.
-  // A photo that will not go does not hold up the library; it fails the Undo at the end.
+  // The library first: cut short after it, there are photos nothing points at, never entries without their photos. Only
+  // on a phone that those photos filled do they go first, and then the library is tried for a while, for the browser
+  // gives the room back late. A photo that will not go fails the Undo at the end.
   /** @type {any} */ let stuck = null;
   try { await library(); } catch (full) {
     if (!_noRoom(full)) throw full;
@@ -596,7 +590,7 @@ export async function applyMergeUndo(copy, env) {
 }
 
 /**
- * Read what Undo needs before a merge's first write.
+ * Read what Undo needs.
  * @param {readonly string[]} names the parts the merge will write
  * @param {{ idb: { get: (s: string, k: string) => Promise<any> }, mediaStore: { allIds: () => Promise<string[]>, remind?: () => Promise<boolean> } }} env
  * @param {number} now

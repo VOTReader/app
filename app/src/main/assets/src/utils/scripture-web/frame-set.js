@@ -1,81 +1,31 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/frame-set — what one frame draws. Cluster F (bundle-d)
-   ═══════════════════════════════════════════════════════════════════════
+/* What one frame of the Scripture Web draws. In bundle-d.
 
-   THE VISIBLE SET (E1). One pass per camera finds every thread of the
-   density whose body touches the frame (geometry.arcFrameTau: the x window
-   AND the heights, so a span crossing the frame with its body far above it
-   is not in it), how many segments its piece needs (geometry.frameSegments,
-   by its own size on screen), and how many threads are anchored (a foot near
-   the frame, the crowding law's count). The renderer draws exactly this set,
-   in rank order, a few runs of it per frame; the picker (pick.pickArcs) hits only threads
-   in it, and the label pass walks it (pick.labelFeed). So what is drawn, labelled and
-   pickable are one set by construction, and a frame that redraws for a
-   hover or a fade finds the set it already has (frameSet keeps the last two
-   cameras).
+   THE VISIBLE SET. One pass for each camera finds every thread whose body touches the frame (geometry.arcFrameTau), the
+   segments its piece needs (geometry.frameSegments) and how many threads are anchored. The renderer draws just this
+   set, the picker (pick.pickArcs) hits only threads in it, and the labels walk it (pick.labelFeed): drawn, labelled and
+   tappable are one. The last two cameras are kept (frameSet), so a hover finds the set it has.
 
-   Order. A density's threads are ranked once by their span on screen (the
-   feet as drawn, fans included) in steps of an eighth of an octave
-   (ORDER_STEPS), so the draw is widest first and the shortest on top, in
-   the same order at every zoom: the web is blended over (premultiplied), so
-   the order IS the picture, and a thread never changes layer as the reader
-   zooms (C20). Shortest on top because every long thread's two legs come
-   down through the feet band: drawn last they covered the short spans
-   there and the picture's violet feet went grey. Within a step the
-   threads go by x (their from-verse, then
-   the asset's order), so consecutive draws stand side by side on the
-   screen: ranked by exact span they scattered across the frame, and the
-   GPU paid for it (6x on the 890M: 12.9 ms by exact span, 6.4 by
-   step and x, 7.3 in the asset's bucket order).
+   Order: by span in steps of an eighth of an octave (ORDER_STEPS), the widest first and the shortest on top, the same
+   at every zoom. The threads are blended, so the order is the picture; with the long ones on top their legs turn the
+   violet feet grey. Within a step by x, so that neighbors are drawn one after another: by exact span the GPU took twice
+   as long.
 
-   Runs. The set goes to the renderer as RUNS of consecutive ranks, one draw
-   each, every thread of a run with the run's most segments (more than a
-   thread asked for only refines it): a run splits where the vertex
-   invocations that saves pass RUN_DRAW_VERTICES, the worth of one more
-   draw. At the overview a thread's segments follow its span alone, so a
-   step's threads ask for nearly one count and the overview is drawn within
-   a couple of percent of every thread's own; deeper in, the long threads'
-   legs need fewer segments than the arches beside them, and the runs follow
-   that.
+   Runs: consecutive ranks in one draw, each thread with the run's most segments; split where that saves more than
+   RUN_DRAW_VERTICES.
 
-   Candidates come from a scan of every rank, or, once the frame is deep,
-   from the feet in the frame widened by the farthest a foot can stand from
-   it and still lift its body into the frame (see feetWindow).
+   Candidates: every rank, or deep in the feet that can hold a body in the frame (feetWindow).
 
-   THE TOP PASS. The GL renderer (web-renderer.js) draws the web in two
-   passes. The main pass is the visible set above, in the distance ramp. The
-   top pass redraws, over it, the few threads the
-   reader has asked about, in the ink table's colours (sw-ink.js) and with
-   their own tessellation (geometry.topSegmentsFor), so the chosen line is a
-   smooth gold core under a soft halo at every zoom (GL item 3; digest C1,
-   C3, item 10):
-
-     prophecy every prophecy pair (g.prophecy), always, at every density
-              (GL item 4; Q1 a): the Bible Studies' prophecy and its fulfilment;
-              it recedes with a tap, as the main pass's web does
-     prophecyInRange  the pairs the chosen range keeps lit, by the main
-              pass's own law (a foot in the range; with a group, a foot in
-              each): they keep their ink, as the range's own threads do
-     faint    the lines of a verse that has many, but its strongest and those in view (focus.bright)
-     lit      focus.lit: go-to, verse mode, a row under hover or focus
-     hover    the thread under a resting pointer (dims nothing): an arc, or a
-              prophecy pair that is none (hoverProphecy)
-     chosen   the chosen thread: an OpenBible arc or a prophecy pair
-
-   in that order, so the chosen line is drawn last, on top. This file builds
-   that small set as instance data (feet and fans), once per change of what
-   is chosen, hovered or lit (topSet: the same ask is the same set). Each
-   frame topDraws keeps of it what touches the frame, by the main pass's own
-   cull, and draws each kind in a few runs by segment class, every thread
-   near its own count (GL review 2026-10-18: the uncut pass sent the whole
-   class at its most segments wherever the camera stood); a renderer uploads
-   the packing only when it changes.
-
-   A thread here stands on the same feet as in the main pass (decode.fansOf),
-   so the redraw lies exactly over the line it covers and the picker
-   (pick.js) hits the same curve. A prophecy pair that is also an OpenBible
-   arc stands on that arc's fans; any other pair stands mid-cell (fan 0),
-   and the picker reads the same table (prophecySet). */
+   THE TOP PASS draws again, over the web, the few threads the reader asked about, in the ink table's colors (sw-ink.js)
+   and with segments of their own (geometry.topSegmentsFor), in this order:
+   prophecy every prophecy pair (g.prophecy), at every density; recedes with a tap
+   prophecyInRange the pairs with a foot in the chosen range (with a group, a foot in each)
+   faint the other lines of a verse that has many (focus.bright)
+   lit focus.lit: go-to, verse mode, a row under hover or focus
+   hover the thread under a resting pointer
+   chosen the chosen one
+   topSet builds them when something changes, and topDraws keeps of them what touches the frame. They stand on the same
+   feet as in the main pass (decode.fansOf), so they lie over their lines. A prophecy pair that is no OpenBible arc
+   stands mid-cell, and the picker reads the same table (prophecySet). */
 
 import { filterMasksOf } from './filters.js';
 import { fansOf, bucketDrawCount } from './decode.js';
@@ -83,9 +33,10 @@ import {
   arcFrameTau, frameSegments, frameHeights, topSegmentsFor, CLIP_MARGIN, FLYOVER_MARGIN, TOP_SEGMENT_MIN,
 } from './geometry.js';
 
-/** The top pass's kinds, in drawing order: the chosen line last, on top. The reader's path (the
- * threads their trail came along, use-journey.js) over the lit fan, the ways off it under the way to
- * where they are, under the hover and the chosen. */
+/**
+ * The drawing order, the chosen line last. The reader's path (use-journey.js) lies over the lit fan, the ways off it
+ * under the way to here.
+ */
 export const TOP_ORDER = Object.freeze(['prophecy', 'prophecyInRange', 'faint', 'lit', 'side', 'path', 'hover', 'chosen']);
 
 /** Compact mode (the build spec, mockups README.md "Compact mode"): the root at most this tall, CSS px. */
@@ -100,19 +51,18 @@ export function isCompact(heightCss) {
 
 /**
  * @typedef {{ count: number, unique: number, from: Uint16Array, to: Uint16Array, fanA: Float32Array,
- *   fanB: Float32Array, arcOf: Int32Array, twin: Int32Array, pairOf: Map<number, number> }} ProphecySet
- *   from < to: each pair's verse ids in canon order; fanA at from, fanB at to;
- *   twin: the first pair joining the same two verses (k itself when it is the first): a pair given
- *   twice is one thread, drawn and picked once; unique: how many pairs are their own twin;
- *   arcOf: the OpenBible arc joining the same two verses (the strongest, by votes), or -1;
- *   pairOf: the other way, an arc id to its pair (the first, when two pairs join the same verses)
+ * fanB: Float32Array, arcOf: Int32Array, twin: Int32Array, pairOf: Map<number, number> }} ProphecySet
+ * from < to: each pair's verse ids in canon order; fanA at from, fanB at to;
+ * twin: the first pair joining the same two verses (k itself when it is the first): a pair given
+ * twice is one thread, drawn and picked once; unique: how many pairs are their own twin;
+ * arcOf: the OpenBible arc joining the same two verses (the strongest, by votes), or -1;
+ * pairOf: the other way, an arc id to its pair (the first, when two pairs join the same verses)
  */
 
 const PROPHECY_SETS = new WeakMap();
 /**
- * The prophecy pairs (g.prophecy, the Bible Studies' Old Testament prophecy and its New Testament
- * fulfilment) as threads, cached per graph. 107 of the asset's 132 pairs are not OpenBible arcs,
- * so the class is its own list (focus-state.js); the 25 that are stand on their arc's feet.
+ * The prophecy pairs as threads, kept for each graph. Most are no OpenBible arcs; those that are stand on their arc's
+ * feet.
  * @param {any} g  the decoded graph
  * @returns {ProphecySet}
  */
@@ -170,21 +120,20 @@ export function prophecySet(g) {
 /**
  * @typedef {{ kind: string, first: number, count: number }} TopRange
  * @typedef {{ key: string, count: number, from: Uint16Array, to: Uint16Array,
- *   fanA: Float32Array, fanB: Float32Array, ranges: TopRange[], pairs: ProphecySet,
- *   masks: ({ threads: Uint8Array, pairs: Uint8Array } | null), litKey: string, pathKey: string,
- *   hoverArc: number, hoverProphecy: number, focusArc: number, focusProphecy: number,
- *   range: ReadonlyArray<number> }} TopSet
- *   pairs: the prophecySet it was built over (one per graph); masks: the filters it was built
- *   under (filters.filterMasksOf, null for none);
- *   litKey .. focusProphecy: the ask it was built for, as topSetKey reads it (-1 for none);
- *   range: the chosen range as the shader reads it, [lo, hi], or [1, 0] for none
+ * fanA: Float32Array, fanB: Float32Array, ranges: TopRange[], pairs: ProphecySet,
+ * masks: ({ threads: Uint8Array, pairs: Uint8Array } | null), litKey: string, pathKey: string,
+ * hoverArc: number, hoverProphecy: number, focusArc: number, focusProphecy: number,
+ * range: ReadonlyArray<number> }} TopSet
+ * pairs: the prophecySet it was built over (one per graph); masks: the filters it was built
+ * under (filters.filterMasksOf, null for none);
+ * litKey .. focusProphecy: the ask it was built for, as topSetKey reads it (-1 for none);
+ * range: the chosen range as the shader reads it, [lo, hi], or [1, 0] for none
  */
 
 /**
- * The key of the frame's top set: what is lit, on the reader's path, hovered and chosen (the
- * prophecy class is the graph's own, split only by the chosen range).
+ * What is lit, on the path, hovered and chosen: by this a set is the same.
  * @param {{ litKey?: string, pathKey?: string, hoverArc?: number, hoverProphecy?: number, focusArc?: number,
- *   focusProphecy?: number, focusRange?: ArrayLike<number> | null }} v
+ * focusProphecy?: number, focusRange?: ArrayLike<number> | null }} v
  */
 export function topSetKey(v) {
   const r = spanOf(v.focusRange);
@@ -208,22 +157,14 @@ function spanOf(r) {
 }
 
 /**
- * The top pass's threads for one frame, as instance data in TOP_ORDER: every
- * prophecy pair (those the chosen range keeps lit apart, as prophecyInRange),
- * the lit arcs, the reader's path (its threads but the chosen one: the ways off
- * it, then the way to here; the filters never leave out a way they went), the hovered
- * thread (an arc, or a prophecy pair that is none; never the chosen one), the
- * chosen thread. `prev` comes back as it is when
- * nothing changed (the ask, field by field) and it was built over the same graph.
- *
- * The range law is the main pass's (web-renderer.js: inRange): a pair with a
- * foot in the chosen range keeps its ink; the rest of the class recedes with
- * a tap (GL review 2026-10-18).
+ * The top pass's threads for one frame, in TOP_ORDER. The filters never leave out a way the reader went. `prev` comes
+ * back when nothing changed. A pair with a foot in the chosen range keeps its ink, by the main pass's law
+ * (web-renderer.js: inRange).
  * @param {any} g  the decoded graph
  * @param {{ lit?: ArrayLike<number> | null, bright?: ArrayLike<number> | null, litKey?: string, path?: ArrayLike<number> | null,
- *   side?: ArrayLike<number> | null, pathKey?: string,
- *   hoverArc?: number, hoverProphecy?: number, focusArc?: number, focusProphecy?: number,
- *   focusRange?: ArrayLike<number> | null }} v  the frame's view args (webViewArgs)
+ * side?: ArrayLike<number> | null, pathKey?: string,
+ * hoverArc?: number, hoverProphecy?: number, focusArc?: number, focusProphecy?: number,
+ * focusRange?: ArrayLike<number> | null }} v  the frame's view args (webViewArgs)
  * @param {TopSet | null} [prev]
  * @returns {TopSet}
  */
@@ -332,33 +273,28 @@ export function topSet(g, v, prev) {
 }
 
 /**
- * The top pass's segment classes: from TOP_SEGMENT_MIN up by sqrt 2, rounded up. A thread is
- * drawn at the first class at or over its own count (geometry.topSegmentsFor, under its kind's
- * cap), so it is drawn at most about sqrt 2 over what it asks for, and a kind in a few runs.
+ * Segment classes, each sqrt 2 over the last: a thread is drawn at the first that is enough for it, so a kind takes few
+ * runs.
  */
 export const TOP_CLASSES = Object.freeze(Array.from({ length: 12 }, (_, c) => Math.ceil(TOP_SEGMENT_MIN * 2 ** (c / 2))));
 
 /**
  * @typedef {{ kind: string, first: number, count: number, segments: number }} TopRun
  * @typedef {{ width: number, base: number, camX: number, camY: number, ppv: number,
- *   squash: number, dpr: number }} TopFrame
+ * squash: number, dpr: number }} TopFrame
  * @typedef {{ set: TopSet, frame: TopFrame, caps: number[], pads: number[], fresh: boolean,
- *   count: number, ids: Int32Array, from: Uint16Array, to: Uint16Array, fanA: Float32Array,
- *   fanB: Float32Array, runs: TopRun[], vertices: number }} TopDraws
- *   ids[k]: the set's thread drawn k-th (an index into set.from); from .. fanB: its instance data,
- *   packed in draw order; runs: one draw each, in TOP_ORDER, a kind's threads by class;
- *   fresh: whether the packing differs from prev's (the renderer uploads only then)
+ * count: number, ids: Int32Array, from: Uint16Array, to: Uint16Array, fanA: Float32Array,
+ * fanB: Float32Array, runs: TopRun[], vertices: number }} TopDraws
+ * ids[k]: the set's thread drawn k-th (an index into set.from); from .. fanB: its instance data,
+ * packed in draw order; runs: one draw each, in TOP_ORDER, a kind's threads by class;
+ * fresh: whether the packing differs from prev's (the renderer uploads only then)
  */
 
 const TOP_TAU = new Float64Array(2);
 const TOP_HEIGHTS = new Float64Array(2);
 /**
- * What the top pass draws this frame (GL review 2026-10-18): of the set's threads, those whose
- * ribbon touches the frame, by the main pass's own test (arcFrameTau on the drawn feet, the
- * heights frameHeights gives widened by the kind's ribbon half width), each kind in runs by
- * segment class (TOP_CLASSES), the threads of a class in the set's order. A kind is one ink, so
- * the order inside it does not change the picture; the kinds keep TOP_ORDER, the chosen last.
- * `prev` comes back as it is when nothing it reads changed.
+ * Of the set's threads those that touch the frame, by the main pass's own test, each kind in runs by class. A kind has
+ * one ink, so the order inside it does not show. `prev` comes back when nothing changed.
  * @param {TopSet} set
  * @param {TopFrame} f  the frame and camera, device px (camY: the camera's height)
  * @param {ArrayLike<number>} caps  per TOP_ORDER kind: its most segments
@@ -437,12 +373,12 @@ function sameList(a, b) {
 
 /**
  * @typedef {{ density: string, count: number, ids: Uint16Array | Uint32Array,
- *   fx0: Float64Array, fx1: Float64Array, rankOf: Int32Array,
- *   footStart: Int32Array, foot: Int32Array, stamp: Uint32Array }} DrawOrder
- *   ids[rank]: the thread at that rank (an index into g.from); rankOf[id]: its rank, -1 outside the
- *   density; fx0, fx1: its feet as canon x (verse + 0.5 + fan: geometry.footX before the camera);
- *   foot[footStart[v] .. footStart[v + 1]): rank * 2 + (1 at its to-foot) for every foot standing in
- *   verse v; stamp: scratch for one pass's dedupe
+ * fx0: Float64Array, fx1: Float64Array, rankOf: Int32Array,
+ * footStart: Int32Array, foot: Int32Array, stamp: Uint32Array }} DrawOrder
+ * ids[rank]: the thread at that rank (an index into g.from); rankOf[id]: its rank, -1 outside the
+ * density; fx0, fx1: its feet as canon x (verse + 0.5 + fan: geometry.footX before the camera);
+ * foot[footStart[v] .. footStart[v + 1]): rank * 2 + (1 at its to-foot) for every foot standing in
+ * verse v; stamp: scratch for one pass's dedupe
  */
 
 const ORDERS = new WeakMap();
@@ -451,8 +387,7 @@ const ORDERS = new WeakMap();
 export const ORDER_STEPS = 8;
 
 /**
- * A thread's step in the drawing order: floor(ORDER_STEPS log2 span), spans under 1/1024 of a
- * verse taken as 1/1024.
+ * floor(ORDER_STEPS log2 span).
  * @param {number} span  (to + fanB) - (from + fanA), in verses
  * @returns {number}
  */
@@ -461,9 +396,8 @@ export function spanStep(span) {
 }
 
 /**
- * A density's threads in drawing order, cached per graph: ranked by the step of their span as
- * drawn (spanStep of (to + fanB) - (from + fanA), widest first, so the shortest lie on top), then
- * by their from-verse, then in asset order, with each verse's feet.
+ * A density's threads in drawing order, kept for each graph: by spanStep as drawn, the widest first, then by their
+ * first verse, then as in the asset.
  * @param {any} g  the decoded graph
  * @param {import('./decode.js').Density} density
  * @returns {DrawOrder}
@@ -516,25 +450,20 @@ export function drawOrder(g, density) {
 
 /**
  * @typedef {{ serial: number, order: DrawOrder,
- *   width: number, base: number, squash: number, camX: number, camY: number, ppv: number, dpr: number,
- *   segments: Uint8Array, count: number, list: Uint16Array | Uint32Array,
- *   runs: number, runN: Int32Array, runFirst: Int32Array, runCount: Int32Array,
- *   vertices: number, anchored: number, all: boolean, scan: string }} FrameSet
- *   segments[rank]: the thread's segments, 0 when nothing of it is in the frame; count: how many are;
- *   list[0 .. count): their ids in rank order (the renderer's id stream, the labels' walk); runs: how
- *   many draws, the k-th over list[runFirst[k] .. runFirst[k] + runCount[k]) at runN[k] segments,
- *   its threads' most; vertices: the main pass's vertex invocations, the sum over the runs of
- *   2 (runN + 1) runCount; anchored: threads with a foot within FLYOVER_MARGIN of the frame
- *   (geometry.arcAnchored), in the frame or not; all: every thread of the density is in the frame;
- *   scan: 'all' (every rank was a candidate) or 'feet' (the feet window's)
+ * width: number, base: number, squash: number, camX: number, camY: number, ppv: number, dpr: number,
+ * segments: Uint8Array, count: number, list: Uint16Array | Uint32Array,
+ * runs: number, runN: Int32Array, runFirst: Int32Array, runCount: Int32Array,
+ * vertices: number, anchored: number, all: boolean, scan: string }} FrameSet
+ * segments[rank]: the thread's segments, 0 when nothing of it is in the frame; count: how many are;
+ * list[0 .. count): their ids in rank order (the renderer's id stream, the labels' walk); runs: how
+ * many draws, the k-th over list[runFirst[k] .. runFirst[k] + runCount[k]) at runN[k] segments,
+ * its threads' most; vertices: the main pass's vertex invocations, the sum over the runs of
+ * 2 (runN + 1) runCount; anchored: threads with a foot within FLYOVER_MARGIN of the frame
+ * (geometry.arcAnchored), in the frame or not; all: every thread of the density is in the frame;
+ * scan: 'all' (every rank was a candidate) or 'feet' (the feet window's)
  */
 
-/**
- * What one more draw is worth, in vertex invocations: a run of the set splits where drawing its
- * threads at their own segment counts saves more than this. A draw call's fixed cost is some
- * microseconds of CPU and GPU, about what a phone GPU spends on a thousand vertices; on the asset
- * it keeps every frame to a few dozen draws (frame-set.test.js holds the bounds).
- */
+/** What one more draw is worth, in vertices. It keeps a frame to a few dozen draws (frame-set.test.js). */
 export const RUN_DRAW_VERTICES = 1024;
 /** The most runs a set holds: past it the last run takes the rest (never reached on the asset). */
 export const RUN_CAP = 1024;
@@ -550,11 +479,9 @@ const HEIGHTS = new Float64Array(2);
 const FEET = new Int32Array(2);
 
 /**
- * The frame's own window of verses for its candidates (see the file's header): the feet that can
- * hold a thread's body in the frame. A thread spanning the whole window with both feet a distance
- * d and d' (device px) past its edges stands at least squash sqrt(d (W + 2m)) high over the window
- * (the ellipse, from the nearer foot), so once d exceeds hHi^2 / (squash^2 (W + 2m)) nothing of it
- * can reach down into the frame. Returns [lo, hi], inclusive verses, a verse of slack for the fans.
+ * The verses whose threads can have a body in this frame: [lo, hi], with a verse to spare. A thread over the whole
+ * window with its nearer foot d px outside stands at least squash sqrt(d (W + 2m)) high over it, so from some d on
+ * nothing of it reaches down into the frame.
  * @param {number} total @param {number} width @param {number} squash @param {number} hHi
  * @param {number} camX @param {number} ppv
  * @param {number[] | Int32Array} [out] - receives [lo, hi] (a fresh array when not given)
@@ -572,9 +499,8 @@ export function feetWindow(total, width, squash, hHi, camX, ppv, out) {
 }
 
 /**
- * THE frame's visible set (see the file's header), for a camera and a frame given as numbers;
- * the same camera and frame return the same set without a second pass. A set stays valid until two
- * other cameras have been asked for on the same graph.
+ * THE visible set for a camera and a frame given as numbers. The same ones give the same set; it holds until two other
+ * cameras have been asked for.
  * @param {any} g  the decoded graph
  * @param {import('./decode.js').Density} density
  * @param {number} width - the frame, device px
@@ -655,9 +581,8 @@ export function frameSetAt(g, density, width, base, squash, camX, camY, ppv, dpr
     seg[rank] = n;
     count++;
   }
-  // every id in rank order into the list, cut into runs as it goes (see the file's header): the
-  // current run [start, start + len) at max segments, its rises (the k-th of `rises`: RISE_AT[k]
-  // threads into the run its most went up from RISE_FROM[k]) and its tail since its last peak
+  // Every id in rank order, cut into runs on the way: the run [start, start + len) at its most segments, where that
+  // rose (RISE_AT, RISE_FROM), and the tail since its last peak.
   const { list, runN, runFirst, runCount } = set;
   const ids = order.ids;
   const lam = RUN_DRAW_VERTICES;
@@ -674,10 +599,8 @@ export function frameSetAt(g, density, width, base, squash, camX, camY, ppv, dpr
         runFirst[runs] = start; runCount[runs] = len; runN[runs] = max; runs++;
         start += len; len = 1; max = n; rises = 0;
       } else {
-        // the tail's mirror, for counts that climb (the widest-first order deep in, where the long
-        // legs need few segments and the arches after them many): the threads before one of the
-        // run's rises, raised to n, would pay more than a draw over their own most; the dearest
-        // such head becomes a run of its own
+        // The same for counts that climb: threads before a rise that would pay more than a draw at n segments become a
+        // run of their own, the dearest head first.
         let cut = -1, dearest = lam;
         for (let k = 0; k < rises; k++) {
           const cost = 2 * RISE_AT[k] * (n - RISE_FROM[k]);
@@ -719,7 +642,7 @@ export function frameSetAt(g, density, width, base, squash, camX, camY, ppv, dpr
 }
 
 /**
- * The visible set for a camera and a view (pick.js, the overlay): frameSetAt over the view's frame.
+ * The same for a camera and a view.
  * @param {any} g
  * @param {{x:number, y?:number, ppv:number}} cam
  * @param {{width:number, base:number, squash:number, density:import('./decode.js').Density, dpr?:number}} view

@@ -1,35 +1,11 @@
 // @ts-check
-/* ═══════════════════════════════════════════════════════════════════════
-   offline-audio — recordings downloaded to the phone (listening item 8)
-   ═══════════════════════════════════════════════════════════════════════
-   The Android app keeps downloads in its own OfflineAudioStore and answers
-   the <audio> element's requests for them from disk, so a downloaded letter,
-   study chapter or Bible chapter plays, seeks and reads along with no signal.
-   This is the page's mirror of that store, for the rows, the shelf and the
-   player's offline gate: what is on the phone, what is downloading and how
-   far, what failed and why.
+/* Recordings downloaded to the phone, for the rows, the shelf and the player: what is here, what is on its way, what
+   failed and why. This is the page's mirror of the store, which is the truth: the phone app's OfflineAudioStore
+   (window.AndroidBridge.offlineAudioState / Save / Remove / Cancel / Retry), or offline-audio-web.js in a browser.
+   Where there is neither (Safari's tab on an iPhone, a private window) every call does nothing.
 
-   The native store is the truth. A 'done' or 'removed' event re-reads its
-   whole state (one JSON call); 'queued', 'progress', 'failed' and
-   'cancelled' are applied as they arrive (window.__votOfflineAudio, from
-   JsEvent.OfflineAudio). In a browser the same calls go to
-   offline-audio-web.js (cf1, 2026-09-26): saves come through the relay
-   Worker into Cache Storage and the service worker plays them back, so the
-   PWA and an iPhone on its Home Screen keep recordings too. Where neither
-   store exists (an iPhone in a Safari tab, a private window) nothing is
-   available and every call is a no-op.
-
-   Bridge: window.AndroidBridge.offlineAudioState / offlineAudioSave /
-   offlineAudioRemove / offlineAudioCancel, called directly (the
-   setAudioActive pattern; BridgeContractTest pins the four), and
-   offlineAudioRetry where the store has it.
-
-   dl-rework (2026-11-10): the stores run DOWNLOADS_AT_ONCE at a time, by
-   priority (tap, bulk, auto); a failure is never dropped but kept on the
-   store's "will try again" list (`later`, across a restart too), and the
-   state says what is on its way (`actives`), in what order (`queue`), the
-   room the queue still needs (`need`), and the batch by bytes.
-   ═══════════════════════════════════════════════════════════════════════ */
+   'done' and 'removed' read the whole state again; 'queued', 'progress', 'failed' and 'cancelled' are applied as they
+   come (window.__votOfflineAudio). How the queue works: offline-audio-web.js. */
 
 import { isSongUrl, resolveBibleAudio } from './audio-track.js';
 import { WebOfflineAudio } from './offline-audio-web.js';
@@ -59,7 +35,7 @@ let _actives = new Map();
 /** @type {Map<string, string>} */
 let _failed = new Map();
 /**
- * The store's "will try again" list (dl-rework): failed ones are never dropped; the store tries them again by itself.
+ * The store's "will try again" list: it tries them by itself.
  * @typedef {{ url: string, key: string, title: string, reason: string, status: number, tries: number, at: number }} LaterItem
  * @type {Map<string, LaterItem>}
  */
@@ -100,10 +76,7 @@ function _say(text) { _news = { seq: _news.seq + 1, text }; }
 let _roomSaid = false;
 /** The most urls one size call carries (OfflineAudioStore.MAX_SIZE_BATCH). */
 const SIZE_BATCH = 400;
-/**
- * The most urls one save, remove or cancel call carries (dl-d2): an older phone app took 400 and dropped the rest
- * silently, while the rows said every one was queued (a whole edition is 1,189).
- */
+/** An older phone app took 400 addresses in a call and dropped the rest in silence. */
 const SAVE_BATCH = 400;
 /** The native queue's own words: paused, why it waits, what is left, the batch's counts. */
 let _paused = false;
@@ -144,11 +117,9 @@ function _nativeBridge() {
 }
 
 /**
- * In the browser, a download also fetches its read-along timings (audit-listen item 26). The timings files are
- * cache-on-use in the service worker (corpusFirst serves every src/data/*.js from the corpus cache once fetched),
- * so a recording downloaded with "Download all" and never played online used to play offline with no wash. The
- * phone app ships them as assets: nothing to warm there. Letters fetch audio-sync.js, a Bible chapter its PLAYING
- * edition's file (resolved from the recording, as the wash does), a compilation (no key) audio-sync-sections.js.
+ * In a browser a download also fetches its timings, which are otherwise kept only once used: a recording downloaded and
+ * never played online would play without read-along. A letter needs audio-sync.js, a chapter its edition's file, a
+ * compilation audio-sync-sections.js. The phone app has them all.
  * @param {Array<{ url: string, key: string }>} items
  */
 function _warmTimings(items) {
@@ -170,20 +141,14 @@ function _warmTimings(items) {
   for (const v of editions) loadBibleSync(v);
 }
 
-/* A compilation's name (labels-r3 follow-up). A WTLB compilation file is named "Section 2" while the read-along
-   timings are on their way, and "Section 2 · 31–58" once they land (catalog sectionTracks; sections.js renames the
-   queue then). A Download asked in between handed the store the bare name; the store keeps a download's title as it
-   was asked (OfflineAudioStore has no rename) and nothing read it again, so Downloads said "Section 2" for good.
-   So the mirror names a compilation file by what the player calls it now, at the hand-over (the store then keeps
-   the right name whenever it is known) and wherever a download is listed (items, queue, pending, later): one asked
-   too early, or saved under an older hand range, reads right as soon as the timings are in. Nothing is downloaded
-   again and nothing stored is rewritten. */
+/* A compilation's name: "Section 2" until the timings land, "Section 2 · 31–58" then. The store keeps the title it was
+   given, so the mirror names these files by what the player calls them now, when handing over and wherever a download
+   is listed. @type {null | (() => void)} */
 /** @type {null | (() => void)} */
 let _unwatchNames = null;
 
 /**
- * A download as it should be named: a compilation file by the name it goes by now (sectionTitleOf); anything
- * else, or a compilation whose name is not known yet, as it is.
+ * Named as above; anything else as it is.
  * @template {{ url: string, key: string, title: string }} T
  * @param {T} t
  * @returns {T}
@@ -351,8 +316,7 @@ function _onEvent(json) {
         const n = Number(sizes[k]);
         if (n > 0) _sizes.set(k, n);
       }
-      // What went unanswered (no signal, a failed lookup) may be asked again by the next screen that shows it: only
-      // what this answer was for (it names them), not what another call still has on its way (n2-02).
+      // What went unanswered may be asked again by the next screen: only what this answer was for.
       const asked = Array.isArray(e.asked) ? e.asked : [..._sizesAsked];
       for (const u of asked) if (typeof u === 'string' && !_sizes.has(u)) _sizesAsked.delete(u);
       const missed = asked.filter((u) => typeof u === 'string' && !_sizes.has(u) && !_saved.has(u));
@@ -401,9 +365,8 @@ function statusOf(url) {
 }
 
 /**
- * Songs of the Letters kept on this phone (K1) live in the same native store, under their song-site URLs, so
- * ExoPlayer reads them from disk too. The recordings' own shelf (items, totalBytes, Remove all) never counts them;
- * song-keep.js reads them through songItems().
+ * Kept songs lie in the same native store. The recordings' shelf never counts them; song-keep.js reads them by
+ * songItems().
  * @returns {boolean} a song is saved, queued or downloading
  */
 function _holdsSongs() {
@@ -480,8 +443,8 @@ export const OfflineAudio = {
    */
   webSrc: (url) => (_nativeBridge() ? url : WebOfflineAudio.srcFor(url)),
   /**
-   * Is `src` this recording in its other web form (its GitHub URL or its saved copy)? A resume that swaps one for
-   * the other carries on from where it was (cf1).
+   * Is `src` this recording at its other address (GitHub's or the saved copy's)? A resume that swaps them goes on where
+   * it was.
    * @param {string} url @param {string} src @returns {boolean}
    */
   webSameRecording: (url, src) => !_nativeBridge() && !!src && (src === url || WebOfflineAudio.isCopyOf(url, src)),
@@ -494,8 +457,7 @@ export const OfflineAudio = {
   /** @param {string} url @returns {string | null} network | server | stalled | space | short | size | disk */
   failureOf: (url) => (_later.get(url) || { reason: '' }).reason || _failed.get(url) || null,
   /**
-   * Bytes of `url`: a download's own size, else one looked up (requestSizes), else the build's (AUDIO_LENGTHS,
-   * downloads brief 3d), else null.
+   * A download's own size, else one looked up (requestSizes), else the build's (AUDIO_LENGTHS), else null.
    * @param {string} url @returns {number | null}
    */
   sizeOf: (url) => {
@@ -510,8 +472,7 @@ export const OfflineAudio = {
   requestSizes(urls) {
     const b = _bridge();
     if (!b || typeof b.offlineAudioSizes !== 'function') return;
-    // The build's sizes first (a lazy file): asked before it lands, this waits for it, repaints the screens with what
-    // it knows, and asks the phone only for what the build did not see (a recording uploaded after it).
+    // The build's sizes first: wait for that file, and ask the phone only for what it does not know.
     if (!lengthsSettled()) {
       lengthsReady().then(() => { _notify(); OfflineAudio.requestSizes(urls); });
       return;
@@ -527,10 +488,7 @@ export const OfflineAudio = {
   items: () => { if (!_loaded) refresh(); return [..._saved.values()].filter((it) => !isSongUrl(it.url)).sort((a, b) => b.savedAt - a.savedAt).map(_named); },
   /** The songs of the letters kept on the phone (K1). @returns {SavedItem[]} newest first */
   songItems: () => { if (!_loaded) refresh(); return [..._saved.values()].filter((it) => isSongUrl(it.url)).sort((a, b) => b.savedAt - a.savedAt); },
-  /**
-   * The songs on their way to the phone (queued or downloading, not on it yet; statusOf's order), so song-keep.js can
-   * stop them (sweep v037). @returns {string[]} their URLs
-   */
+  /** The songs on their way, so that song-keep.js can stop them. @returns {string[]} their URLs */
   songsOnTheirWay: () => {
     if (!_loaded) refresh();
     const urls = [..._queued].concat([..._actives.keys()]).filter((u) => isSongUrl(u) && !_saved.has(u));
@@ -544,21 +502,22 @@ export const OfflineAudio = {
     return Math.max(0, _totalBytes - songs);
   },
   freeBytes: () => { if (!_loaded) refresh(); return _freeBytes; },
-  /** What the phone has free, to be said to the listener; -1 where nobody knows it: a browser only tells how much this site may
-   *  use, and Chrome says 10 GB on every phone. @returns {number} */
+  /**
+   * What is free, to be told to the listener; -1 where nobody knows: a browser only says what this site may use.
+   * @returns {number}
+   */
   freeToTell: () => (_nativeBridge() ? OfflineAudio.freeBytes() : -1),
   /** @returns {boolean} this browser may clear the downloads when space runs low (it refused persistent storage) */
   evictable: () => { if (!_loaded) refresh(); return _evictable; },
   /** @returns {boolean} downloads wait for Wi-Fi now (Download only on Wi-Fi is on and the phone is on mobile data) */
   waiting: () => { if (!_loaded) refresh(); return _waiting; },
   /**
-   * Download each of `list` to the phone (the store runs a few at once, natively or in the web store). `bytes`, when
-   * known (the manifest's size), lets the phone total the queue before a byte arrives. One already waiting is asked
-   * again: its wait ends (one on the "will try again" list is tried now) and it moves up to `priority`.
+   * Download each of `list`. `bytes`, when known, lets the store count the queue before anything arrives. One already
+   * waiting is tried now and moves up to `priority`.
    * @param {Array<{ url: string, key: string, title: string, bytes?: number, wifi?: boolean }>} list
    * @param {{ priority?: 'tap' | 'bulk' | 'auto' }} [opts] priority: 'tap' (one the listener tapped by itself) goes ahead
-   *   of a set ('bulk'), and automatic ones ('auto': wifi items, kept songs) go last. Unsaid: up to TAP_FILES files
-   *   is a tap, more a set.
+   * of a set ('bulk'), and automatic ones ('auto': wifi items, kept songs) go last. Unsaid: up to TAP_FILES files
+   * is a tap, more a set.
    * @returns {boolean} false where downloads are not possible
    */
   download(list, opts) {
@@ -597,8 +556,7 @@ export const OfflineAudio = {
   /** Forget what the last hand-over could not give (the listener dismissed it, or asked again). */
   clearUnsent: () => { if (_unsent.length) { _unsent = []; _notify(); } },
   /**
-   * The recordings on their way (queued or downloading; songs being kept left out) and the ones that did not download
-   * yet: the store's "will try again" list (kept across a restart), and any this session's store dropped.
+   * Those on their way, without the songs, and those that did not come yet.
    * @returns {{ busy: number, failed: Array<{ url: string, key: string, title: string }> }}
    */
   pending: () => {
@@ -629,8 +587,7 @@ export const OfflineAudio = {
   /** @returns {number} how much more room the queue needs before anything left fits (0: none, or not known) */
   need: () => { if (!_loaded) refresh(); return _need; },
   /**
-   * The whole batch by bytes and by count, and a rough time left once a rate is known: "312 of 1,189 recordings ·
-   * 1.2 of 4.4 GB · about 40 min left".
+   * The whole batch: "312 of 1,189 recordings · 1.2 of 4.4 GB · about 40 min left".
    * @returns {{ done: number, total: number, doneBytes: number, totalBytes: number, rate: number, secondsLeft: number | null }}
    */
   overall: () => {
@@ -652,17 +609,13 @@ export const OfflineAudio = {
   },
   /** @param {string[]} urls */
   remove: (urls) => { _send(urls, 'offlineAudioRemove'); },
-  /**
-   * Ask the phone whether any recording on it was uploaded again since it was downloaded (the shelf opening; n2-01).
-   * The answer re-reads the state, whose items carry `stale`.
-   */
+  /** Was a recording here uploaded again since? The answer reads the state again, whose items carry `stale`. */
   checkForUpdates: () => {
     const b = _bridge();
     if (b && typeof b.offlineAudioCheck === 'function') { try { b.offlineAudioCheck(); } catch (_e) { /* quiet */ } }
   },
   /**
-   * Download the current bytes of recordings already on the phone (stale ones); each keeps playing from the old
-   * file until the new one is whole.
+   * Fetch the new file of stale recordings; the old one plays until it is whole.
    * @param {Array<{ url: string, key: string, title: string }>} list
    * @returns {boolean}
    */
@@ -699,8 +652,7 @@ export const OfflineAudio = {
     if (busy.length) _send(busy, 'offlineAudioCancel');
   },
   /**
-   * The urls cancelled through this store since the last ask, and forget them (dl-d5: auto-download keeps away from
-   * what the listener cancelled; a failure or the app closing is not a cancel).
+   * What was cancelled since the last ask, and forget it: auto-download leaves those alone.
    * @returns {string[]}
    */
   takeCancels: () => { const out = [..._cancels]; _cancels.clear(); return out; },
@@ -709,8 +661,7 @@ export const OfflineAudio = {
   /** @returns {string | null} why the queue is not moving: paused | wifi | offline | space | retrying; null when it is */
   reason: () => { if (!_loaded) refresh(); return _reason; },
   /**
-   * What is left to download as recordings: the phone counts songs being kept too (song-keep queues them there, with
-   * no size), and those are not recordings to go (h1104-19).
+   * What is left, without the songs being kept.
    * @returns {{ count: number, bytes: number, unknown: number }} recordings still to download, their known bytes, how many have no size yet
    */
   left: () => {
@@ -721,12 +672,12 @@ export const OfflineAudio = {
   },
   /**
    * @returns {{ done: number, total: number, failed: number, bytes: number, doneBytes: number }} this batch (since the
-   *   queue was last empty): "3 of 31", and its bytes
+   * queue was last empty): "3 of 31", and its bytes
    */
   batch: () => { if (!_loaded) refresh(); return _batch; },
   /**
-   * The recordings on their way in the order the store takes them, the ones downloading first ("Waiting · 2nd in
-   * line"); songs being kept left out. key and title are what they were asked as ('' for one an older store forgot).
+   * In the order the store takes them, without the songs. key and title as they were asked for ('' where an older store
+   * forgot).
    * @returns {Array<{ url: string, key: string, title: string }>}
    */
   queue: () => {
