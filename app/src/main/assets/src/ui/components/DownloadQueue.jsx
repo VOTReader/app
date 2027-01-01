@@ -100,7 +100,7 @@ export function DownloadQueue({ off, only = 'all' }) {
           <div className="dl-queue-head">
             <div>
               <p className="dl-shelf-kicker">In line</p>
-              <h2 id={'dl-queue-title-' + only}>Downloading</h2>
+              <h2 id={'dl-queue-title-' + only}>{heads.length ? 'Downloading' : 'Waiting'}</h2>
             </div>
             <span className="dl-queue-count">{queue.length.toLocaleString('en-US')}</span>
           </div>
