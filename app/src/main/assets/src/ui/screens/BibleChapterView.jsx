@@ -23,7 +23,7 @@ import { citedLabel } from '../../utils/passage-copy.js';
 import { tongueAt } from '../../utils/book-category.js';
 import { OriginalText } from '../../utils/original-words.js';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
-import { linesBeside, linesKept, linesOf, partedAt, startsOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
+import { linesBeside, linesKept, linesOf, numHeld, partedAt, startsOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
 import { useVersePrint } from '../components/VersePrint.jsx';
 import { keepReadersLine, holdReadersLine } from '../../utils/keep-line.js';
 import { HeadingPassages, HeroHeadings, Restore } from '../components/Headings.jsx';
@@ -348,7 +348,7 @@ menu. */}
                 <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} tabIndex={verseLang === 'he' || verseLang === 'el' ? 0 : undefined} className={'verse' + (lent ? ' is-lent' : '') + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.run ? ' is-run' : '') + (lines.on ? ' runs-on' : '') + (lines.title ? ' has-title' : '') : '')}>
                   {/* The space ends the number's word, or a long-press on the first word would take the number too; white-space: pre (app.css) keeps it at
 the end of its box. */}
-                  <span className="verse-num">{v.n}{' '}</span>
+                  <span className={'verse-num' + numHeld(vText)}>{v.n}{' '}</span>
                   <HighlightableText text={vText} hlKey={vHlKey} edition={shownTranslation} lines={dress(linesKept(lines, vText), v.n, vText, lent)} />
                   <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
                   {' '}

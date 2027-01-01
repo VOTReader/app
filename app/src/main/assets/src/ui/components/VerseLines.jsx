@@ -252,6 +252,9 @@ export const quotesKept = (text, place, at) => (!ORIGINAL.test(text) ? nowrap(te
   ? <span key={i} {...(VERSES.test(place || '') && { 'data-ow': place, 'data-at': at, role: 'button', tabIndex: 0 })} {...(t < '\u0590' || t > '\u0600' ? { lang: 'el' } : { lang: 'he' })}>{t}</span>
   : <React.Fragment key={i}>{nowrap(t, PAIR)}</React.Fragment>)));
 
+/** In large type too a verse's number stays with its first word. Six letters fit beside it at 300 % on 360 px; a longer one may go under it. @param {string} text */
+export const numHeld = (text) => (/^\s*[“‘]*[^\s—]{1,6}[,;:.!?]?(?:[\s—]|$)/.test(text) ? ' is-held' : '');
+
 /**
  * The one Hebrew word the letters and studies quote, from Zechariah 6:11: the note it stands in says so. @param
  * {string} note

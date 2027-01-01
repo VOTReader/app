@@ -7518,7 +7518,8 @@ body.light .install-ask-go { color: #fff; }
 /* "strongholds" and "watchmen", which Chrome knows no place to part, stand whole at 300 % on 360 px. */
 .vot-large-text .page-wrapper, .vot-large-text .ans-page { padding-inline: calc(8px + var(--tight)); }
 .vot-large-text { --led-out: 6px; }   /* the line beside the place a link led to: in those narrow sides it stood off the glass */
-.vot-large-text .verse-sup::after, .vot-large-text .in-paras .verse-num::after { content: '\200b'; }   /* a first word as long as the line goes under its number, whole */
+.vot-large-text .verse-sup:not(.is-held)::after, .vot-large-text .in-paras .verse-num:not(.is-held)::after { content: '\200b'; }   /* a long first word goes under its number, whole */
+.vot-large-text .in-paras .verse .is-held { white-space: pre; }
 .vot-large-text :is(.home-head > *, .picker-letter-subtitle, .ans-num) { letter-spacing: min(0.04em, 1px) !important; }
 /* Card padding held to phone px: in rem it is 48 px a side at 300%. */
 .vot-large-text .bottom-nav-card { padding: 12px 14px; }

@@ -4,7 +4,7 @@ import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { versePieces } from '../../utils/passage-verses.js';
 import { entryHlBase, letterHlPrefix } from '../../utils/hl-keys.js';
 import { VerseWithNumbers } from '../components/VerseWithNumbers.jsx';
-import { quotesKept } from '../components/VerseLines.jsx';
+import { numHeld, quotesKept } from '../components/VerseLines.jsx';
 import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { WrittenRefs } from '../components/WrittenRefs.jsx';
 import { pressAt, isSliding } from '../../hooks/use-slider.js';
@@ -220,7 +220,7 @@ function VersePassage({ block, onOpen }) {
   var draw = function(/** @type {string} */ t) {
     if (!vb.isExcerpt) return <VerseWithNumbers text={t} refStr={b.ref} place={place} />;
     return versePieces(t, verses.filter(function(v) { return v.n >= (b.verse || 1); }), b.begins).map(function(p, i) {
-      return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className="verse-sup">{p.n}</sup> : null}{quotesKept(p.text, place)}</React.Fragment>;
+      return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className={'verse-sup' + numHeld(p.text)}>{p.n}</sup> : null}{quotesKept(p.text, place)}</React.Fragment>;
     });
   };
   return <Passage text={vb.text} draw={draw} name={vb.cite} onOpen={onOpen} />;

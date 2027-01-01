@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { splitIntoVerses } from '../../utils/scripture-parse.js';
-import { quotesKept, verseNamed } from './VerseLines.jsx';
+import { numHeld, quotesKept, verseNamed } from './VerseLines.jsx';
 
 // Strip ALL Unicode superscript digits so a data regression (stray ¹ ² ³ in the middle of verse text) never renders as a
 // plain white character.
@@ -19,7 +19,7 @@ export function VerseWithNumbers({ text, refStr, place = verseNamed(text) }) {
     <span>
       {segments.map((seg, i) => (
         <span key={i}>
-          <sup className="verse-sup">{seg.vNum}</sup>
+          <sup className={'verse-sup' + numHeld(seg.text)}>{seg.vNum}</sup>
           {words(seg.text, place)}
           {i < segments.length - 1 ? " " : ""}
         </span>
