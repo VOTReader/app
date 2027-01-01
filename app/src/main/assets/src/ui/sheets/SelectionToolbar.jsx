@@ -25,6 +25,7 @@ import { startSelectionDrag, selectionDragging, columnShifted, chosenByPage, liv
 import { chosenWords, hasWordChar, nearestWordRange } from './selection-word.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { MARK_ROOM } from '../components/UiParts.jsx';
 import { Tiles } from '../components/Tiles.jsx';
 import { hasRoom, standsClear, useNearWords } from '../components/near.js';
 import { stickyCover, READ_DOWN } from '../components/MiniTitleBand.jsx';
@@ -1669,7 +1670,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       )}
       {/* Every control carries an accessible name (P1-11a); aria-checked tracks the
           active style and the current colour; swatches announce "<colour> <style>". */}
-      <div className="ui-seg rd-seg sel-toolbar-styles" role="radiogroup" aria-label="Style">
+      <div className="ui-seg rd-seg sel-toolbar-styles" style={MARK_ROOM} role="radiogroup" aria-label="Style">
         {styleBtn('highlight', 'Highlight', 'Highlighter')}
         {styleBtn('underline', 'Underline', 'Underline')}
         {styleBtn('squiggle', 'Wavy underline', 'Wavy')}

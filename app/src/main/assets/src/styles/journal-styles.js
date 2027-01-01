@@ -263,7 +263,7 @@
   R('.jrn-viewer-date .jrn-card-time { white-space: nowrap; }');
   R('.jrn-steps { display: flex; }');
   R('.jrn-steps .bar-action[aria-disabled=true] { opacity: 0.38; cursor: default; background: none !important; }');
-  R('.jrn-saved-ind { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); padding: 0 var(--sp-1); margin-left: auto; }');
+  R('.jrn-saved-ind { font-family: var(--font-ui); font-size: var(--fsc-14); color: var(--text-2); padding: 0 var(--sp-1); margin-left: auto; }');
   // Sweep item 8: the block being written keeps the plain page (no grey box behind a paragraph); the caret marks it.
   // The bottom bar: Insert (gold) + Photo, Voice, Excerpt, above the system bar and any player.
   R('.jrn-ebar { position: fixed; left: 0; right: 0; bottom: calc(max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px)); z-index: 40; display: flex; gap: var(--sp-2); padding: 10px max(12px, var(--inset-side, 0px)) 12px; background: var(--bg); border-top: 1px solid var(--hairline); overflow-x: auto; scrollbar-width: none; }');

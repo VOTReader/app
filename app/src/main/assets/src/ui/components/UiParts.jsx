@@ -274,6 +274,12 @@ export function Chip({ on = false, label, children, onClick }) {
   );
 }
 
+/** What a switch has to hold: how many words, and the letters of the longest (app.css, .ui-seg at large text).
+ *  @param {any[]} labels @returns {any} */
+export const segRoom = (labels) => ({ '--seg-n': labels.length, '--seg-letters': Math.max(...labels.map((l) => (typeof l === 'string' ? l.length : 9))), '--seg-step': labels.length % 2 ? '100%' : '50%' });
+/** The same for the three ways to mark words. */
+export const MARK_ROOM = segRoom(['Highlighter', 'Underline', 'Wavy']);
+
 /**
  * One radio group of 2-4 items; arrows move and pick.
  * @param {{ label: string, options: Array<{ id: string, label: any }>, value: string, onChange: (id: string) => void, className?: string }} props
@@ -291,7 +297,7 @@ export function Segmented({ label, options, value, onChange, className = '' }) {
     if (btn) btn.focus();
   };
   return (
-    <div className={cx('ui-seg', className)} role="radiogroup" aria-label={label} onKeyDown={onKey}>
+    <div className={cx('ui-seg', className)} style={segRoom(options.map((o) => o.label))} role="radiogroup" aria-label={label} onKeyDown={onKey}>
       {options.map((o) => (
         <button key={o.id} type="button" role="radio" data-seg={o.id} className="ui-seg-item" aria-checked={o.id === value}
           tabIndex={o.id === value ? 0 : -1} onClick={() => onChange(o.id)}>{o.label}</button>

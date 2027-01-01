@@ -10,6 +10,7 @@ import { markPieces, markedWords, markSource, mendedWords } from '../../utils/pa
 import { sharedText } from '../../utils/share-ending.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { MARK_ROOM } from '../components/UiParts.jsx';
 import { Tiles } from '../components/Tiles.jsx';
 import { useNearWords } from '../components/near.js';
 import { quotesKept } from '../components/VerseLines.jsx';
@@ -121,7 +122,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
         ) : (
           <>
             {words && <div className="rd-quote">{quotesKept(words, markKeys.join(' '), segs[0]?.ann.start)}</div>}
-            <div className="ui-seg rd-seg" role="radiogroup" aria-label="Style">
+            <div className="ui-seg rd-seg" style={MARK_ROOM} role="radiogroup" aria-label="Style">
               {STYLES.map(([id, label, word]) => (
                 <button key={id} type="button" className={'ui-seg-item sel-style-btn' + (id === 'highlight' ? '' : ' sel-style-btn-' + id) + (kind === id || (id === 'highlight' && kind === 'note') ? ' active' : '')}
                   onClick={() => restyle(id)} title={label} aria-label={label} role="radio" aria-checked={kind === id || (id === 'highlight' && kind === 'note')}>{word}</button>
