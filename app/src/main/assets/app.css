@@ -2922,9 +2922,9 @@
     .app-mark-btn:active { opacity: 0.6; }
     .home-head { text-align: center; }
     .home-head > p { margin: 0; text-wrap: balance; }
-    .home-head > .home-head-1 { color: var(--gold); font-size: min(var(--fs-26), 13vw); line-height: 1.2; letter-spacing: 0.05em; }
-    .home-head > .home-head-amp { margin-top: 1px; color: var(--home-amp); font-size: min(var(--fs-24), 12vw); font-style: italic; font-weight: 500; line-height: 1; }
-    .home-head > .home-head-2 { color: var(--text-1); font-size: min(var(--fs-20), 11vw); font-style: italic; line-height: 1.3; letter-spacing: 0.02em; }
+    .home-head > .home-head-1 { color: var(--gold); font-size: min(var(--fs-26), 8.2vw); line-height: 1.2; letter-spacing: 0.05em; }
+    .home-head > .home-head-amp { margin-top: 1px; color: var(--home-amp); font-size: min(var(--fs-24), 7.6vw); font-style: italic; font-weight: 500; line-height: 1; }
+    .home-head > .home-head-2 { color: var(--text-1); font-size: min(var(--fs-20), 7vw); font-style: italic; line-height: 1.3; letter-spacing: 0.02em; }
     .ui-rule { display: flex; align-items: center; gap: var(--sp-3); margin: 10px 0 13px; }
     .ui-rule::before, .ui-rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, var(--home-rule)); }
     .ui-rule::after { transform: scaleX(-1); }
