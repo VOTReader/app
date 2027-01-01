@@ -8626,6 +8626,9 @@ body.light .install-ask-go { color: #fff; }
    syllable now, with a hyphen, and only a word about as long as the line does: nine letters at 300 %, fourteen at 200 %. Chrome parts no
    English word that begins with a capital. */
 .vot-large-text { --track-label: min(0.04em, 1px); --part: calc(13 / var(--font-scale, 1)); hyphens: auto; hyphenate-limit-chars: calc(28 / var(--font-scale, 1)) 2 3; -webkit-hyphenate-limit-before: var(--part); -webkit-hyphenate-limit-after: var(--part); }
+/* and where the line holds so few letters, the sides give it theirs: "strongholds" and "watchmen,", which Chrome knows no place to part, stand whole at 300 % on 360 px. */
+.vot-large-text .page-wrapper, .vot-large-text .ans-page { padding-inline: calc(8px + var(--tight)); }
+.vot-large-text .verse-sup::after { content: '\200b'; }   /* a first word as long as the line goes under its number, whole */
 .vot-large-text :is(.home-head > *, .picker-letter-subtitle, .ans-num) { letter-spacing: min(0.04em, 1px) !important; }
 /* J-w3g1.1: card padding in rem tripled with the text (a 48 px inset each side at 300%); held to phone px. */
 .vot-large-text .bottom-nav-card { padding: 12px 14px; }
