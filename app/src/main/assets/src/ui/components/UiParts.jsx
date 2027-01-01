@@ -148,7 +148,7 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
       {split ? null : leading}
       <span className={cx('ui-row-text', num !== undefined && 'has-num')}>
         {num !== undefined && num !== '' ? <span className="ui-row-num">{numLabel ? <span className="sr-only">{numLabel} </span> : null}{num}</span> : null}
-        {over ? <span className="ui-row-over">{over}</span> : null}
+        {over ? <span className="ui-row-over">{whole(over)}</span> : null}
         <span className="ui-row-title">{title}</span>
         {meta ? <span className="ui-row-meta">{whole(meta)}</span> : null}
         {/* a row that is no button is read as one run of text: "Entries0" (access, 12-23) */}

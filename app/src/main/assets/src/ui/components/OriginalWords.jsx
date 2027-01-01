@@ -3,7 +3,7 @@
    Strong names by number opens his entry in the same card. */
 
 import { OriginalText } from '../../utils/original-words.js';
-import { EmptyState } from './UiParts.jsx';
+import { EmptyState, whole } from './UiParts.jsx';
 
 /** Inside Strong's English: a number with the word it stands for and the stops round it ("G5368 (φιλέω)).", "(H5689);"), or Hebrew or Greek alone. */
 const IN_ENGLISH = /(\(?\b[HG]\d+(?: \([\u0370-\u1fff ]+\))?[),.;:]*|[\u0370-\u1fff]+(?: [\u0370-\u1fff]+)*)/;
@@ -82,7 +82,7 @@ export function OriginalWords({ parts, tongue, run, offset = 0, chosen, word: fi
             </div>
           ))}
         </div>
-        {word && <p className="sc-compare-note">STEPBible.org (CC BY) · Strong’s dictionary, 1890</p>}
+        {word && <p className="sc-compare-note">{whole('STEPBible.org (CC BY) · Strong’s dictionary, 1890')}</p>}
       </div>
       {word && (
         <div className="ow-card" aria-live="polite" ref={cardRef}>

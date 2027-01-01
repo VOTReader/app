@@ -116,7 +116,7 @@ function renderLines(nodes, pi) {
 const mediaInner = (m) => (
   <>
     <span className="ans-disc" aria-hidden="true"><AnsIcon name="play" /></span>
-    <span className="ans-row-body"><span className="ans-row-title">{answersMediaLabel(m)}</span><span className="ans-media-sub">{slashBreaks(answersMediaKindSub(m))}</span></span>
+    <span className="ans-row-body"><span className="ans-row-title">{answersMediaLabel(m)}</span><span className="ans-media-sub">{dotted(answersMediaKindSub(m).split(SEP).map(slashBreaks))}</span></span>
     <AnsIcon name="ext" />
   </>
 );

@@ -38,7 +38,7 @@ export function ReadingRow({ r, now, onOpen, onToggle, here = false }) {
       <button type="button" className="pl-read-open" onClick={onOpen} aria-current={here ? 'page' : undefined}>
         <span className="pl-read-text">
           <span className="pl-read-name">{r.name}</span>
-          {r.from ? <span className="pl-read-from">{r.from}</span> : null}
+          {r.from ? <span className="pl-read-from">{whole(r.from)}</span> : null}
           {own ? <span className="pl-read-own">{ownText(own, now)}</span> : null}
         </span>
         {here ? <span className="pl-here">you are here</span> : own ? null : <UiIcon name="chev" size="sm" className="pl-chev" />}

@@ -11,7 +11,7 @@
 
 import { answersShortTitle } from '../../utils/answers-shelves.js';
 import {
-  pl, answersMediaIndex, answersMediaPlace, answersMediaTitle, answersMediaLines, answersMediaSub, answersDomain, answersCopiedOn,
+  SEP, pl, answersMediaIndex, answersMediaPlace, answersMediaTitle, answersMediaLines, answersMediaSub, answersDomain, answersCopiedOn,
 } from '../../utils/answers-browse.js';
 import { BarAction } from '../components/RootNav.jsx';
 import { dotted } from '../components/UiParts.jsx';
@@ -32,7 +32,7 @@ function MediaRow({ m, place }) {
       <span className="ans-row-body">
         <span className="ans-row-title">{answersMediaTitle(m)}</span>
         {lines.length ? <span className="ans-media-sub">{dotted(lines)}</span> : null}
-        {sub ? <span className="ans-media-sub">{slashBreaks(sub)}</span> : null}
+        {sub ? <span className="ans-media-sub">{dotted(sub.split(SEP).map(slashBreaks))}</span> : null}
       </span>
       <AnsIcon name="ext" />
     </a>

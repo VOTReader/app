@@ -3,7 +3,7 @@
    One sheet with four lists; from a chapter's end and a footnote the letters alone. What he opens here has "Back to
    John 3:16", and Back opens the same list, as far down as it was. */
 
-import { ListRow, Segmented, EmptyState } from '../components/UiParts.jsx';
+import { ListRow, Segmented, EmptyState, whole } from '../components/UiParts.jsx';
 import { CitedByKind } from '../components/CitedByKind.jsx';
 import { OriginalWords } from '../components/OriginalWords.jsx';
 import { EditionCompare, VerseWords } from '../components/EditionCompare.jsx';
@@ -58,7 +58,7 @@ function Related({ parts, label, edition, onOpen, onWeb }) {
       })}
       {!rows.length ? <p className="sc-compare-note">{'No related verses for ' + label + '.'}</p> : null}
       {onWeb ? <ListRow icon="arcs" one title="See it in the Scripture Web" onClick={onWeb} /> : null}
-      {rows.length ? <p className="sc-compare-note">{translationLabel(code) + ' · Related verses © OpenBible.info (CC BY)'}</p> : null}
+      {rows.length ? <p className="sc-compare-note">{whole(translationLabel(code) + ' · Related verses © OpenBible.info (CC BY)')}</p> : null}
     </>
   );
 }
