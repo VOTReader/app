@@ -4888,10 +4888,7 @@
     .jrn-unclaimed-head ~ * > .jrn-unclaimed-when { color: var(--text-2); font-size: var(--ts-meta); }
     .jrn-unclaimed-confirm { flex: 1 1 100%; padding: 0; }
     .jrn-kept-memo { margin: var(--sp-3) var(--gutter); }
-    .nb-picker-row { display: flex; align-items: center; padding-right: 12px; }
-    .nb-picker-row-toggle { flex: 1; min-width: 0; cursor: pointer; }
     .nb-picker-list .ui-row-title { flex: 1; min-width: 0; text-align: left; }
-    .nb-picker-row-delete:active { color: var(--tone-danger); }
     /* An unpicked choice wears an empty ring the tick's size, so each row says it can be picked. */
     :is(.nb-picker-list, .select-sheet-options) .ui-row-mark.is-off { box-sizing: border-box; border: 1.5px solid var(--text-3); background: transparent; }
     .nb-picker-new { display: flex; flex-wrap: wrap; gap: 8px; }   /* Create ran off the sheet at 180% */
