@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-6e9b4e82b4';
+const CACHE_VERSION = 'v1.0.2-323b299263';
 const CORPUS_VERSION = 'c103'; // c102->c103 (2027-01-01): fix(words): a Hebrew or Greek root is written as people say it: "shem", not "shame". Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = '9e3486827909';
+const WORKER_FINGERPRINT = 'fe3e1fa3f806';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -237,11 +237,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '3edf38188327f262f97c6f579b747e177b32efd36d89f1ee20bcffaa63b83e8d',
-  './dist/app.min.css': 'fd5ee8b66ee0d959dcc72a95459c040b1108f3fc818fb16d2e8623cc24ab55e2',
+  './dist/app.min.css': '86fbe592c8cf00b1e6640037cccf6505af4570d867f35e1110f7abcca2c822d7',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '832a2d177af2dc03e9bacf8fe158f0b81148247b7aadba1d4b530438d3fcd71a',
   './dist/bundle-c.js': 'a9cc750ae708d530d4022fbdbe34ac89b9c4d069405830df2f3819bac3659190',
-  './dist/bundle-d.js': '17a58e994774ae5082e12b24824402bd2298fe85a078c2b5f17964b27730c4ac',
+  './dist/bundle-d.js': '7e7945904806361359709eced60c4170e3d4b9bb4d39ef7b62eb4d54001a97bf',
   './dist/bundle-w.js': '6302f3d1f9b318467a0f8207295dcfc1a2c282691f2b42dee16b0f87954daeb1',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -266,7 +266,7 @@ const ASSET_INTEGRITY = {
   './search-kjv-twin.json': '7a1a2206ad4631c19f3ead7850c9c24274b62eec965b7bc262a335b8e40d17b0',
   './search-lexicon.json': '25074024ca4f90f4f1556bd354bf9ab333ceccba20b20ab2af1c934341c8f778',
   './search-words.json': '31c0f51f82bf9270beefd174870f248ece55ed644ebe6213a014d6357438ce18',
-  './search-worth.json': '941364479d448daa4dadc7ef0a3b85b1fc1ac908652f783dbf26c511636dea75',
+  './search-worth.json': '3fb0128ed065015881cd494f3679ac74d510dd2ba743b6a1b8f4e55104bb6274',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 
