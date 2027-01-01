@@ -24,7 +24,7 @@ const DAYS_SHOWN = 10;
 function itemName(bookId, row) {
   const it = row.item || {};
   // Bible chapters are keyed by number and go by it; letters, entries, prefaces and study parts by their titles.
-  if (typeof row.key === 'number' && bookId.indexOf('bible-study-') !== 0) return 'Chapter ' + row.key;
+  if (typeof row.key === 'number' && bookId.indexOf('bible-study-') !== 0) return (bookId === 'psalms' ? 'Psalm ' : 'Chapter ') + row.key;
   return it.title || (it.num != null ? 'Part ' + it.num : 'Preface');
 }
 
