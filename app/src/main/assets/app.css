@@ -1625,8 +1625,6 @@
       .songs-skeleton > span { height:88px; border-radius:var(--r-card); background:var(--gold-faint); }
       .songs-outline-action:focus-visible, .songs-row-main:focus-visible, .song-play:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
       @media (hover:hover) { .songs-outline-action:hover, .song-play:not(.is-playing):hover { background:var(--gold-faint); } .songs-row-main:hover .songs-row-copy strong { color:var(--gold-bright); } }
-      /* A letter's title in the bar over its songs, a collection's over its recordings: two lines. */
-      .screen-layout:has(> .screen-scroll :is(.songs-screen, .listen-coll)) > .top-nav > .bar-title { white-space:normal; overflow-wrap:break-word; text-wrap:balance; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; padding-block:2px; }
       /* How far a download has got, on one line. */
       .song-keep-svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
       .song-keep-note { margin: 0; color: var(--cream-dim); font-size: var(--fs-15); font-style: italic; line-height: 1.35; }
@@ -2718,7 +2716,11 @@
     .top-nav .bar-back svg { width: var(--icon); height: var(--icon); }
     .bar-title.is-hero { opacity: 0; transition: opacity 160ms ease; }
     .bar-title.is-hero.is-on { opacity: 1; }
-    .bar-title.is-hero.is-long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; padding-block: 2px; font-size: var(--fsc-18); line-height: 1.1; }
+    /* A name wider than the room between the buttons (RootNav.jsx): two smaller lines, inside the bar's own height. */
+    .bar-title.is-long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: break-word; text-wrap: balance; padding-block: 2px; font-size: var(--fsc-18); line-height: 1.1; }
+    .bar-title.is-longer { font-size: var(--fsc-16); line-height: 1.2; }
+    .vot-large-text .bar-title.is-long:not(.is-hero) { -webkit-line-clamp: 3; font-size: var(--fsc-20); }
+    .vot-large-text .bar-title.is-longer:not(.is-hero) { font-size: var(--fsc-18); }
     .top-nav.top-nav-utility > .bar-title { padding-left: var(--sp-1); }
     /* A thin line icon in currentColor (UiIcon.jsx). The 32-grid ones stand at 32 px, 1.7 thick; the stroke is not
        scaled, so a line is the same at every size. */

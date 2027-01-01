@@ -66,6 +66,36 @@ export function RootGear({ onSettings }) {
 export const UTILITY_MAX_ACTIONS = 2;
 
 /**
+ * A name wider than the room between the buttons takes two smaller lines, inside the bar's own height; one too long for
+ * those, two that are smaller still.
+ * @param {{ current: HTMLElement | null }} ref @param {string} name @returns {string} its classes
+ */
+function useLongName(ref, name) {
+  const [found, setFound] = React.useState({ name, step: 0 });
+  const step = found.name === name ? found.step : 0;
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    const look = () => {
+      if (!el || step > 1) return;
+      const cut = getComputedStyle(el).whiteSpace === 'nowrap' ? el.scrollWidth > el.clientWidth + 1 : el.scrollHeight > el.clientHeight + 3;
+      if (cut) setFound({ name, step: step + 1 });
+    };
+    look();
+    const ro = el && typeof ResizeObserver === 'function' ? new ResizeObserver(look) : null;
+    if (ro) ro.observe(/** @type {HTMLElement} */ (el));
+    return () => { if (ro) ro.disconnect(); };
+  }, [ref, name, step]);
+  return ['', ' is-long', ' is-long is-longer'][step];
+}
+
+/** The name in a bar. @param {{ name: string, as?: 'h1' | 'span', className?: string, id?: string }} props */
+export function BarTitle({ name, as: Tag = 'h1', className = '', id = undefined }) {
+  const ref = React.useRef(/** @type {any} */ (null));
+  const long = useLongName(ref, name);
+  return <Tag ref={ref} id={id} className={'bar-title' + (className && ' ' + className) + long}>{name}</Tag>;
+}
+
+/**
  * The name of a contents page or a plan, once the one at its top (.sty-hero h1, .pl-name) has scrolled away. Only
  * drawn: the h1 is the heading.
  * @param {{ title: string }} props
@@ -73,7 +103,7 @@ export const UTILITY_MAX_ACTIONS = 2;
 function HeroBarTitle({ title }) {
   const ref = React.useRef(/** @type {HTMLSpanElement | null} */ (null));
   const [on, setOn] = React.useState(false);
-  const [long, setLong] = React.useState(false);
+  const long = useLongName(ref, title);
   const watch = React.useRef(/** @type {{ name: any, io: any }} */ ({ name: null, io: null }));
   // After every render: on a page whose letters are still loading the hero comes after the bar.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- it ends at once unless the heading is another one than before
@@ -84,19 +114,16 @@ function HeroBarTitle({ title }) {
     if (!bar || name === watch.current.name || typeof IntersectionObserver !== 'function') return;
     if (watch.current.io) watch.current.io.disconnect();
     watch.current = { name, io: null };
-    setLong(false);
     if (!name) { setOn(false); return; }
     const io = watch.current.io = new IntersectionObserver((seen) => {
       const e = seen[seen.length - 1];
-      // A name wider than the room between the buttons takes two smaller lines, inside the bar's own height.
-      if (ref.current && ref.current.scrollWidth > ref.current.clientWidth + 1) setLong(true);
       setOn(!e.isIntersecting && e.boundingClientRect.top < bar.getBoundingClientRect().bottom);
     },
       { rootMargin: -Math.round(bar.getBoundingClientRect().height) + 'px 0px 0px 0px' });
     io.observe(name);
   });
   React.useEffect(() => () => { if (watch.current.io) watch.current.io.disconnect(); }, []);
-  return <span ref={ref} className={'bar-title is-hero' + (long ? ' is-long' : '') + (on ? ' is-on' : '')} aria-hidden="true">{title}</span>;
+  return <span ref={ref} className={'bar-title is-hero' + long + (on ? ' is-on' : '')} aria-hidden="true">{title}</span>;
 }
 
 /**
@@ -119,7 +146,7 @@ export function utilityNav({ title, heroTitle = '', onBack, backLabel = 'Back', 
           <UiIcon name="back" />
         </button>
       ) : null}
-      {field ? field : title ? <h1 className="bar-title" id={titleId}>{title}</h1> : heroTitle ? <HeroBarTitle title={heroTitle} /> : <span className="bar-title" aria-hidden="true" />}
+      {field ? field : title ? <BarTitle name={title} id={titleId} /> : heroTitle ? <HeroBarTitle title={heroTitle} /> : <span className="bar-title" aria-hidden="true" />}
       {list.slice(0, UTILITY_MAX_ACTIONS).map((a, i) => <React.Fragment key={i}>{a}</React.Fragment>)}
     </>
   );
