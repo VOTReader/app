@@ -322,7 +322,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   /* A TAP ON A SUGGESTION OPENS THE THING; the word being typed, and a "/" shortcut, go in the box. */
   const pickSuggestion = (/** @type {any} */ s) => {
     if (s.kind === 'word' || s.kind === 'command') { searchFor(s.query); return; }
-    if (s.go) { if (onOpenPlace) onOpenPlace(s.go); return; }
+    if (s.go) { if (onOpenPlace) onOpenPlace(s.go, s.page); return; }
     recordSearch(s.label);
     if (s.doc) onSelect({ doc: s.doc }, [], '', []);
     else onSelect({ __direct: true, ref: pickEngine().parse(s.query, { corpus: 'all' }) }, [], '', []);
@@ -416,7 +416,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           ) : null}
           place={place ? (
             <ListGroup ariaLabel="Go to" className="srch-place-named">
-              <ListRow noLead one title={place.label} value="Open" onClick={() => { if (onOpenPlace) onOpenPlace(place.go); }} />
+              <ListRow noLead one title={place.label} value="Open" onClick={() => { if (onOpenPlace) onOpenPlace(place.go, place.page); }} />
             </ListGroup>
           ) : songFirst ? songsRow : null}
           yours={yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}>

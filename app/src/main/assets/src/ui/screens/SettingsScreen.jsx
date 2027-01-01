@@ -894,7 +894,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const [kept] = React.useState(() => (initialGroups ? null : viewOf('settings')) || {});
   const [openGroups, setOpenGroups] = React.useState(() => new Set(initialGroups || (Array.isArray(kept.open) ? kept.open.filter((id) => GROUP_TITLES[id]) : [])));
   const [settingsQuery, setSettingsQuery] = React.useState(typeof kept.find === 'string' ? kept.find : '');
-  React.useEffect(() => { keepView('settings', { open: [...openGroups], find: settingsQuery }); }, [openGroups, settingsQuery]);
+  // straight: the page a search for "backup" opened by itself, so Back from it leaves Settings
+  const [straight, setStraight] = React.useState(typeof kept.straight === 'string' ? kept.straight : '');
+  const alone = !!straight && openGroups.size === 1 && openGroups.has(straight);
+  React.useEffect(() => {
+    if (!alone) setStraight('');
+    keepView('settings', { open: [...openGroups], find: settingsQuery, ...(alone ? { straight } : {}) });
+  }, [openGroups, settingsQuery, alone, straight]);
   const settingsFindRef = React.useRef(null);
   const queryWords = typedWords(settingsQuery);
   const searching = queryWords.length > 0;
@@ -919,7 +925,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   useRouteSubpage(mode === 'screen' ? [...openGroups][0] : null);
   useInnerPlace('settings', mode === 'screen' ? [...openGroups][0] : '');
   const goUp = () => {
-    if (mode === 'screen') { setOpenGroups(openGroups.has('autoscroll') && openGroups.size === 1 ? new Set(['reading']) : new Set()); return; }
+    if (mode === 'screen' && !alone) { setOpenGroups(openGroups.has('autoscroll') && openGroups.size === 1 ? new Set(['reading']) : new Set()); return; }
     if (onBack) onBack();
   };
   const changeSettingsQuery = (value) => setSettingsQuery(value);
@@ -936,7 +942,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   });
   // WS4 settings: the phone's Back inside a group's screen goes up to Settings (or Reading), as the bar's Back does,
   // instead of leaving Settings (window.__screenBack, the screen-internal level hooks/use-android-back.js calls).
-  useInnerBack(mode === 'screen' ? goUp : null, mode !== 'screen' ? 0 : openGroups.has('autoscroll') && openGroups.size === 1 ? 2 : 1);
+  useInnerBack(mode === 'screen' && !alone ? goUp : null, mode !== 'screen' || alone ? 0 : openGroups.has('autoscroll') && openGroups.size === 1 ? 2 : 1);
   const backupHit = searching && findMatches(queryWords, BACKUP_WORDS);
   const doors = /** @type {Record<string, (() => void) | null>} */ ({ onOpenPlans, onOpenYours, onHistory: settings.historyEnabled !== false ? onHistory : null });
   const elsewhere = searching ? ELSEWHERE.filter((e) => (!e.opens || doors[e.opens]) && findMatches(queryWords, e.title + ' ' + e.find)) : [];
@@ -1267,7 +1273,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
       hideTabsBtn
       utility={{
         title: screenTitle, onBack: goUp,
-        backLabel: mode === 'screen' ? (openGroups.has('autoscroll') && openGroups.size === 1 ? 'Back to Reading' : 'Back to Settings') : backLabel,
+        backLabel: mode === 'screen' && !alone ? (openGroups.has('autoscroll') && openGroups.size === 1 ? 'Back to Reading' : 'Back to Settings') : backLabel,
       }}
     >
       <div className={'settings-screen ws1-settings is-' + mode + (textScalePercent >= 180 ? ' settings-large-type' : '')}>

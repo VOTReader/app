@@ -769,8 +769,9 @@ export function buildScreenRoutes({
   /** A page of the app named in Search (screens/search-places.js) opens, and its Back returns to the results: a list of
    *  letters by the way-back stack, any other by the origin. The Bible's, the Volumes' and Listen's own pages go Back to
    *  Read, as ever. */
-  const _openFromSearch = (/** @type {string} */ to) => {
+  const _openFromSearch = (/** @type {string} */ to, /** @type {string} */ page = '') => {
     const origin = { screen: 'search', label: 'Search', returnOrigin: navOrigin || null };
+    if (page) keepView(to, { open: [page], straight: page });
     if (to === SONGS_SCREEN) { _openSongs([{ k: 'hub', q: '' }], { screen: 'search' }); return; }
     if (to === 'matthew-idx') { handleSearchSelect({ __direct: true, ref: { kind: 'ref-book', bookId: 'matthew', study: true } }); return; }
     if (to === 'garden') { _toGarden(origin); return; }
@@ -1790,7 +1791,7 @@ export function buildScreenRoutes({
     'bible-study-index': () => {
       const study = studyId ? getStudyById(studyId) : null;
       if (!study) return _deadStudy();   // W28
-      // A study with a recording gets Volume One's pill, opening its recordings as Listen > Studies does.
+      // A study with a recording gets a volume's Listen: the whole of it, from its first part on.
       const _manifest = typeof AUDIO_MANIFEST !== 'undefined' && AUDIO_MANIFEST ? AUDIO_MANIFEST : null;
       const _recorded = !!_manifest && (study.chapters || []).some((c) => c && _manifest['study:' + c.id]);
       return (
