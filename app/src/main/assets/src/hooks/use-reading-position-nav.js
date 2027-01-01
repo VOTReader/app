@@ -1,123 +1,18 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useReadingPositionNav — reading-cursor coordination (P7h)
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js.
+/* useReadingPositionNav: where the reader is in each book, volume and study. In bundle-b.
 
-   OWNS the App-local reading-cursor helpers that thread last-read state
-   through the various reading-position writes:
+   - setLastReadForVol(volKey, id): a volume's cursor.
+   - selectMatthewCh(num), selectBibleCh(num): open a chapter and make it the place to go on from.
+   - selectScriptureBook(id, clear): a book's tile.
+   - lastReadPlace(): the page read last, for the top bar's Continue while the History is off.
+   - the arm effect: being on a reading screen, however one came there, makes it the place to go on from.
+   - prophecyCardStatesRef, saveProphecyCardStates(): which prophecy cards stand open ('vot-prophecy-cards',
+   ProphecyCardsStore).
+   - searchLanding, setSearchLanding (a tab field), searchLook: a page opened from a search is a look and no reading,
+   until the reader reads it. While isSearchLook is true the cursor, the read tracker and the History leave it alone.
+   Another reading place ends it, and so do the reader's own scroll (utils/reader-hand.js) and a stay of SEARCH_LOOK_MS.
 
-     - setLastReadForVol(volKey, id)   the per-volume cursor writer.
-                                       Called by useTapThrough,
-                                       useReadingChainNav (P7i), the
-                                       Surprise Me handler, and several
-                                       render-tree nav callbacks.
-                                       Thin wrapper over setLastReadLetterMap.
-     - selectMatthewCh(num)            Set Matthew chapter num + activeReadKey
-                                       with last-read commit callback.
-     - selectBibleCh(num)              Same shape for the generic Bible
-                                       chapter view (uses bookId from
-                                       props).
-     - selectScriptureBook(id, clear)  A book tile on Scriptures or a genre
-                                       screen: the book's index, or a
-                                       one-chapter book's chapter. Before
-                                       BOOKS loads it opens the loading view
-                                       at once instead of dropping the tap.
-     - lastReadPlace()                 The page read last, whatever the
-                                       History keeps: what the top bar's
-                                       Continue button goes on with while
-                                       History is off. Branches on
-                                       activeReadKey's prefix:
-                                         'vol:'         → volume letter
-                                         'bible-study-' → study chapter
-                                         else (bare)    → bible/matthew
-                                                          chapter
-     - prophecyCardStatesRef           App-global ref holding the
-                                       expand/collapse state map for
-                                       prophecy cards (keyed by
-                                       chapterId:blockIndex:cardType).
-                                       Hydrated from ProphecyCardsStore
-                                       (IDB, W2.3b) on first read
-                                       (lazy-init) — NOT localStorage.
-     - saveProphecyCardStates()        Flushes the ref through
-                                       ProphecyCardsStore.setAll().
-                                       useCallback'd (mount-only deps)
-                                       so the bridge effect that calls
-                                       it has a stable identity.
-
-   DOES NOT OWN:
-     - lastReadLetterMap state itself — App-local useState, passed in
-       as PARAM (the setter is what setLastReadForVol writes through).
-     - lastReadChapters state — same (per-bookId/study-key chapter
-       cursor; the select* helpers write to it via the setter).
-     - activeReadKey state — owned by useReadingDwell (P6f). Read by
-       lastReadPlace; setActiveReadKey is passed in for the select*
-       helpers.
-
-   PARAMS:
-     bookId                    selectBibleCh's destination bookId.
-     screen, chapterNum, letterId, studyId, studyChapterId
-                               The LIVE place identity — drives the
-                               catch-all arm effect (2026-07-19): any
-                               way of being on a reading screen (tab
-                               switch, cold-boot restore, a Continue's
-                               landing) arms the resume cursor; non-
-                               reading screens never touch it.
-     activeReadKey             lastReadPlace's branch-discriminator.
-     lastReadLetterMap         lastReadPlace reads it for the 'vol:'
-                               branch's letter lookup.
-     lastReadChapters          lastReadPlace reads it for the chapter
-                               cursor lookup. Also written through
-                               by the select* helpers.
-     setBookId, setChapterNum, Nav setters (setGenreId: selectScriptureBook's
-       setScreen, setGenreId      clearGenre).
-     setActiveReadKey          From useReadingDwell. Used by
-                               select*Ch helpers to install the
-                               dwell-timer gate + last-read commit.
-     setLastReadLetterMap      Written by setLastReadForVol.
-     setLastReadChapters       Written by the select*Ch helpers' commit-fns.
-     getStudyById              From useBibleStudies. The arm effect's study
-                               key is resolved with it during render (lazy
-                               studies).
-
-     tabField, fromSearch      search200 UX B1: the searchLanding tab field
-                               is declared here (the arm reads it; useSearch
-                               writes it through the returned setter). It
-                               names the reading place a search hit opened.
-                               While the reader is still there with the
-                               search breadcrumb live (isSearchLook), the arm
-                               leaves the cursor alone: the look records no
-                               progress. Any other reading place retires it,
-                               and so does reading the place itself (B1
-                               review): the reader's own scroll on the page
-                               (utils/reader-hand.js) or a SEARCH_LOOK_MS stay
-                               with the app on screen. The arm then runs for
-                               it, and the routes' read tracker comes on.
-
-   RETURNS: {
-     prophecyCardStatesRef, saveProphecyCardStates,
-     setLastReadForVol,
-     selectMatthewCh, selectBibleCh, selectScriptureBook,
-     lastReadPlace,
-     searchLanding, setSearchLanding,
-     searchLook,               the page on show is a hit of Search he has only
-                               looked at: the History's `aside` too
-   }
-
-   STORAGE:
-     - 'vot-prophecy-cards' via ProphecyCardsStore (an IDB-backed
-       CachedStore; the prophecy card expand/collapse map). Owned here
-       entirely — hydrated on the first read of prophecyCardStatesRef,
-       written by saveProphecyCardStates through setAll().
-
-   WINDOW: none.
-
-   READS FROM GLOBAL SCOPE (cross-bundle):
-     COL_BY_KEY                For lastReadPlace's 'vol:' branch — maps
-                               volKey → collection (gives the letter
-                               screen to route to).
-     BOOKS, SCRIPTURE_GENRES,  selectScriptureBook: the lazy Bible corpus,
-       __loadBibleCorpus       the boot-time shelf list, and its loader.
-   ═══════════════════════════════════════════════════════════════════════ */
+   The states belong to App() and useReadingDwell; this writes through their setters. From the page: COL_BY_KEY, BOOKS,
+   SCRIPTURE_GENRES, __loadBibleCorpus. */
 
 import { ProphecyCardsStore } from '../stores/prophecy-cards-store.js';
 import { COL_BY_KEY, COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
@@ -125,9 +20,7 @@ import { readingPlaceKey, isSearchLook, SEARCH_LOOK_MS } from '../utils/search-v
 import { watchReaderScroll } from '../utils/reader-hand.js';
 
 /**
- * Whether `id` names a book on the Scriptures shelves (SCRIPTURE_GENRES, an
- * index.html constant present from boot), so it can be opened before BOOKS
- * loads without risking a loading view that never resolves to a book.
+ * On the Scriptures shelves (SCRIPTURE_GENRES, there from the start)? Then it can be opened before BOOKS is here.
  * @param {string} id
  * @returns {boolean}
  */
@@ -137,47 +30,43 @@ function _isBibleBookId(id) {
 }
 
 /**
- * Reading-cursor coordination hook. Owns setLastReadForVol +
- * selectMatthewCh/BibleCh + lastReadPlace + the prophecy-card-state
- * persistence. Reads activeReadKey + lastReadLetterMap +
- * lastReadChapters; writes through their setters.
- *
+ * See above.
  * @param {{
- *   bookId: string | null,
- *   screen: string | null,
- *   chapterNum: number | null,
- *   letterId: string | null,
- *   studyId: string | null,
- *   studyChapterId: string | null,
- *   activeReadKey: string | null,
- *   lastReadLetterMap: Record<string, string>,
- *   lastReadChapters: Record<string, any>,
- *   setBookId: (v: any) => void,
- *   setChapterNum: (v: any) => void,
- *   setScreen: (v: any) => void,
- *   setGenreId: (v: any) => void,
- *   setActiveReadKey: (key: string, commitFn?: (() => void) | null, dayOnly?: boolean) => void,
- *   setLastReadLetterMap: (updater: (prev: any) => any) => void,
- *   setLastReadChapters: (updater: (prev: any) => any) => void,
- *   getStudyById: (id: string) => any,
- *   tabField?: (key: string) => any[],
- *   fromSearch?: boolean,
- *   fromSurprise?: boolean,
- *   inList?: boolean,
- *   aside?: boolean | null
+ * bookId: string | null,
+ * screen: string | null,
+ * chapterNum: number | null,
+ * letterId: string | null,
+ * studyId: string | null,
+ * studyChapterId: string | null,
+ * activeReadKey: string | null,
+ * lastReadLetterMap: Record<string, string>,
+ * lastReadChapters: Record<string, any>,
+ * setBookId: (v: any) => void,
+ * setChapterNum: (v: any) => void,
+ * setScreen: (v: any) => void,
+ * setGenreId: (v: any) => void,
+ * setActiveReadKey: (key: string, commitFn?: (() => void) | null, dayOnly?: boolean) => void,
+ * setLastReadLetterMap: (updater: (prev: any) => any) => void,
+ * setLastReadChapters: (updater: (prev: any) => any) => void,
+ * getStudyById: (id: string) => any,
+ * tabField?: (key: string) => any[],
+ * fromSearch?: boolean,
+ * fromSurprise?: boolean,
+ * inList?: boolean,
+ * aside?: boolean | null
  * }} args  inList: the page is read in a list (a plan day); aside: a link in the middle of another page opened it
- *   (use-from-letter-stack.js). Either counts for the reading day, never for Continue reading
+ * (use-from-letter-stack.js). Either counts for the reading day, never for Continue reading
  * @returns {{
- *   prophecyCardStatesRef: { current: any },
- *   saveProphecyCardStates: () => void,
- *   setLastReadForVol: (volKey: string, id: string) => void,
- *   selectMatthewCh: (num: number) => void,
- *   selectBibleCh: (num: number) => void,
- *   selectScriptureBook: (id: string, clearGenre?: boolean) => void,
- *   lastReadPlace: () => ({ screen: string, letterId?: string, studyId?: string, studyChapterId?: string, bookId?: string, chapterNum?: number } | null),
- *   searchLanding: string | null,
- *   setSearchLanding: ((v: string | null) => void) | null,
- *   searchLook: boolean
+ * prophecyCardStatesRef: { current: any },
+ * saveProphecyCardStates: () => void,
+ * setLastReadForVol: (volKey: string, id: string) => void,
+ * selectMatthewCh: (num: number) => void,
+ * selectBibleCh: (num: number) => void,
+ * selectScriptureBook: (id: string, clearGenre?: boolean) => void,
+ * lastReadPlace: () => ({ screen: string, letterId?: string, studyId?: string, studyChapterId?: string, bookId?: string, chapterNum?: number } | null),
+ * searchLanding: string | null,
+ * setSearchLanding: ((v: string | null) => void) | null,
+ * searchLook: boolean
  * }}
  */
 export function useReadingPositionNav({
@@ -193,14 +82,9 @@ export function useReadingPositionNav({
   // so a tab switch or a cold-boot restore onto the look still records nothing.
   const [searchLanding, setSearchLanding] = typeof tabField === 'function' ? tabField('searchLanding') : [null, null];
   const lookHere = isSearchLook({ fromSearch, fromSurprise, searchLanding, screen, bookId, chapterNum, letterId, studyId, studyChapterId });
-  // ── The look ends when the reader reads (search200 UX B1 review) ──────
-  // The landing used to hold for the whole visit, so a letter found by search
-  // and read to the end got no completion mark, no frontier and no resume
-  // point. The reader's own scroll on the page, or a SEARCH_LOOK_MS stay with
-  // the app on screen, retires it: the arm below then runs for the place, and
-  // the routes' read tracker comes on (isSearchLook turns false). A tap in and
-  // out, or the jump to the hit (no hand near it), still records nothing. Keyed
-  // by the landing, so a tab switch onto another look starts its own clock.
+  // ── The look ends when the reader reads ──
+  // By the reader's own scroll or a stay of SEARCH_LOOK_MS with the app on screen; not by the jump to the hit. By the
+  // landing, so that another look starts its own clock.
   const lookKey = lookHere ? searchLanding : null;
   const setLandingRef = React.useRef(setSearchLanding);
   setLandingRef.current = setSearchLanding;
@@ -236,33 +120,16 @@ export function useReadingPositionNav({
     resume();
     return stop;
   }, [lookKey]);
-  // ── Catch-all position arm (owner-reported 2026-07-19) ────────────────
-  // Every explicit nav selector arms the reading cursor, but some arrival
-  // paths had NO selector: switching to a TAB already sitting on a reading
-  // screen, a cold-boot restore into one, and a Continue's own
-  // landing. Watch the live screen identity and arm from it — any way of
-  // BEING on a reading screen makes it the resume target (and arms the
-  // streak dwell). Explicit selectors still arm too; the duplicate arm is
-  // idempotent (same key, same cursor value, timer re-arm). Non-reading
-  // screens (home, journal, settings, …) match no branch and leave the
-  // cursor untouched — a detour can never move the dot.
-  //
-  // The study's read key is resolved HERE, during render, not inside the
-  // effect (sweep v14). BIBLE_STUDIES is lazy: a cold-boot restore or tab
-  // switch onto a study chapter renders before it lands, so getStudyById
-  // finds nothing. App() re-renders when the studies load (studiesTick), and
-  // that render resolves the key; carrying it as a dep makes the effect run
-  // again then (ARCHITECTURE "Lazy corpora": an effect with deps that reads a
-  // corpus must carry a corpus signal). Only a study chapter resolves a key,
-  // so the studies landing never re-arms the dwell on any other screen.
+  // ── Any way of being on a reading screen arms it ──
+  // A tab switch, a cold start and a Continue go through no selector. Arming twice does no harm; other screens match
+  // nothing and leave the cursor.
+  // The study's key is found here, in the render, and is a dep: BIBLE_STUDIES is lazy, and the effect must run again
+  // once it is there (ARCHITECTURE "Lazy corpora").
   const armStudy = (screen === 'bible-study-chapter' && studyId && studyChapterId) ? getStudyById(studyId) : null;
   const studyArmKey = armStudy ? 'bible-study-' + armStudy.slug : null;   // studyReadKey format (lastReadPlace slices this prefix)
   React.useEffect(() => {
-    // A search hit is a look, not a read (search200 UX B1): its own place arms
-    // nothing while the search breadcrumb is live and the reader has not read
-    // it yet. Any other reading place (the arrows, a link, an index pick that
-    // spent the breadcrumb) is reading again and retires the landing. A screen
-    // that is not for reading keeps it, for the return to the same hit.
+    // A look arms nothing. Another reading place retires it; a screen that is not for reading keeps it, for the way
+    // back to the same hit.
     if (lookHere) return;
     const here = readingPlaceKey({ screen, bookId, chapterNum, letterId, studyId, studyChapterId });
     if (!inList && here && searchLanding && setSearchLanding) setSearchLanding(null);
@@ -282,18 +149,12 @@ export function useReadingPositionNav({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- deps are the PLACE identity plus studyArmKey (the study's resolved read key, which turns non-null when the lazy studies land) plus lookHere (the look ending on the same place — the reader read it — arms it then). searchLanding and fromSearch are read, not deps: useSearch sets them in the same batch as the place, and a neighbour retiring the landing must not re-run the arm on that neighbour (lookHere stays false there). The setters (setActiveReadKey, setLastReadChapters, setLastReadForVol) are recreated per render but read call-time state via closures/refs — including them would re-arm the dwell timer EVERY render (breaking the streak dwell) for zero behavioral gain.
   }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, studyArmKey, lookHere, inList, aside]);
-  // ── Prophecy card expand/collapse state (IDB-backed via ProphecyCardsStore) ─
-  // Key format: "chapterId:blockIndex:cardType" → boolean.
-  // The ref-cached pattern is preserved so consumers can batch mutations
-  // synchronously then flush via saveProphecyCardStates on commit. W2.3b
-  // routes the read + write through ProphecyCardsStore (HydrationGate has
-  // already resolved by the time this hook runs).
-  // Lazy: holds the reader until the first render swaps in the data it returns.
+  // ── The prophecy cards ──
+  // "chapterId:blockIndex:cardType" → boolean, in a ref: changed at once, written by saveProphecyCardStates. Holds the
+  // reader function until the first render puts in what it returns.
   const prophecyCardStatesRef = React.useRef(/** @type {any} */ (() => ProphecyCardsStore.getAll()));
-  // datasafe 2026-10-05: a map read before the store loaded is defaults, and
-  // setAll is a whole-map replacement - saving it would erase every card state
-  // the reader has. Such a mount saves nothing; HydrationGate remounts App
-  // when the store loads, and that mount reads the real map.
+  // A map read before the store was loaded is empty, and setAll would write it over the reader's. Such a mount saves
+  // nothing.
   const prophecyReadUnloadedRef = React.useRef(false);
   if (typeof prophecyCardStatesRef.current === 'function') {
     const store = /** @type {any} */ (ProphecyCardsStore);
@@ -310,9 +171,7 @@ export function useReadingPositionNav({
     setLastReadLetterMap((prev) => ({ ...prev, [volKey]: id }));
   };
 
-  // ── selectMatthewCh / selectBibleCh — chapter selectors ──────────────
-  // Both set chapterNum + screen + activeReadKey with a commit-fn that
-  // writes through to lastReadChapters under the right key.
+  // ── A chapter ──
   const selectMatthewCh = (num) => {
     setChapterNum(num);
     setScreen('matthew-ch');
@@ -324,16 +183,10 @@ export function useReadingPositionNav({
     setActiveReadKey(bookId, () => setLastReadChapters((prev) => ({ ...prev, [bookId]: num })));
   };
 
-  // ── selectScriptureBook — a book tile (Scriptures, a genre screen) ────
-  // BOOKS is the lazy ~5 MB Bible corpus. A tap before it landed used to be
-  // DROPPED (2026-09-24: the genre screen's book tiles, a restored genre tab):
-  // nothing happened, and only a second tap after the load worked. Now the tap
-  // opens the book at once: the bible-idx route shows "Loading the Bible…" (and a
-  // retry on failure) until BOOKS lands, then the chapter tiles. A one-chapter
-  // book opens straight into its chapter, as it does when loaded — but only if
-  // the reader is still on that loading view when the text arrives, never a
-  // yank from wherever they went meanwhile. placeRef is the live place at the
-  // moment the load resolves (this render's closure would be stale by then).
+  // ── A book's tile ──
+  // BOOKS is lazy: the tap opens the book at once, and its route says "Loading the Bible…" until it is there. A book of
+  // one chapter opens in it, but only when the reader is still on that loading view (placeRef: the place at that
+  // moment).
   const placeRef = React.useRef({ screen, bookId });
   placeRef.current = { screen, bookId };
   const selectScriptureBook = (id, clearGenre) => {
@@ -359,12 +212,11 @@ export function useReadingPositionNav({
     }, () => { /* the loading view shows the failure and its retry */ });
   };
 
-  // ── lastReadPlace — the page read last ───────────────────────────────
-  // As the tab's fields name it (utils/tabs.js), or null. Branches on
-  // activeReadKey's prefix:
-  //   'vol:<volKey>'        → volume letter (letterId in lastReadLetterMap)
-  //   'bible-study-<slug>'  → study chapter (its id in lastReadChapters)
-  //   bare (e.g. 'matthew') → bible/matthew chapter (chapterNum there)
+  // ── The page read last ──
+  // As the tab's fields name it (utils/tabs.js), or null. By activeReadKey:
+  //   'vol:<volKey>' → a letter (lastReadLetterMap)
+  //   'bible-study-<slug>' → a study's chapter (lastReadChapters)
+  //   bare, 'matthew' → a chapter of the Bible or Matthew (lastReadChapters)
   const lastReadPlace = () => {
     if (!activeReadKey) return null;
     if (activeReadKey.startsWith('vol:')) {

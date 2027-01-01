@@ -1,198 +1,41 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   usePersistedState — the vot-state persistence sink (P6k+1), now with
-   write COALESCING at the composition level.
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js.
+/* usePersistedState: writes vot-state ({ tabs, activeTabIdx, theme, lastReadChapters, lastReadLetterMap, activeReadKey,
+   settings, readItems }) into StateStore when any of it changes. The last thing App() composes, and only a sink: it
+   owns none of the values. useSavedState reads them at the start. In bundle-b.
 
-   One effect: serialize the 8-value app-persistence union to
-   StateStore (IDB-backed; the lsShim mirrors theme + fontStyle +
-   fontScale to localStorage for the boot script) whenever any of them
-   changes. It is the last thing App() composes.
+   The waiting is done here and not in CachedStore._save: that is every store's way to the disk, and its crossTabMerge
+   and whenSaved() count on a write that begins at once. Here a later union replaces an earlier one, so none is lost.
 
-   ── WHY THE DEBOUNCE (per-keystroke full-write defect) ──────────────
-   The chain SearchScreen onChange → setSearchQuery → tabField
-   ('searchQuery') → updateActiveTab (new tabs array) → THIS effect →
-   StateStore.set → CachedStore._save used to run a FULL JSON.stringify
-   of the entire vot-state union + an IDB put + an LS shim write PER
-   KEYSTROKE, with no debounce or coalescing anywhere. The coalescing
-   lives HERE, at the sink, and NOT inside CachedStore._save, by
-   deliberate design:
-
-     - CachedStore._save is the shared write path for ALL 11 IDB-backed
-       stores, including the "precious" crossTabMerge stores whose
-       _saveMerged serializes a read-merge-write under navigator.locks
-       and whose _lastWrite / whenSaved() durability contract the
-       import path awaits before reloading. Deferring writes there
-       would change cross-tab merge ordering and break the
-       "every mutation initiates a write now" assumption — a blast
-       radius covering every store and both documented data-loss
-       vectors.
-     - StateStore's op granularity is full-replacement set() with
-       last-write-wins rebase semantics, and its only live reader is
-       useSavedState at boot (everything else reads via React state).
-       Coalescing N intermediate unions into the latest one therefore
-       loses NOTHING — the intermediate unions were never observable.
-
-   ── THE CONTRACT ────────────────────────────────────────────────────
-     1. TRAILING-EDGE DEBOUNCE (PERSIST_DEBOUNCE_MS): rapid unions
-        inside the window coalesce to ONE StateStore.set carrying the
-        LATEST union. Each new union resets the window.
-     2. GUARANTEED FLUSH — a pending union is written synchronously on
-        visibilitychange→hidden, pagehide, beforeunload, and unmount
-        (pagehide and beforeunload also leave item 8's record).
-        No union that reached this hook is ever dropped on tab
-        background/close or App teardown. Flush clears the pending
-        timer, so no duplicate trailing write follows.
-     3. BOOT-CRITICAL IMMEDIACY: index.html's first script reads the LS shim
-        SYNCHRONOUSLY pre-mount (theme class, @font-face toggle,
-        --font-scale var). A change to theme / settings.fontStyle /
-        settings.fontScale therefore BYPASSES the debounce and writes
-        immediately, so a quick reload after a theme change can never
-        reintroduce a wrong-theme FOUC. The immediate write carries the
-        full latest union, superseding (not dropping) any pending
-        debounced union.
-     4. The initial mount write stays immediate (unchanged boot
-        semantics: during pre-hydration 'pending', StateStore.set
-        simply queues the op for rebase).
-     5. EXPORT-TAP RACE CLOSER: buildV3Manifest
-        read vot-state STRAIGHT FROM IDB after a whenSaved() barrier —
-        but a union sitting in this debounce window has NOT initiated a
-        StateStore.set, so whenSaved() has nothing to await and the
-        change would be missing from the ONLY backup. The flush is
-        therefore published on window.__flushPersistState for the life
-        of App(); SettingsScreen calls it synchronously before building
-        the manifest, and the existing whenSaved() barrier then awaits
-        the flushed write. A window bridge (not a module-level export)
-        because esbuild compiles bundle-b (this hook) and bundle-d
-        (SettingsScreen) as separate IIFEs — each bundle would get its
-        own copy of any module-scope registration, exactly the gap
-        nav-handoff.js documents. No-op when nothing is pending; clears
-        the pending timer so no duplicate trailing write follows.
-     6. THE UPDATE RELOAD (2026-09-11): sw-register fires
-        `vot:before-update-reload` one call before location.reload(), and
-        useScrollMemory answers with __flushPersistState(patch, { reload:
-        true }) — the live scroll record folded into the latest union.
-        StateStore.set is asynchronous by construction (a Web Lock, an IDB
-        read, the 3-way merge, then the put) and a document that is one
-        call from reload() is not owed its completion: a self-initiated
-        reload may abort the transaction, and a restore built on the
-        browser finishing it during unload is a manufactured survivor
-        (Orchestrator's ruling, 2026-09-11). The walk's boot-time read has
-        seen that put land 12 of 12 times on one machine; that is a fact
-        about one machine, which is exactly why nothing is built on it.
-        So the reload flush ALSO writes the union to sessionStorage
-        (RESUME_STATE_KEY, synchronous, same tab only) and the next boot
-        takes that record FIRST — useSavedState → takeResumeRecord() —
-        applies it through the same validation as the store, and clears
-        it, so a second boot never replays it; the mount write (item 4)
-        then makes it durable. IDB stays the path for every other write;
-        the record is a two-minute bridge across one self-reload. A flush
-        that must survive a reload uses a synchronous store; IDB is never
-        that store.
-     7. THE RESTORE / WIPE FREEZE (v04-01, 2026-09-24): an import REPLACES
-        vot-state (and Clear All deletes it), then the page reloads 0.6-5 s
-        later — but the React state this sink writes is still the PRE-import
-        state, and nothing refreshes it. A scroll, a tap or the reload's own
-        pagehide in that window used to write the stale union over the
-        restored one; StateStore's 3-way merge then kept the stale fields and
-        DELETED restored readItems (they were in base and theirs, not ours).
-        So window.__freezePersistState(true) drops any pending union and
-        makes the persist effect AND every flush (hide, close, unmount, the
-        export and update-reload bridges) no-ops until the page reloads;
-        SettingsScreen flushes first, then freezes, BEFORE it applies.
-        __freezePersistState(false) is the path that does not reload (a
-        failed or refused import): it thaws, and a union rendered while
-        frozen is re-armed on the debounce, never dropped. Freezing also
-        clears any leave record (item 8) this document left behind.
-     8. EVERY LEAVE IS ITEM 6 (2026-09-24): a reader who changed screens and
-        reloaded inside the debounce window came back to the PREVIOUS screen.
-        pagehide / beforeunload did flush — but into StateStore.set, the same
-        asynchronous write item 6 already ruled a document one step from
-        unloading is not owed. So pagehide and beforeunload now leave the
-        sessionStorage record too, carrying the LATEST union even when nothing
-        is pending (the write handed to the store a moment earlier may still be
-        in flight). A tab that closes loses the record with its session; one
-        restored from the back-forward cache clears it on pageshow, because
-        the document lives on and will leave its own. Hidden alone is not
-        leaving: that flush stays the store write it was. Because a record can
-        now follow any unload, useSavedState MERGES it with the store
-        instead of taking it whole: the record's session fields win, and a
-        read mark another tab wrote meanwhile is kept rather than deleted by
-        the mount write's merge. n4-05: the record also carries `base`, the
-        last union this tab saw land (whenSaved true), so that merge is
-        3-way and a read mark another tab CLEARED stays cleared.
-     9. NEVER WRITE FROM AN UNLOADED MOUNT (datasafe 2026-10-05): a store
-        that takes longer than its hydration timeout (3 s) to open goes
-        'degraded', HydrationGate renders App anyway, and useSavedState reads
-        {} - so App renders defaults. The store then loads the real record
-        and makes it the merge base, and the next ordinary write sent the
-        defaults: every read mark, last-read place, setting and tab erased
-        (reproduced; on Corbin's phone it "keeps" happening). So a mount that
-        began while StateStore was not 'loaded' writes NOTHING - no persist,
-        no leave record, no flush on hide or unmount - for its whole life.
-        HydrationGate remounts App once the store loads, and that mount reads
-        the real record and writes as usual. store-merge.js's progress-wipe
-        guard is the net under this.
-
-   OWNS:
-     - the persist effect(s) that write the vot-state union, including
-       the debounce timer, the pending-union ref, and the
-       flush-on-hide/close/unmount listeners. Owns NO state of its own
-       — it is a pure SINK.
-
-   DOES NOT OWN:
-     - any of the 8 values it writes — they originate in useTabs /
-       useReadingDwell / useSettings / App()-local useState (see PARAMS).
-       This is a COMPOSITION-LEVEL SINK: it writes the union and is
-       deliberately provenance-agnostic.
-     - the READ side — useSavedState (P6a) loads vot-state on mount.
-     - body-class + AndroidBridge mirroring — split out into useSettings
-       (P6g); this hook is ONLY the persistence write.
-     - durability below StateStore.set — hydration rebase, write retry,
-       and the cross-tab merge stay in cached-store.js, untouched.
-
-   PARAMS: { tabs, activeTabIdx, theme, lastReadChapters, lastReadLetterMap,
-             activeReadKey, settings, readItems } — 4 are hook returns,
-     4 are still App-local useState:
-       tabs, activeTabIdx   ← useTabs (P6k)
-       activeReadKey        ← useReadingDwell (P6f)
-       settings             ← useSettings (P6g)
-       theme, lastReadChapters, lastReadLetterMap, readItems
-                            ← still plain App() useState (no cluster owns
-                              them; a future useAppGlobals hook could, but
-                              that is not P6). Passed in exactly like the
-                              hook-return four — the sink does not care
-                              about provenance.
-
-   RETURNS: nothing — pure side-effect hook.
-
-   STORAGE: IDB 'vot-state' via StateStore (+ reduced LS shim) — the
-            WRITE side. useSavedState owns the READ side.
-
-   WINDOW: PERSIST_DEBOUNCE_MS trailing debounce (below); flush listeners
-           on window (pagehide, beforeunload) + document
-           (visibilitychange) for the life of App(). Publishes
-           window.__flushPersistState (contract 5) for the export path and
-           window.__freezePersistState (contract 7) for import / Clear All.
-   ═══════════════════════════════════════════════════════════════════════ */
+   THE CONTRACT, by number, as other files name it:
+   1. Changes within PERSIST_DEBOUNCE_MS become one write, of the LATEST union.
+   2. What waits is written at once when the page is hidden, left or unmounted.
+   3. theme, settings.fontStyle and settings.fontScale do not wait: index.html's first script reads them from
+   localStorage before anything is drawn.
+   4. Nor does the first write after mounting.
+   5. window.__flushPersistState writes what waits, for a backup that is about to read IndexedDB: before that,
+   whenSaved() has nothing to wait for. On the window, for bundle-d cannot share a module's state with bundle-b.
+   6. Before the update's own reload (`vot:before-update-reload`) the union ALSO goes into sessionStorage
+   (RESUME_STATE_KEY), at once: an IndexedDB write may be cut off by a reload, so nothing is built on it. The next start
+   takes that record first (takeResumeRecord), once.
+   7. window.__freezePersistState(true) before an import or Clear All: what waits is dropped and nothing is written
+   until the reload, or the old state on the screen would overwrite the restored one and delete its read marks. (false)
+   after an import that failed: what was drawn meanwhile is written. The caller flushes first.
+   8. Every pagehide and beforeunload leaves the record of 6, of the latest union even when nothing waits, for the last
+   write may still be on its way. Hidden alone is no leave. A page back from the back-forward cache clears it.
+   useSavedState MERGES the record with the store: its session fields win, a read mark another tab wrote is kept, and
+   with `base` (the last union this tab saw land) one another tab cleared stays cleared.
+   9. A mount that began before StateStore was loaded writes NOTHING, ever: it shows defaults, and they would erase
+   everything. HydrationGate mounts App again once the store is there. The same when the read at the start threw.
+   10. Patches on window.__persistPatches are applied to every union written (withRegisteredPatches). */
 
 import { StateStore } from '../stores/state-store.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 
-/**
- * Trailing-edge debounce window for non-boot-critical unions. 250ms is
- * below human pause-typing perception and far above the keystroke
- * inter-arrival time, so continuous typing coalesces to ~1 write per
- * pause instead of 1 per character.
- */
+/** Shorter than a pause in typing is felt, longer than the time between two keys. */
 const PERSIST_DEBOUNCE_MS = 250;
 
 /**
- * Header item 10 (heart-3 review, 2026-12-02): patches other hooks register on window.__persistPatches (by name) are
- * applied to EVERY union written here — the store write and the leave record alike. useScrollMemory keeps the
- * reader's place in a ref between commit points (no render per scroll pause) and folds it in this way, so a write
- * made for any other reason (a read mark, the dwell, its own throttled disk write) carries the live place instead
- * of the older one in React state. A patch that throws is skipped; the union is still written.
+ * Contract 10. useScrollMemory keeps the reader's place in a ref and folds it in this way, or a write made for another
+ * reason would carry the older place. One that throws is skipped.
  * @param {any} union
  */
 function withRegisteredPatches(union) {
@@ -208,24 +51,17 @@ function withRegisteredPatches(union) {
 }
 
 /**
- * The leave record (header items 6 and 8): `{ at, state }` in sessionStorage,
- * written by flush(patch, { reload: true }) — the update reload, and every
- * pagehide / beforeunload — and consumed once by takeResumeRecord(). The key keeps
- * its first name, from when only the update reload wrote it.
- * Same tab only, by sessionStorage's nature — which is the tab that reloads.
+ * The leave record (contract 6, 8): `{ at, state, base }` in sessionStorage, so for this tab only. The key has its name
+ * from when only an update wrote it.
  */
 export const RESUME_STATE_KEY = 'vot-state-resume-after-update';
 /** Older than this and the record is not from the reload that just happened. */
 export const RESUME_STATE_MAX_AGE_MS = 120000;
 
 /**
- * Take the leave record: the state it carries, and its base (n4-05) - the
- * union this tab last saw land in the store, null when it has none (an older
- * build's record, or no write had landed yet). Null when there is no record,
- * or it is malformed, undated, stale, or its state is not an object. Whatever
- * the answer, the key is cleared — a record is read by exactly one boot.
- * `getItem` returning null is tested for explicitly: JSON.parse(null) is null
- * too, and a null must never be able to impersonate a state.
+ * Take the leave record, with its base (null when it has none). Null when there is no record, or it is malformed, too
+ * old, or holds no object. The key is cleared in every case. JSON.parse(null) is null too, so a missing one is asked
+ * for by itself.
  * @param {{ keep?: boolean }} [opts] keep: read without clearing (header item 9)
  * @returns {{ state: Record<string, any>, base: Record<string, any> | null } | null}
  */
@@ -249,24 +85,19 @@ export function takeResumeRecord(opts) {
 }
 
 /**
- * Extract the fields the boot script (index.html's first) reads synchronously
- * from the LS shim pre-mount. Changes to these must NEVER sit in the
- * debounce window — see contract item 3 in the header.
+ * The fields that may not wait (contract 3).
  * @param {any} s
  * @returns {{ theme: any, fontStyle: any, fontScale: any }}
  */
 /**
- * Header item 9: true when StateStore has not loaded its real record (a
- * hydration that timed out into 'degraded', or one still pending). A store
- * without the state machine (LS mode) counts as loaded.
+ * Contract 9: has StateStore not loaded its real record? One without the state machine counts as loaded.
  * @returns {boolean}
  */
 /** ds5 s04.1: the last useSavedState read threw (set by it, read at this hook's first render). */
 let _savedReadFailed = false;
 /** @param {boolean} failed */
 export function markSavedStateRead(failed) { _savedReadFailed = !!failed; }
-/** True when the read the app mounted on threw: it rendered {} - defaults, not the reader's
- *  state - so, like a mount over an unloaded store (item 9), it must write nothing. */
+/** The read at the start threw: the app shows defaults and must write nothing (contract 9). */
 export function savedStateReadFailed() { return _savedReadFailed; }
 
 export function stateStoreUnloaded() {
@@ -289,15 +120,10 @@ const _same = (a, b) => {
 };
 
 /**
- * The leave record's base (lw-data-8b, the hub's review of lw-data-8). The last union that LANDED decides a session
- * field only while no write still on its way to the disk changed it: a setting flipped and flipped back reads as
- * unchanged against the landed union, and the boot took the in-flight middle value once that write landed after
- * all. So a field (a settings key one by one) that any write in flight changed is left out of the base, and the
- * boot keeps this window's value for it; the read maps always keep their base (n4-05).
- * lw-data-15 #6 (hub review 12-03): field by field, not all or nothing. A reload runs scroll memory's patched flush
- * first (a write of the scroll position alone), then this hook's leave; all or nothing then made every session
- * field this window's own on EVERY reload, and a stale window put its old theme and text size back over the newer
- * window's (lw-data-8's bug, back in the real app).
+ * The record's base. The union that landed last, without the fields that a write still on its way has changed (settings
+ * key by key): a setting flipped and flipped back would read as unchanged, and the next start would take the value in
+ * between. The read maps always keep their base. Field by field, or every reload would put this window's old theme over
+ * the newer window's.
  * @param {any} landed the last union that landed (null: none)
  * @param {any[]} inflight the unions handed to the store since, not yet landed
  * @returns {any}
@@ -324,23 +150,16 @@ export function leaveBase(landed, inflight) {
 }
 
 /**
- * Composition-level persistence WRITE sink for `vot-state`. Persists
- * the 8-value union whenever any of them changes, coalescing rapid
- * unions (per-keystroke tabs churn) into a single trailing write while
- * guaranteeing flush-on-hide/close/unmount and immediate writes for
- * boot-script-critical fields. Owns no state — pure sink, deliberately
- * provenance-agnostic. The matching READ side lives in useSavedState
- * (P6a).
- *
+ * The sink (see above).
  * @param {{
- *   tabs: any[],
- *   activeTabIdx: number,
- *   theme: string,
- *   lastReadChapters: any,
- *   lastReadLetterMap: any,
- *   activeReadKey: string | null,
- *   settings: any,
- *   readItems: any
+ * tabs: any[],
+ * activeTabIdx: number,
+ * theme: string,
+ * lastReadChapters: any,
+ * lastReadLetterMap: any,
+ * activeReadKey: string | null,
+ * settings: any,
+ * readItems: any
  * }} args
  * @returns {void}
  */
@@ -364,9 +183,7 @@ export function usePersistedState({
   // Contract 7: true from an import / Clear All until the page reloads (or the
   // path that does not reload thaws it) — every write below is a no-op.
   const frozenRef = React.useRef(false);
-  // n4-05: the last union this tab saw LAND in the store (whenSaved true), and
-  // the write count it was: the leave record's base, so the next boot's merge
-  // honours a read mark another tab cleared meanwhile.
+  // The last union this tab saw land, and which write it was: the record's base.
   const landedRef = React.useRef(null);
   // lw-data-15 #6: the unions handed to the store and not yet seen to land (seq order): what leaveBase leaves out.
   const inflightRef = React.useRef(/** @type {Array<{ seq: number, union: any }>} */ ([]));
@@ -379,9 +196,7 @@ export function usePersistedState({
   const readFailedRef = React.useRef(/** @type {boolean | null} */ (null));
   if (readFailedRef.current === null) readFailedRef.current = savedStateReadFailed();
   if (unloadedRef.current === null) unloadedRef.current = stateStoreUnloaded() || readFailedRef.current;
-  /* n4-05: hand a union to the store; once it is on disk it is the base of the
-     next leave record. A later write that lands first is never overtaken by an
-     older one. Refs only, so every render's copy is the same function. */
+  /* Once it is on the disk a union is the next record's base. An older one that lands later does not count. */
   const writeUnion = (union) => {
     writtenRef.current = union;
     const store = /** @type {any} */ (StateStore);
@@ -390,16 +205,12 @@ export function usePersistedState({
     StateStore.set(union);
     const seq = ++writeSeqRef.current;
     inflightRef.current.push({ seq, union });
-    // A set that started no write of its own (queued while the store loads,
-    // held by Clear All's fence) would have whenSaved report the one before it.
-    // W70: a set the store folded into its save still waiting for the lock is
-    // carried by that save, which _lastWrite already is.
+    // A set that began no write of its own would have whenSaved() tell of the one before it. One that was folded into a
+    // save still waiting is carried by that.
     const folded = store._foldedSaves !== foldedBefore;
     if (typeof StateStore.whenSaved !== 'function' || !store._lastWrite || (store._lastWrite === before && !folded)) return;
     StateStore.whenSaved().then((ok) => {
-      // The whole union: since lw-data-8 the base decides the session fields too (settings, theme, tabs: the
-      // window that last CHANGED one keeps it). With the maps only, a window that reloaded put back its own
-      // old theme and text size over the other window's on every refresh (the lw-data-8 refuter).
+      // The whole union, for the base decides the session fields too.
       if (ok && seq > landedSeqRef.current) {
         landedSeqRef.current = seq;
         landedRef.current = union;
@@ -415,18 +226,9 @@ export function usePersistedState({
         ? 'vot-state unreadable: defaults shown, nothing written over it'
         : 'App before vot-state: writes held until the remount');
     }
-    /* `patch` is the update reload's door (sw-register's `vot:before-update-reload`):
-       a function applied to the LATEST union — pending or already written — and
-       written at once. useScrollMemory folds the live scroller position in this
-       way, because a state update at that instant would need a render the
-       document will never get before reload(). Without a patch the old contract
-       holds: nothing pending, nothing written.
-       `opts.reload` (header item 6) is the caller saying "this document is about
-       to reload": the union ALSO goes to sessionStorage, synchronously, because the
-       StateStore.set below is asynchronous and may never land. Explicit, not
-       inferred from the patch — a default must not be able to impersonate a
-       choice. A sessionStorage that throws (quota, unavailable) must not stop the
-       store write or the reload behind it. */
+    /* `patch`: applied to the LATEST union, waiting or written, and written at once. Without one: nothing waits,
+       nothing is written. `opts.reload`: the page is about to go, so also into sessionStorage (contract 6); said and
+       never guessed. A sessionStorage that throws stops neither the write nor the reload. */
     const flush = (patch, opts) => {
       if (frozenRef.current) return;             // contract 7: the stale union must not land
       if (unloadedRef.current) return;           // item 9: built on defaults, never written
@@ -434,13 +236,10 @@ export function usePersistedState({
       const pending = pendingRef.current;
       const leaving = !!(opts && opts.reload === true);
       const patched = typeof patch === 'function';
-      // Leaving (contract 8) takes the latest union even when nothing is
-      // pending: the last write may have been handed to StateStore a moment
-      // ago and still be in flight, and the unload can abort it.
+      // Leaving takes the latest union even when nothing waits (contract 8).
       const base = pending != null ? pending : ((patched || leaving) ? latestRef.current : null);
       if (base == null) return;                  // nothing coalesced → no-op
-      // The registered patches go on what is WRITTEN only: latestRef keeps the union they were applied to, so the
-      // next flush builds on React's own tab objects and a patch's identity check still holds (second review).
+      // Only on what is WRITTEN: latestRef keeps React's own objects, which a patch compares by identity.
       const raw = patched ? patch(base) : base;
       const union = withRegisteredPatches(raw);
       pendingRef.current = null;
@@ -452,32 +251,19 @@ export function usePersistedState({
       // A leave with nothing new (no pending union, no patch) has already
       // been handed to the store; the record above is all it adds.
       if (pending == null && !patched) return;
-      // W2.3b: persistence routes through StateStore (IDB-backed). The
-      // store's lsShim hook continues to write the reduced theme +
-      // fontStyle + fontScale copy to localStorage for the boot-script
-      // sync read — no boot FOUC.
+      // The store's lsShim writes theme, fontStyle and fontScale into localStorage.
       writeUnion(union);
     };
     flushRef.current = flush;
-    // Contract 5: publish the SAME flush for the export path (see header).
-    // SettingsScreen calls window.__flushPersistState() synchronously before
-    // buildV3Manifest, so a union still inside the
-    // debounce window is written BEFORE the manifest's whenSaved() barrier
-    // + IDB read. Registered (not stubbed in vitest.setup) because this hook
-    // is the sole owner; callers guard with typeof === 'function'.
+    // Contract 5.
     window.__flushPersistState = flush;
-    // Contract 7: the import / Clear All freeze. Freezing drops the pending
-    // union (the caller flushed it first) and cancels its timer; thawing re-arms
-    // whatever was rendered meanwhile, so the path that does not reload loses
-    // nothing. Same bridge rules as the flush above (bundle-d calls it).
+    // Contract 7.
     const freeze = (on) => {
       if (on) {
         if (timerRef.current != null) { clearTimeout(timerRef.current); timerRef.current = null; }
         pendingRef.current = null;
         frozenRef.current = true;
-        // A leave record left by an earlier pagehide of this document (a
-        // back-forward-cache round trip) holds pre-import state: the boot
-        // after the import's reload must read the restored store, not it.
+        // One left by an earlier pagehide of this page holds the state from before the import.
         try { sessionStorage.removeItem(RESUME_STATE_KEY); } catch (_e) { /* unavailable: nothing to clear */ }
         return;
       }
@@ -494,17 +280,13 @@ export function usePersistedState({
     };
     window.__freezePersistState = freeze;
     const onVisibility = () => {
-      // Only 'hidden' flushes — a return to 'visible' must not cut a
-      // still-accumulating debounce window short. Hidden is not leaving: the
-      // document lives on, so the store write has time to land.
+      // Coming back must not cut the wait short. Hidden is not leaving: the write has time to land.
       if (document.visibilityState === 'hidden') flush();
     };
     // Contract 8: pagehide / beforeunload may be a reload, and the store write
     // they start may never land — so they leave the synchronous record too.
     const onLeave = () => flush(undefined, { reload: true });
-    // Back from the back-forward cache: this document lives on and will write
-    // its own record when it really leaves; the one its pagehide left behind
-    // must not outlive it into a later boot.
+    // Back from the back-forward cache: this page will leave its own record when it really goes.
     const onShow = (/** @type {PageTransitionEvent} */ e) => {
       if (e && e.persisted) { try { sessionStorage.removeItem(RESUME_STATE_KEY); } catch (_e) { /* unavailable */ } }
     };
@@ -546,20 +328,14 @@ export function usePersistedState({
       boot.fontScale !== prevBoot.fontScale;
 
     if (bootCritical) {
-      // Contract 3 + 4: boot-script fields (and the mount write) go
-      // straight through — the LS shim must reflect a theme change
-      // before any quick reload, and hydration expects the initial
-      // union queued without delay. Carries the FULL latest union, so
-      // any pending debounced union is superseded, not dropped.
+      // Contract 3 and 4. It carries the whole union, so what waited is in it.
       if (timerRef.current != null) { clearTimeout(timerRef.current); timerRef.current = null; }
       pendingRef.current = null;
       writeUnion(withRegisteredPatches(union));
       return;
     }
 
-    // Contract 1: trailing-edge debounce. Keep only the LATEST union —
-    // full-replacement semantics make the intermediate ones dead on
-    // arrival (no live reader below React state).
+    // Contract 1.
     pendingRef.current = union;
     if (timerRef.current != null) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
