@@ -190,6 +190,12 @@ export function _bookmarkSourcePlace(hlKey) {
   return '';
 }
 
+/** A study's page as it names itself and History does ({ title, sub, collection }); null for any other key. @param {string} hlKey */
+export function studyPageOf(hlKey) {
+  const p = String(hlKey || '').split(':'), ctx = isTextKind(p[0]) && typeof findEntryContext === 'function' ? findEntryContext(p[1], p[0]) : null;
+  return ctx && ctx.studyId ? placeName({ kind: 'study', studyId: ctx.studyId, chapterId: ctx.studyChapterId }) : null;
+}
+
 /* POL5: a piece's number for that line, in its collection's words as History says it ("Volume One · Letter 1",
    "Words To Live By: Part Two · Entry 31", mock v2 l-book); '' where it has none (a preface, a Holy Days or Blessed
    entry, a chapter, which already says its number in its name, or an Answers topic, which is keyed wtlb: too). */

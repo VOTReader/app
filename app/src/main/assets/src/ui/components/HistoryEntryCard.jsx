@@ -13,6 +13,9 @@ import { apostrophes, chapterHeading } from '../../utils/chapter-heading.js';
 /** A visit's Bible chapter by its heading; the visit keeps the plain one. @param {any} entry */
 export const headingOf = (entry) => chapterHeading(entry.bookId, entry.chapterNum) || apostrophes(entry.chapterTitle || '');
 
+/** How many rows these visits make in History: one for a page and day, however often it was opened. @param {any[]} visits */
+export const visitRows = (visits) => new Set(visits.map((e, i) => (e.key || i) + ' ' + new Date(e.ts).toDateString())).size;
+
 /**
  * How a History row, Continue and Recently read name a place. A letter's number takes its collection's noun ("Entry
  * 31"); an Answers topic has none, as its number is only its place in the file. A Bible chapter is "John 3"; the Study
@@ -26,8 +29,8 @@ export function historyEntryWords(entry) {
   const isLetter = entry.type === 'letter';
   const isStudy = entry.type === 'study-chapter';
   const n = isLetter ? entry.letterNum : entry.chapterNum;
-  // A Bible chapter is named as readers name it, "John 3", its heading in the line under it.
-  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: chapterName(entry.bookTitle, n), label: [studyBibleOf(entry), headingOf(entry)].filter(Boolean).join('\u00a0· '), num: null, fallback: '' };
+  // A Bible chapter is named as readers name it, "John 3".
+  if (!isLetter && !isStudy && entry.bookTitle && n) return { title: chapterName(entry.bookTitle, n), label: studyBibleOf(entry) || 'The Bible', num: null, fallback: '' };
   const col = isLetter && entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
   // By the name and number it has NOW: a new letter moves the numbers, and the author may rename one. A study's page is
   // what it says of itself

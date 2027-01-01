@@ -4,7 +4,7 @@ import { EmptyState } from '../components/UiParts.jsx';
 import { ListNone, ListSearch, monthOf, useListView } from '../components/LibraryList.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList, typedWords } from '../../utils/list-find.js';
-import { entryReadRef, headingOf, historyEntryWords } from '../components/HistoryEntryCard.jsx';
+import { entryReadRef, headingOf, historyEntryWords, visitRows } from '../components/HistoryEntryCard.jsx';
 import { readingProgress } from '../components/ReadingMinChip.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
@@ -57,6 +57,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
   const matches = React.useMemo(() => findInList(history, q, (e) => searchText.get(e) || ''), [history, searchText, q]);
   const capped = !!q && !search.all && matches.length > SEARCH_DRAW_CAP;
   const drawn = React.useMemo(() => (capped ? matches.slice(0, SEARCH_DRAW_CAP) : matches), [matches, capped]);
+  const rows = React.useMemo(() => (q ? visitRows(matches) : 0), [matches, q]);
 
   // This month's days stand by themselves, and the last seven whatever their month; the rest of an earlier month under
   // one heading.
@@ -177,7 +178,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
         {history.length > 0 && q && !matches.length ? <ListNone noun="visits" typed={query} /> : null}
         {history.length > 0 && q && matches.length > 0 && (
           <div className="lib-qline history-search-count" aria-live="polite">
-            {`${matches.length} ${matches.length === 1 ? 'visit matches' : 'visits match'}` + (capped ? ` \xB7 newest ${SEARCH_DRAW_CAP} shown` : '')}
+            {`${rows.toLocaleString('en-US')} ${rows === 1 ? 'visit matches' : 'visits match'}` + (capped ? ' \xB7 newest shown' : '')}
           </div>
         )}
         {history.length === 0 ? (
@@ -196,7 +197,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
             ))}
             {capped && (
               <button type="button" className="history-show-all" onClick={() => setView({ found: { ...search, all: true } })}>
-                {`Show all ${matches.length} matches`}
+                {`Show all ${rows.toLocaleString('en-US')} matches`}
               </button>
             )}
           </>
