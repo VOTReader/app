@@ -207,14 +207,15 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   // (a side that did not load is not one that lacks the word: under All a line says so, on its own tab it is all there is)
   const without = /** @type {string[]} */ (isDone && !pending && !state.error ? state.without || [] : []).filter((s) => tab === 'all' || s === (tab === 'here' ? here && here.side : tab));
   const unread = tab !== 'all' && without.length > 0 && !list.length;
+  const from = state.asked && state.asked.from && !/\S\s+\S+\s+\S/.test(state.asked.from) ? state.asked.from : '';   // (a sentence stands in the box right over the line)
   const line = /** @type {Line} */ (!isDone || pending || state.error ? [] : letterRefMissing ? [letterRefMissing] : lacking ? [lacking.say]
     : unread ? [] : without.length ? [notLoaded(without) + '. ', { say: 'Try again', go: run.loadAgain }, '.']
     : state.stopWordsOnly ? ['“' + answered + '” is in nearly every verse and letter. Add another word to search.']
     : !state.results.length ? []
     : state.dated ? datedLine(state.dated)
     : state.word ? wordLine(state.word, searchFor)
-    : state.asked ? ['Showing ', { b: state.asked.says || state.asked.topic }, state.asked.from ? ' for “' + state.asked.from + '”. ' : '. ',
-      { say: state.asked.from ? 'Search “' + state.asked.from + '” itself' : 'Search all the words', go: () => { closeSuggest(); setTypedFor(qTrim); } }]
+    : state.asked ? ['Showing ', { b: state.asked.says || state.asked.topic }, from ? ' for “' + from + '”. ' : '. ',
+      { say: from ? 'Search “' + from + '” itself' : 'Search all the words', go: () => { closeSuggest(); setTypedFor(qTrim); } }]
     : gone.length ? [gone.length > 3 ? 'No text has most of these words. ' : 'No text has ' + quoted(gone) + '. ', ...(instead ? ['Search ', toTap(instead), ' instead.'] : [unsaid ? 'These are the nearest by meaning.' : 'Showing results for the other words.'])]
     : state.corrections.length ? ['Showing ', { b: fixed(state.corrections) || answered }, ' for “' + answered + '”.']
     : state.unquoted ? ['No exact match for “' + state.unquoted + '”. Showing results for its words.']
