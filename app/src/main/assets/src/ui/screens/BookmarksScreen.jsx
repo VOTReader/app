@@ -4,7 +4,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useKeptName } from '../../hooks/use-kept-name.js';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { _bookmarkSourceNumber, _bookmarkSourcePlace as srcPlace, bookmarkEndpoint, bookmarkPlace, saidAt } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceNumber, _bookmarkSourcePlace as srcPlace, bookmarkEndpoint, bookmarkPlace, saidAt, studyPageOf } from '../../utils/bookmark-source.js';
 import { ListRow, EmptyState, whole } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
@@ -21,6 +21,8 @@ import { psalmName } from '../../utils/chapter-name.js';
 export function bookmarkWords(bkm, source) {
   var label = psalmName(bkm.label).trim();
   var same = !label || label.toLowerCase() === String(source || '').trim().toLowerCase();
+  var part = same ? studyPageOf(bkm.hlKey) : null;
+  if (part && part.title) return { name: part.title, where: dotLine([part.collection, part.sub]) };
   // A Bible place says its testament only when its own name is the title: after "Psalm 23:1" it says nothing and is cut
   // off.
   var place = !same && /^bible:/.test(String(bkm.hlKey)) ? '' : srcPlace(bkm.hlKey);

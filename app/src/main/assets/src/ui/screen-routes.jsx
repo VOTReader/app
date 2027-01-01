@@ -24,6 +24,7 @@ import { setAutoDownloads } from '../utils/auto-download.js';
 import { MATTHEW_STUDY, placeOfKey, studyTitles } from '../utils/reading-order.js';
 import { STUDY_BIBLE_VOL, bibleAudioEdition, bibleAudioOffered, recordedBookId, resolveBibleAudio } from '../utils/audio-track.js';
 import { textKeyOf } from './components/AudioShelf.jsx';
+import { visitRows } from './components/HistoryEntryCard.jsx';
 import { requestFullPlayer } from './components/player-open.js';
 import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop, songsDepth } from '../utils/songs-route.js';
 import { AnswersHome, resetAnswersLanding, openAnswersLandingFromSearch, openAnswersLandingWith } from './screens/AnswersHome.jsx';
@@ -1003,7 +1004,7 @@ export function buildScreenRoutes({
         onClearBook={clearReadForBook}
         onClearAll={clearAllProgress}
         onClearHistory={clearHistory}
-        historyCount={readHistory.length}
+        historyCount={visitRows(readHistory)}
         theme={theme} onThemeChange={setTheme}
         onAbout={goAbout}
         onTasks={() => { keepView('about', { page: 'features', straight: true }); goAbout(); }}
@@ -1149,7 +1150,7 @@ export function buildScreenRoutes({
         onHistory={goHistory}
         settings={settings}
         readItems={readItems}
-        historyCount={readHistory.length}
+        historyCount={visitRows(readHistory)}
         historyEnabled={settings.historyEnabled !== false}
         onStartReading={() => _openFirstLetter('Progress')}
         onEnableMarkAsRead={() => updateSetting('markAsRead', true)}
