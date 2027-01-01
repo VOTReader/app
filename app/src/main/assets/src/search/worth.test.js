@@ -76,6 +76,17 @@ describe('byWorth', () => {
     byWorth(more);
     expect(order(more).slice(0, 2)).toEqual(['l', 'g2']);
   });
+  it('a word with one that says who, or "not" ("love me", "crucify him"): a verse people mark that says both comes up; with "the", or "ye" after it, it is the word alone', () => {
+    const two = (/** @type {string} */ small) => {
+      const c = run({ wanted: 'worry ' + small, units: [{ term: 'worry', literal: true }, { term: small, literal: true }], typedTokens: ['worry', small], runAt: { g1: 0, p1: 0 }, heldWhole: ['g1', 'p1'] });
+      c.eng.isStopTerm = (w) => w === small;
+      byWorth(c);
+      return order(c).filter((id) => c.docLookup[id].kind === 'verse');
+    };
+    expect(two('him').slice(0, 3)).toEqual(['m1', 'p1', 'p2']);
+    expect(two('the').slice(0, 2)).toEqual(['m1', 'p2']);
+    expect(two('ye').slice(0, 2)).toEqual(['g2', 'p1']);
+  });
   it('a quote, a longer search, +/- words and no table are left alone', () => {
     for (const over of [{ p: { phrase: 'be still', must: [], mustNot: [] } }, { keyword: false }, { p: { phrase: null, must: ['light'], mustNot: [] } }, { p: { phrase: null, must: [], mustNot: ['dark'] } }]) {
       const c = run({ wanted: 'worries', ...over });

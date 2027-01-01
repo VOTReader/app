@@ -38,6 +38,16 @@ const STANDS = 2, PAUSES = 1.4;
 const USUAL = 25;
 /** ...and by this many or fewer, it is those verses' own. */
 const FEW = 2;
+/** Two words typed, one of them small ("be patient", "in trouble"): a verse that says them in a row counts this much more... */
+const AS_TYPED = 3;
+/** ...and with a word that says who, or "not" ("love me", "crucify him"), this much, when the verse is one people mark and says it
+ *  in the words shown; a little more where it begins with them or they stand there by themselves. */
+const SAID = 6, PLACED = 0.25;
+const WHO = /^(?:i|me|my|mine|thou|thee|thy|ye|you|your|he|him|his|she|her|we|us|our|they|them|their|not|no|at)$/;
+/** ...but not the King James's "ye" and "thy" after a verb ("seek ye", "love thy"): the index has them as "you" and "your". */
+const OLD_END = /\s(?:ye|thou|thy|thine)\s*$/i;
+/** ...and with these it is the word alone ("the cross"). */
+const BARE = /^(?:the|an?|of|and|or|but|as|so)$/;
 /** The words' part of a topic's verse that does not say the word, beside the best that do. */
 const JOINS = 0.6;
 
@@ -160,8 +170,10 @@ export function byWorth(ctx) {
   // three words or more some text holds in a row are a line of it ("do you love me"), not a topic; a line SAYERS verses or
   // more say ("do not be afraid") is the best known of them, and only they trade places
   const line = !ctx.options._topic && ctx.typedTokens.length > 2 && ctx.heldWhole.length > 0;
+  const pair = !ctx.options._topic && ctx.typedTokens.length === 2 && !OLD_END.test(ctx.wanted) && ctx.typedTokens.some((/** @type {string} */ t) => ctx.eng.isStopTerm(t) && !BARE.test(t));
+  const who = pair && ctx.typedTokens.some((/** @type {string} */ t) => WHO.test(t));
   if (!line && !(ctx.keyword || ctx.options._topic)) return;
-  const say = new Set(line ? ctx.heldWhole : []);
+  const say = new Set(line || pair ? ctx.heldWhole : []);
   const bookOf = (/** @type {any} */ d) => (d.bookId === 'matthew-plain' ? 'matthew' : d.bookId);
   const keyOf = (/** @type {any} */ d) => bookOf(d) + ':' + d.chapterNum + ':' + d.verseNum;
   if (line && new Set(rankedIds.filter((/** @type {string} */ id) => say.has(id) && docLookup[id].kind === 'verse').map((/** @type {string} */ id) => keyOf(docLookup[id]))).size < SAYERS) return;
@@ -216,8 +228,14 @@ export function byWorth(ctx) {
     const t = d.text || '', a = ctx.eng.tokenPlace(t, ctx.runAt[id]), z = ctx.eng.tokenPlace(t, ctx.runAt[id] + ctx.typedTokens.length);
     return asLine(much, ctx.typedTokens.length, from || words[0], !!from, a < 0 ? 1 : standing(t.slice(0, a), t.slice(a, z < 0 ? undefined : z)));
   };
+  const asTyped = (/** @type {string} */ id) => {
+    const d = docLookup[id], t = d.text || '', at = ctx.runAt[id];
+    if (!who || ctx.runInKjv.has(id) || !worthOf(d.bookId, d.chapterNum, d.verseNum)) return AS_TYPED;
+    const a = ctx.eng.tokenPlace(t, at), z = ctx.eng.tokenPlace(t, at + 2);
+    return SAID * ((at < 2 ? BEGINS : 1) * (a < 0 ? 1 : standing(t.slice(0, a), t.slice(a, z < 0 ? undefined : z)))) ** PLACED;
+  };
   rungs.forEach((x, i) => { if (i && x >= rungs[i - 1]) rungs[i] = rungs[i - 1] * (1 - 1e-9); });   // (two that scored the same stand in the new order as well)
-  const by = new Map(verses.map((/** @type {string} */ id) => [id, line ? lineWorth(id) : worth(docLookup[id], said(id))]));
+  const by = new Map(verses.map((/** @type {string} */ id) => [id, line ? lineWorth(id) : worth(docLookup[id], said(id)) * (say.has(id) ? asTyped(id) : 1)]));
   verses.sort((/** @type {string} */ a, /** @type {string} */ b) => by.get(b) - by.get(a)).forEach((/** @type {string} */ id, /** @type {number} */ i) => { scoreMap[id] = rungs[i]; });
   if (!rank.size) return;
   ctx.inTopic = (/** @type {any} */ e) => e.doc.kind === 'verse' && rank.has(keyOf(e.doc));
