@@ -1,5 +1,5 @@
 /* Which notebooks a note is in. Ticks are held here and written only by Save; every other way out drops them, and asks
-   first when something changed. Making a notebook (Create) and deleting one (its own question) happen at once. */
+   first when something changed. Making a notebook (Create) happens at once; one is deleted where it is open, in Notes. */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
@@ -15,7 +15,6 @@ export function NotebookPickerSheet({ groupId, onClose }) {
   const note = NoteStore.get(groupId);
   const notebooks = NotebookStore.list();
   const [newName, setNewName] = React.useState('');
-  const [confirmDeleteNb, setConfirmDeleteNb] = React.useState(null); // notebook id or null
   const [confirmingDiscard, setConfirmingDiscard] = React.useState(false);
   // The ticks, read from the store once as it opens.
   const [selected, setSelected] = React.useState(
@@ -54,12 +53,6 @@ export function NotebookPickerSheet({ groupId, onClose }) {
     });
   };
 
-  const deleteNb = (nbId) => {
-    NotebookStore.remove(nbId);
-    setSelected((prev) => { const next = new Set(prev); next.delete(nbId); return next; });
-    setConfirmDeleteNb(null);
-  };
-
   const commit = () => {
     // A name still in the field is the notebook he means: Save makes it and files the note there.
     const typed = newName.trim(), made = typed ? NotebookStore.add(typed) : null;
@@ -85,13 +78,15 @@ export function NotebookPickerSheet({ groupId, onClose }) {
     onClose();
   }
 
-  /* An empty ring unpicked, a tick picked: without it the bin would read as what the row does. */
-  const choiceMark = (/** @type {boolean} */ on) => on
-    ? <span className="ui-row-mark is-tick"><UiIcon name="check" size="sm" /></span>
-    : <span className="ui-row-mark is-tick is-off" aria-hidden="true" />;
+  /** An empty ring unpicked, a tick picked. @param {string} key @param {string} name @param {boolean} on @param {() => void} onClick */
+  const row = (key, name, on, onClick) => (
+    <button key={key} type="button" className={'ui-row is-one no-lead ui-row-press' + (on ? ' checked' : '')} role="checkbox" aria-checked={on} onClick={onClick}>
+      <span className="ui-row-title">{name}</span>
+      {on ? <span className="ui-row-mark is-tick"><UiIcon name="check" size="sm" /></span> : <span className="ui-row-mark is-tick is-off" aria-hidden="true" />}
+    </button>
+  );
 
-  // First "Not in a notebook" (a tap takes the note out of all), then each notebook with its tick and bin, "New
-  // notebook", and Cancel | Save.
+  // First "Not in a notebook" (a tap takes the note out of all), then each notebook, "New notebook", and Cancel | Save.
   return (
     <div className="nb-picker-overlay" onClick={requestClose}>
       <div className="nb-picker rd-form-sheet rd-nb-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="notebook-picker-title" onClick={e => e.stopPropagation()}>
@@ -100,40 +95,8 @@ export function NotebookPickerSheet({ groupId, onClose }) {
           <h2 className="ui-sheet-title" id="notebook-picker-title">Notebook</h2>
         </div>
         <div className="ui-group is-inset nb-picker-list">
-          <button type="button" className={'ui-row is-one no-lead ui-row-press nb-picker-none' + (selected.size === 0 ? ' checked' : '')}
-            role="checkbox" aria-checked={selected.size === 0} onClick={() => setSelected(new Set())}>
-            <span className="ui-row-title">{NOT_IN_A_NOTEBOOK}</span>
-            {choiceMark(selected.size === 0)}
-          </button>
-          {notebooks.map(nb => {
-            if (confirmDeleteNb === nb.id) {
-              return (
-                <ConfirmStrip
-                  key={nb.id}
-                  question={`Delete “${nb.name}”? Its notes stay. Those in no other notebook go to ${NOT_IN_A_NOTEBOOK}.`}
-                  onCancel={() => setConfirmDeleteNb(null)}
-                  onConfirm={() => deleteNb(nb.id)}
-                />
-              );
-            }
-            const checked = selected.has(nb.id);
-            return (
-              // The toggle is its own checkbox button and Delete its sibling (sweep mw10: no nested control).
-              <div key={nb.id} className={'nb-picker-row' + (checked ? ' checked' : '')} onClick={() => toggle(nb.id)}>
-                <button type="button" className="ui-row is-one no-lead nb-picker-row-toggle" role="checkbox" aria-checked={checked}>
-                  <span className="ui-row-title nb-picker-name">{nb.name}</span>
-                  {choiceMark(checked)}
-                </button>
-                <button
-                  type="button"
-                  className="ui-row-menu nb-picker-row-delete"
-                  onClick={(e) => { e.stopPropagation(); setConfirmDeleteNb(nb.id); }}
-                  title={'Delete notebook ' + nb.name}
-                  aria-label={'Delete notebook ' + nb.name}
-                ><UiIcon name="trash" size="sm" /></button>
-              </div>
-            );
-          })}
+          {row('none', NOT_IN_A_NOTEBOOK, selected.size === 0, () => setSelected(new Set()))}
+          {notebooks.map((nb) => row(nb.id, nb.name, selected.has(nb.id), () => toggle(nb.id)))}
         </div>
         <div className="rd-label">New notebook</div>
         <div className="nb-picker-new">
