@@ -217,7 +217,14 @@ export function findWordings(W, { typed, own, ownNew, small, forms, book, chapte
   // ever" is "forever". A verse said to its end goes on in the next one. When his own Bible prints it so, nobody else is needed.
   if (m >= RUN_MIN || (m === 2 && last.length >= PAIR_LAST && !q.some((w) => no.has(w)))) {
     const start = ids.slice(0, m - 1).slice(0, 5), line = q.join(''), raw = asTyped(typed), letters = (/** @type {number[]} */ ts) => ts.map((t) => W.terms[t]).join('');
-    for (const [v, who] of start.includes(-1) ? [] : saying(start).slice(0, READ)) {
+    let of = saying(start);   // (none, when a word of it is in no Bible)
+    if (of.length > READ) {
+      // (a line of small words, "do not be afraid": of the thousands of verses that have them, those that have the last one too)
+      const ends = new Int32Array(V);
+      W.terms.forEach((_, t) => { for (let i = W.pFrom[t]; half(t) && i < W.pFrom[t + 1]; i++) ends[W.post[i]] |= W.mask[i]; });
+      of = of.filter(([v, who]) => who & ends[v]);
+    }
+    for (const [v, who] of of.slice(0, READ)) {
       const says = read(v, who | mine(v), ({ toks }, e) => {
         const said = letters(toks);
         for (let i = 0, from = 0; i < toks.length; from += W.terms[toks[i++]].length) {
@@ -269,7 +276,7 @@ export function findWordings(W, { typed, own, ownNew, small, forms, book, chapte
 
   // ALL ITS WORDS, in any order, where his own Bible has not all of them. (Those it says over and over need no other's.)
   const said = q.some((w) => !no.has(w)) ? ids.filter((_, i) => !no.has(q[i])) : ids;
-  if (m && m <= WORDS_LONGEST && !said.includes(-1)) {
+  if (m && m <= WORDS_LONGEST) {
     const where = saying(said), others = where.filter(([v, who]) => !(who & mine(v))), need = new Set(said);
     if (where.length - others.length < MOST) {
       out.words = others.slice(0, MOST).map(([v, who]) => ({ place: placeOf(W, v), says: read(v, who, ({ toks }) => {

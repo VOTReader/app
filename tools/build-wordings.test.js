@@ -116,6 +116,12 @@ describe('a line as another translation words it', () => {
     for (const typed of ['the lord shall keepe thy lampe', 'the lord shall keep thy lamp']) expect(found(ask(typed).line), typed).toEqual(['psalms 1 1: gnv']);
   });
 
+  it('is found however far on it stands, when nearly every verse has its words but the last ("do not be afraid")', () => {
+    const before = Array.from({ length: 700 }, () => 'He will not be in the city.'), last = { matthew: { 1: chapter('And the lamp shone.') } };
+    const far = open({ nkjv: { psalms: { 1: chapter(...before, 'His heart will rest.') }, ...last }, net: { psalms: { 1: chapter(...before, 'He will not be afraid.') }, ...last } }, ['psalms', 'matthew'], ['nkjv', 'net']);
+    for (const typed of ['he will not be afraid', 'he will not be afr']) expect(found(findWordings(far, { typed, own: 'nkjv', ownNew: 'nkjv', small: ['he', 'will', 'not', 'be'] }).line)).toEqual(['psalms 1 701: net']);
+  });
+
   it('is looked for in the book and the chapters searched', () => {
     expect(found(ask('the watchman singeth at the gate', { book: 'psalms', chapters: [2, 2] }).line)).toEqual(['psalms 2 1: kjv gnv']);
     expect(ask('the watchman singeth at the gate', { book: 'psalms', chapters: [1, 1] }).line).toEqual([]);
