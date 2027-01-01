@@ -26,11 +26,14 @@ READ
 
 FIND
   anything, by words or a question    Search                                                SearchScreen, search/engine.js, search/ask.js
-  a passage, a book                   Search "John 3:16"                                    search/ref-parser.js, search-answer
-  a letter by its date                Search "March 28, 2005"                               search-answer
+  a passage by its reference, a book  Search "John 3:16"                                    search/ref-parser.js, search-answer
+  a passage by its name               Search "the prodigal son"                             search/passages.js, search-words.json
+  a line, as any Bible here words it  Search "for god loved the world so much"              search/other-bibles.js, search/other-tongues.js
+  a letter by its date                Search "March 28, 2005", "march 28"                   search/letter-dates.js, search-answer
   a place of the app                  Search "downloads"                                    search-places
   your own notes and marks            Search › Your notes and marks                         search-yours, SrchYours
   only the Bible, one kind, in order  Search › Bible, Volumes                               SearchScreen
+  only the book or Volume open now    opened from its page: Search › the tab with its name  SearchScreen, search-model
   a search made before                Search, before typing                                 SrchStart, search/recent-searches.js
   the words you select                select words › Search                                 SelectionToolbar
   words in this page                  ⋯ › Find in this letter · Ctrl+F                      FindInUnit
