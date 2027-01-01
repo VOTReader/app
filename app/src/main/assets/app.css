@@ -2710,7 +2710,7 @@
     /* A verse in Hebrew or Greek (OriginalWords.jsx): each word over its English, and the card of the one tapped */
     .ow-words { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 14px; padding:4px 0 10px; }
     .ow-word { display:flex; flex-direction:column; align-items:center; min-height:44px; padding:0; border:0; background:none; color:var(--text-1); font-family:var(--font-body); font-size:var(--fs-22); line-height:1.4; }
-    .verse:lang(he), .sc-compare-text:lang(he), .jrn-p:lang(he), :not(:lang(he)) > span:lang(he) { font-size:1.2em; }
+    .verse:lang(he), .sc-compare-text:lang(he), .srch-snippet-scroll:lang(he), .jrn-p:lang(he), :not(:lang(he)) > span:lang(he) { font-size:1.2em; }
     [data-ow] { cursor:pointer; }
     :is(.verse, [data-ow]):focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:8px; }
     .rd-quote, .jrn-passage-text, .note-row-anchor, .hlx-text { unicode-bidi:plaintext; text-align:start; }   /* Hebrew by itself stands on the right, as in its chapter */
@@ -4232,7 +4232,7 @@
     /* W10: a verse's meta line sat beside its reference cut with an ellipsis ("John 2:17 · Faith Without Wo…" at 180%). It
        stays beside the reference while it fits whole and otherwise takes the next line, wrapping between words. */
     .srch-card-loc.is-inline { flex:1 1 auto; min-width:0; margin:0; }
-    .srch-card-snippet { margin-top:8px; font-family:var(--font-serif); font-size:var(--ts-body); line-height:1.5; color:var(--text-2); }
+    .srch-card-snippet { margin-top:8px; text-align:start; font-family:var(--font-serif); font-size:var(--ts-body); line-height:1.5; color:var(--text-2); }
     /* the words found are gold, with nothing behind them (Corbin 12-22: "take away the golden glow on the search feature boxes") */
     .srch-card .search-highlight { background:none; color:var(--accent); font-weight:600; }
     .srch-card.card-direct { padding:var(--card-pad); cursor:default; }

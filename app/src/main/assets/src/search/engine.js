@@ -40,6 +40,7 @@ import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeRe
 import { byWorth, isTopicWord, keepTopic, openings, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
 import { lineHolders, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { askOthers, withOthers, setWordings, setWordingsSource, readyWordings, whenWordings } from './other-bibles.js';
+import { bibleTyped, inItsBible } from './other-tongues.js';
 import { lineAsCompared, textAsCompared } from './compared.js';
 import { saidFirst } from './said-first.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
@@ -3243,6 +3244,8 @@ function searchDate(query, when) {
  * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string, says?: string }, dated?: { label: string, exact: boolean, n: number }, added?: boolean, without?: string[] }>}
  */
 async function search(query, options) {
+  const spoken = await inTongue(query, options);
+  if (spoken && spoken.results) return spoken;
   // (asked first: the worker answers them before it reads what is typed for its meaning)
   /** @type {ReturnType<typeof otherBibles>} */ let others = null;
   try { others = otherBibles(query, options); } catch (e) { othersFault(e); }
@@ -3255,7 +3258,26 @@ async function search(query, options) {
   // (his own Bible not there, the others do not stand in for it)
   const found = others && !without.includes('scriptures') ? await askedOfOthers(list, others, line, query, options).catch((e) => { othersFault(e); return list; }) : list;
   const said = saidFirst(found, applyCorrections(expandContractions(query), found.corrections || []));
-  return without.length ? { ...said, without } : said;
+  return { ...said, ...(without.length && { without }), ...(spoken && { othersLate: true }) };
+}
+
+/** The Bible the last line typed in its language still waits for. @type {Promise<boolean>|null} */ let coming = null;
+/** A line typed in Spanish, Greek or Hebrew, in the app's Bible of that language (other-tongues.js); null for any other, and without `results`
+ *  when that Bible is not there yet: the search answers as ever, and the page asks again once it is. @param {string} query @param {any} options @returns {Promise<any>} */
+async function inTongue(query, options) {
+  coming = null;
+  const o = options || {}, at = o.scope || {};
+  if (o.corpus === 'volumes' || (at.volumeId && at.volumeId !== 'bible') || !bibleTyped(query, () => false)) return null;
+  await ensureReady(o);
+  const code = bibleTyped(query, (w) => docFreq(w) > 0), bookId = at.bookId === 'matthew-plain' ? 'matthew' : at.bookId;
+  if (!code || code === editionOf(o)) return null;
+  const { found, ...late } = await inItsBible(query, code).catch((e) => { othersFault(e); return { found: [], coming: undefined }; });
+  if (o.signal && o.signal.aborted) return { parsed: null, results: [], aborted: true };
+  if (late.coming) { coming = late.coming; return {}; }
+  if (!found.length && code !== 'orig') return null;
+  const ids = verseIds(), here = found.filter(({ place: [b, c] }) => (!bookId || b === bookId) && (!at.chapters || (c >= at.chapters[0] && c <= at.chapters[1])));
+  const results = here.slice(0, o.limit || 200).map((f) => resultAt(ids.get(f.place.join(':')) || '', '', { wording: code, words: f.text, marks: f.marks, close: true, ...(f.says && { says: true }) })).filter(Boolean);
+  return { parsed: parseTextQuery(query), results, parsedTerms: [], textQuery: null, spoken: code };
 }
 
 /** The other translations are more, never a condition: a fault of theirs leaves the search as it was. @param {unknown} e */
@@ -3888,7 +3910,7 @@ export const VotSearchMini = {
   setWordingsSource,
   setWordings,
   readyWordings,
-  whenWordings,
+  whenWordings: () => coming || whenWordings(),
   rebuild,
   parse: readReference,
   search,

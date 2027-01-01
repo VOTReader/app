@@ -2,7 +2,7 @@
    SrchCard — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { editionBookId, translationLabel, wordsOf, translateVerse } from '../../data/translations.js';
+import { editionBookId, translationLabel, translationLang, wordsOf, translateVerse } from '../../data/translations.js';
 import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { foundIn } from '../../utils/found-in.js';
 import { chapterName, psalmName } from '../../utils/chapter-name.js';
@@ -343,6 +343,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const own = cardBody(doc);
   const titled = own.titled;
   const body = other ? other.text : own.body;
+  const lang = other ? translationLang(other.edition, body) : undefined;
   // A title marks the typed words it holds (search200 B6): a letter found by its title, whose
   // body never says them, showed no mark anywhere. A reference ("Psalms 23:1") is a place, unmarked.
   const smHead = /** @type {any} */ (window).VotSearchMini;
@@ -359,8 +360,8 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
         {isVerse && metaLine ? <span className="srch-card-loc is-inline">{metaLine}</span> : null}
       </div>
       {!isVerse && metaLine ? <div className="srch-card-loc">{metaLine}</div> : null}
-      <div className="srch-card-snippet">
-        <SrchSnippet text={body || ''} terms={hlTerms} typed={terms} start={story ? 0 : titled ? undefined : placeStart} around={titled || other ? null : spot} />
+      <div className="srch-card-snippet" lang={lang} dir={lang === 'he' ? 'rtl' : undefined}>
+        <SrchSnippet marks={other ? entry.marks : undefined} text={body || ''} terms={hlTerms} typed={terms} start={story ? 0 : titled ? undefined : placeStart} around={titled || other ? null : spot} />
       </div>
       {why || reason ? <div className="srch-card-why">{why || reason}</div> : null}
     </button>

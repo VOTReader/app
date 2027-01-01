@@ -32,10 +32,21 @@ const VOT_DATA = {
   VOLUME_COLLECTIONS: [{ id: 'v1', screen: 'vot-one-letter', dataVar: 'LETTERS_V1', prefaceVar: null, label: 'Volume One' }],
   OT_BOOK_IDS: ['psalms'], NT_BOOK_IDS: ['matthew'], GENRE_GROUPS: {}, WORD_NUMS: {}, ROMAN_NUMS: {},
 };
+const SPOKEN = {
+  BIBLE_RVR: {
+    psalms: { 1: verses('Jehová te guardará de todo mal; él guardará tu alma.', 'Jehová guardará la puerta de la ciudad de noche.', 'El guarda de la lámpara canta en la torre.') },
+    'matthew-plain': { 1: verses('Y el portero abrió la puerta de noche.', 'La lámpara brilló en la torre.', 'El prójimo del portero honró la lámpara.') },
+  },
+  BIBLE_ORIG: {
+    psalms: { 1: verses('יְהוָה יִשְׁמָרְךָ מִכָּל־רָע', 'וְשָׁלוֹם לָעִיר', 'שָׁלוֹם בַּלַּיְלָה') },
+    matthew: { 1: verses('καὶ ὁ θυρωρὸς ἤνοιξε τὴν θύραν νυκτός.', 'ὁ λύχνος ἔλαμψεν ἐν τῷ πύργῳ.', 'ὁ πλησίον τοῦ θυρωροῦ ἐτίμησε τὸν λύχνον.') },
+  },
+};
 const GLOBALS = {
+  ...SPOKEN,
   BOOKS: { psalms: book('psalms', 'Psalms', TEXTS.nkjv.psalms), 'matthew-plain': book('matthew-plain', 'Matthew', TEXTS.nkjv.matthew) },
   BIBLE_BSB: { psalms: { 1: TEXTS.bsb.psalms }, 'matthew-plain': { 1: TEXTS.bsb.matthew } },
-  TRANSLATION_OPTIONS: [{ id: 'nkjv', label: 'NKJV' }, { id: 'bsb', label: 'BSB' }],
+  TRANSLATION_OPTIONS: [{ id: 'nkjv', label: 'NKJV' }, { id: 'bsb', label: 'BSB' }, { id: 'rvr', label: 'RVR1960' }, { id: 'orig', label: 'HEB/GK' }],
   LETTERS_V1: [LETTER],
 };
 /** @type {any} */ let prevData;
@@ -130,6 +141,47 @@ describe('a line in another Bible’s words', () => {
   it('a verse his list has is there once', async () => {
     const at = (await search('the porter opened the door in the night')).results.map(name).filter((/** @type {string} */ n) => /Matthew 1:1/.test(n));
     expect(at).toEqual(['Matthew 1:1 ebr']);
+  });
+});
+
+describe('a line typed in Spanish, Greek or Hebrew', () => {
+  const found = async (/** @type {string} */ q, /** @type {any} */ o = {}) => (await E.search(q, { translation: 'bsb', ...o })).results
+    .map((/** @type {any} */ e) => [e.doc.ref, e.wording, (e.marks || []).map(([a, b]) => e.words.slice(a, b)).join('|')]);
+
+  it.each([
+    ['as it is printed', 'Jehová te guardará de todo mal', [['Psalms 1:1', 'rvr', 'Jehová te guardará de todo mal']]],
+    ['without its accents, its last word half typed', 'jehova guardara la puerta de la ciu', [['Psalms 1:2', 'rvr', 'Jehová guardará la puerta de la ciudad']]],
+    ['as another Bible in Spanish has it', 'el Señor guardará la puerta de la ciudad', [['Psalms 1:2', 'rvr', 'guardará la puerta de la ciudad']]],
+    ['in Greek, without its accents', 'ο λυχνος ελαμψεν', [['Matthew 1:2', 'orig', 'ὁ λύχνος ἔλαμψεν']]],
+    ['in Hebrew, without its points', 'יהוה ישמרך', [['Psalms 1:1', 'orig', 'יְהוָה יִשְׁמָרְךָ']]],
+    ['a Hebrew word, by itself and with "and" written on it', 'שלום', [['Psalms 1:3', 'orig', 'שָׁלוֹם'], ['Psalms 1:2', 'orig', 'וְשָׁלוֹם']]],
+  ])('opens its verse in that Bible, the words marked: %s', async (_how, line, is) => {
+    expect(await found(line)).toEqual(is);
+  });
+
+  it('only for such a line: English with a Spanish word in it, one that Bible has not, and the Volumes alone are searched as ever', async () => {
+    for (const q of ['the keeper of the lamp', 'el porter', 'la lámpara y el dragón verde', 'me a casa']) expect((await found(q)).filter((r) => r[1] === 'rvr'), q).toEqual([]);
+    expect(await found('Jehová te guardará', { corpus: 'volumes' })).toEqual([]);
+  });
+
+  it('a Bible that is slow to come holds no search up for long, and has the line when it is there', async () => {
+    const q = 'Jehová te guardará', file = () => document.querySelector('script[src*="bible-rvr"]');
+    delete g.BIBLE_RVR;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const first = E.search(q, { translation: 'bsb' });
+      for (let i = 0; i < 50 && !file(); i++) await vi.advanceTimersByTimeAsync(20);
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(await first).toMatchObject({ othersLate: true });
+      // (nor does the next one wait)
+      const next = E.search(q, { translation: 'bsb' });
+      await vi.advanceTimersByTimeAsync(200);
+      expect(await next).toMatchObject({ othersLate: true });
+      const there = E.whenWordings();
+      g.BIBLE_RVR = SPOKEN.BIBLE_RVR;
+      /** @type {any} */ (file()).dispatchEvent(new Event('load'));
+      expect([await there, await found(q)]).toEqual([true, [['Psalms 1:1', 'rvr', 'Jehová te guardará']]]);
+    } finally { vi.useRealTimers(); g.BIBLE_RVR = SPOKEN.BIBLE_RVR; }
   });
 });
 

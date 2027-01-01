@@ -239,8 +239,9 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
          reader: the list keeps its order, and the texts the meaning adds come under it (`late`). */
       const shown = quiet && box.last && box.last.memo === memo && box.last.state.results.length ? box.last.state : null;
       /* ...but a verse another Bible words as typed is what he looks for: when that alone was late, the finished list is this one with
-         it in its place, and is shown while he stands at the top. */
-      const whole = shown && shown.othersLate && !done.othersLate && shown.meaningLater === done.meaningLater && !shown.late && atTop();
+         it in its place, and is shown while he stands at the top. So is a line in another tongue (`spoken`), for which the list was
+         only what English words came near it. */
+      const whole = shown && atTop() && (r.spoken || (shown.othersLate && !done.othersLate && shown.meaningLater === done.meaningLater && !shown.late));
       const next = shown && !whole ? { ...shown, meaningLater: done.meaningLater, othersLate: done.othersLate, late: done.results.slice(0, LATE_FROM) } : done;
       const commit = () => {
         if (!r.error) box.last = { memo, q, typed, state: next };

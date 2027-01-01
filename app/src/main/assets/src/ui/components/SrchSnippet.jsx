@@ -69,10 +69,18 @@ export function markSpans(spans) {
   );
 }
 
-/** `start` (a placed hit's placeStart): the snippet opens there, where the tap lands (sweep W33).
+/** A text with the places it is marked at, as highlightSpans gives them. @param {string} text @param {Array<[number, number]>} marks */
+const spansAt = (text, marks) => {
+  let i = 0;
+  const out = marks.flatMap(([a, b]) => { const before = text.slice(i, a); i = b; return [{ text: before, hit: false }, { text: text.slice(a, b), hit: true }]; });
+  return out.concat({ text: text.slice(i), hit: false }).filter((s) => s.text);
+};
+
+/** `marks`: where the typed words stand, for a line found in another tongue's Bible (search/other-tongues.js): the verse is shown whole.
+ *  `start` (a placed hit's placeStart): the snippet opens there, where the tap lands (sweep W33).
  *  `typed`: the words the reader typed, apart from the engine's forms in `terms` (search200 B7).
  *  `around`: the place a card found by its words opens at (landingSpot): the quote is centred on it (2026-12-23). */
-export function SrchSnippet({ text, terms, start = undefined, typed = undefined, around = null }) {
+export function SrchSnippet({ text, terms, start = undefined, typed = undefined, around = null, marks = undefined }) {
   const ref = React.useRef(null);
 
   /* THE FIRST MARK IN VIEW, IN WHOLE LINES (search200 UX D5). The box scrolled to put
@@ -115,8 +123,7 @@ export function SrchSnippet({ text, terms, start = undefined, typed = undefined,
   });
 
   if (!text) return null;
-  const snippet = snippetText(window.VotSearchMini, text, terms, start, 180, around);
-  const spans = window.VotSearchMini.highlightSpans(snippet, terms || [], typed);
+  const spans = marks ? spansAt(text, marks) : window.VotSearchMini.highlightSpans(snippetText(window.VotSearchMini, text, terms, start, 180, around), terms || [], typed);
   return (
     <div ref={ref} className="srch-snippet-scroll">
       <div className="srch-snippet-lines">{markSpans(spans)}</div>

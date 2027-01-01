@@ -21,8 +21,9 @@ const verses = (v) => Object.entries(v).map(([n, text]) => ({ n: +n + (Array.isA
 export function library({ bible = {}, ...collections }) {
   const D = window.VotSearchData;
   for (const k of there) delete g[k];
-  there = ['BOOKS'];
-  g.BOOKS = {};
+  // (the Bibles in other tongues are there, and empty: no line typed in one waits for its file)
+  there = ['BOOKS', 'BIBLE_RVR', 'BIBLE_ORIG'];
+  for (const k of there) g[k] = {};
   for (const [book, chapters] of Object.entries(bible)) {
     const id = book === 'matthew' ? 'matthew-plain' : book;   // (the Study Bible has the plain name)
     g.BOOKS[id] = { id, title: D.BOOK_DISPLAY[book], chapters: Object.entries(chapters).map(([num, c]) => ({
