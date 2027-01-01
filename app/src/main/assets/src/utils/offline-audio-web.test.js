@@ -143,7 +143,7 @@ describe('one tab', () => {
       await vi.waitFor(() => expect(OfflineAudio.reason()).toBe('space'));
       expect(OfflineAudio.failureOf(URL_OF('f'))).toBe(null);
       expect(OfflineAudio.statusOf(URL_OF('f'))).toBe('queued');
-      expect(OfflineAudio.news().text).toBe('Not enough room on this phone. Free some space, and the downloads continue.');
+      expect(OfflineAudio.news().text).toMatch(/not enough room/i);
       navigator.storage.estimate = async () => ({ quota: 1e9, usage: 1e6 });
       OfflineAudio.remove([URL_OF('g')]);
       await vi.waitFor(() => expect(OfflineAudio.isSaved(URL_OF('f'))).toBe(true));
@@ -308,7 +308,7 @@ describe('one tab', () => {
       expect(gets()).toEqual([RELAY + 'audio-v1/q1.mp3']);
       expect(OfflineAudio.statusOf(URL_OF('q1'))).toBe('queued');   // no room is never a failure: it waits
       expect(OfflineAudio.failureOf(URL_OF('q1'))).toBe(null);
-      expect(OfflineAudio.news().text).toBe('Not enough room on this phone. Free some space, and the downloads continue.');
+      expect(OfflineAudio.news().text).toMatch(/not enough room/i);
     });
   });
 

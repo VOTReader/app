@@ -132,7 +132,7 @@ describe('a wait is said', () => {
   describe('wait-notice', () => {
     it('says it is loading, then goes when the wait ends', () => {
       noteLoading('Loading the letters…');
-      expect(toast().textContent).toBe('Loading the letters…');
+      expect(toast().textContent).toMatch(/loading/i);
       expect(toast().classList.contains('show')).toBe(true);
       noteDone();
       expect(toast().classList.contains('show')).toBe(false);

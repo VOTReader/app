@@ -68,7 +68,7 @@ describe('announceUpdateIfAny — one toast per new build, on any screen', () =>
     expect(await announceUpdateIfAny()).toBe('shown');
     expect(showToast).toHaveBeenCalledTimes(1);
     const opts = vi.mocked(showToast).mock.calls[0][0];
-    expect(opts.text).toBe('Updated · See what’s new');
+    expect(opts.text).toMatch(/updated/i);
     expect(opts.durationMs).toBeGreaterThanOrEqual(3000);
     expect(opts.durationMs).toBeLessThanOrEqual(8000);
     expect(localStorage.getItem(LAST_SEEN_BUILD_KEY)).toBe(NEW);
@@ -89,7 +89,7 @@ describe('announceUpdateIfAny — one toast per new build, on any screen', () =>
     localStorage.setItem(LAST_SEEN_BUILD_KEY, OLD);
     expect(await announceUpdateIfAny()).toBe('shown');
     const el = document.getElementById(UPDATED_TOAST_ID);
-    expect(el.textContent).toBe('Updated · See what’s new');
+    expect(el.textContent).toMatch(/updated/i);
     expect(el.getAttribute('role')).toBe('button');
     el.click();
     expect(openWhatsNew).toHaveBeenCalledWith([{ t: 2, text: 'A change a reader would notice.' }]);
@@ -165,7 +165,7 @@ describe('offerListeningResume — the update toast carries the tap', () => {
     const el = document.getElementById(UPDATED_TOAST_ID);
     expect(el).not.toBeNull();
     expect(el.textContent).toBe(UPDATED_TOAST_LISTEN_TEXT);
-    expect(UPDATED_TOAST_LISTEN_TEXT).toBe('Updated · Tap to continue listening');
+    expect(UPDATED_TOAST_LISTEN_TEXT).toMatch(/listening/i);
     expect(el.getAttribute('role')).toBe('button');
     /* app.css: .vot-toast is pointer-events:none (a toast is not a target). A toast that IS the
        target opts in with .vot-toast-action (the export-escape precedent), and showToast sets

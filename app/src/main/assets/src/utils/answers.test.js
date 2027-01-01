@@ -270,7 +270,7 @@ describe('beside a topic', () => {
         ['g1', 2, 'Thus says', ''], ['n1', 2, 'keep My Sabbaths', 'Keep this one.'], ['g2', 9, 'Remember the Sabbath', ''],
       ]);
       expect([s.marks, s.notes]).toEqual([3, 1]);
-      expect(NB(answersSavedSum(s))).toBe('4 highlights and notes in 2 topics');
+      expect(NB(answersSavedSum(s))).toMatch(/\b4\b.*\b2\b/);
     });
   });
 

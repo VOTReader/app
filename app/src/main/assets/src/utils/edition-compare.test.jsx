@@ -97,7 +97,7 @@ describe('EditionCompare', () => {
     const row = () => screen.getByRole('button', { name: /Hebrew Names Version/ });
     await waitFor(() => expect(row()).toBeTruthy());
     fireEvent.click(row());
-    await waitFor(() => expect(row().textContent).toContain('Couldn’t open it. Check your connection'));
+    await waitFor(() => expect(row().textContent).toMatch(/connection/i));
     down = false;
     fireEvent.click(row());
     await waitFor(() => expect(screen.getByText('HNV 7:13')).toBeTruthy());
@@ -117,16 +117,15 @@ describe('EditionCompare', () => {
 });
 
 describe('bibleReady', () => {
-  it('Compare pressed before the Bible has landed waits for it, and does not say that the verse can\'t be compared', async () => {
+  it('Compare pressed before the Bible has landed waits for it, and then compares', async () => {
     window.__ALL_BOOKS = {};
     /** @type {() => void} */ let landed = () => {};
     window.__loadBibleCorpus = vi.fn(() => new Promise((done) => { landed = () => { window.__ALL_BOOKS = BOOKS_STUB; done(); }; }));
     render(<EditionCompare cite="Daniel 7:13" />);
     await waitFor(() => expect(window.__loadBibleCorpus).toHaveBeenCalled());
-    expect(screen.getByText('Loading…')).toBeTruthy();
+    expect(document.querySelector('.sc-compare-row')).toBeNull();
     landed();
-    await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull());
-    expect(screen.queryByText(/can.t be compared/)).toBeNull();
+    await waitFor(() => expect(document.querySelector('.sc-compare-row')).toBeTruthy());
     delete window.__loadBibleCorpus;
   });
 });

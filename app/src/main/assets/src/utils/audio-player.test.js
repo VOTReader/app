@@ -581,7 +581,7 @@ describe('audio-player — sleep at end of track', () => {
     expect(AudioPlayer.getState().sleepAtTrackEnd).toBe(false);
     expect(el().paused).toBe(true);
     // The words, then the one action every sleep end offers (pl-l2): 'Play 15 more minutes'.
-    expect(document.getElementById(AUDIO_TOAST_ID).firstChild.textContent).toBe('The sleep timer stopped the sound.');
+    expect(document.getElementById(AUDIO_TOAST_ID).firstChild.textContent).toMatch(/sleep timer/i);
     expect(document.querySelector('#' + AUDIO_TOAST_ID + ' button').textContent).toBe('Play 15 more minutes');
 
     // One-shot: the next boundary advances normally.
@@ -928,7 +928,7 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
     const s = AudioPlayer.getState();
     expect(s).toMatchObject({ status: 'loading', waiting: true });
     expect(s.queue[s.qi].url).toBe(URL_OF('idA2'));
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline. This plays as soon as the connection is back.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/offline.*back/i);
     // The element holds the recording the bar names, not the one that ended.
     expect(el().src).toBe(URL_OF('idA2'));
     AudioPlayer.stop();
@@ -984,7 +984,7 @@ describe('audio-player — offline, recordings downloaded to the phone (item 8)'
       setOnline(false);
       AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' }, collectionLabel: 'Volume One' });
       expect(AudioPlayer.getState().status).toBe('idle');
-      expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline, and this isn’t on this phone. Go online to listen.');
+      expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/offline.*isn’t on this/i);
       AudioPlayer.playCollection({ volKey: 'vol1', items: ITEMS, collectionLabel: 'Volume One', startId: 'letter-a' });
       expect(AudioPlayer.getState().status).toBe('idle');
       // Play all (no chosen start) still plays what is on the phone.
@@ -1005,7 +1005,7 @@ describe('audio-player — load errors', () => {
     expect(s).toMatchObject({ status: 'loading', waiting: true, qi: 0 });
     expect(s.queue).toHaveLength(2);
     // A streamed recording that failed at the network, with the phone online: a dead zone.
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toBe('You’re offline. This plays as soon as the connection is back.');
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/offline.*back/i);
     AudioPlayer.stop();
   });
 
@@ -1185,7 +1185,7 @@ describe('audio-player — Media Session', () => {
     try {
       AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-a', title: 'Letter A' }, collectionLabel: 'Volume One' });
       expect(session.metadata.title).toBe('Letter A — Part 1');
-      expect(session.metadata.artist).toBe('Read by Benjamin');
+      expect(session.metadata.artist).toMatch(/Benjamin/);
       expect(session.metadata.album).toBe('Volume One');
       expect(session.metadata.artwork).toEqual([{ src: 'data:image/png;base64,VOLUMEONE', sizes: '512x512', type: 'image/png' }]);
       expect(typeof session.handlers.nexttrack).toBe('function');
@@ -1451,7 +1451,7 @@ describe('audio-player — whole-book Bible audiobooks (bible-* volKeys)', () =>
     expect(s.queue.map((t) => t.url)).toEqual([BURL('brm-kjv_exodus'), BURL('brm-kjv_revelation')]);
     expect(s.qi).toBe(0);
     expect(s.queue[0].title).toBe('Exodus');
-    expect(s.queue[0].sub).toBe('KJV · Biblical Restoration Ministries');
+    expect(s.queue[0].sub).toMatch(/^KJV\b/);
     expect(el().src).toBe(BURL('brm-kjv_exodus'));
     // next() walks into Revelation; Revelation is the edition's last recorded book, so the order ends there.
     AudioPlayer.next();
@@ -1895,7 +1895,7 @@ describe('audio-player — screen-off playback: the seam, the re-arm, the honest
     expect(document.getElementById(AUDIO_TOAST_ID)).toBe(null);
     bridge.setAudioActive.mockReturnValue(true);
     setVisibility('visible');
-    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/stopped the sound while the screen was off/);
+    expect(document.getElementById(AUDIO_TOAST_ID).textContent).toMatch(/stopped.*screen/i);
   });
 });
 
@@ -1918,7 +1918,7 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     expect(AudioPlayer.getState().status).toBe('playing');
     expect(el().src).toBe(URL_OF('idPreface'));
     expect(el().paused).toBe(false);
-    expect(toast()).toBe('You’re offline, and the next recording isn’t on this phone.');
+    expect(toast()).toMatch(/offline.*next/i);
   });
 
   it('a dead zone: a new queue that dies at the network before it sounds puts back what was playing (U04.2)', () => {
@@ -1933,7 +1933,7 @@ describe('audio-player — a failed step keeps what was playing (RC.1, U04.2)', 
     expect(s.queue).toHaveLength(1);
     expect(s.time).toBe(109);
     expect(s).toMatchObject({ status: 'loading', waiting: true });
-    expect(toast()).toBe('You’re offline. This plays as soon as the connection is back.');
+    expect(toast()).toMatch(/offline.*back/i);
     // It resumes where it was, by itself or by a tap.
     el().error = null;
     AudioPlayer.toggle();

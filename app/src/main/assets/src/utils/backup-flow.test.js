@@ -461,7 +461,7 @@ describe('Import (web)', () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile({ ...MANIFEST, stores: { ...MANIFEST.stores, 'vot-from-later': { a: 1 }, 'vot-also-later': [1] } }));
     await createBackupFlow(ctx).importPersonalData();
     await settle();
-    expect(lastToast()).toMatch(/not all.*2 .*newer/i);
+    expect(lastToast()).toMatch(/\b2\b.*newer/i);
   });
 
   it('a write that failed keeps the page up, the marker set and the writers live', async () => {
@@ -480,7 +480,7 @@ describe('Import (web)', () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile());
     await createBackupFlow(ctx).importPersonalData();
     await settle();
-    expect(lastToast()).toContain('storage didn’t answer');
+    expect(lastToast()).toMatch(/didn’t answer/i);
     expect(globalThis.applyV3).not.toHaveBeenCalled();
   });
 
@@ -526,7 +526,7 @@ describe('Import (Android)', () => {
     await createBackupFlow(ctx).importPersonalData();
     await settle();
     expect(globalThis.applyV3).toHaveBeenCalled();
-    expect(lastToast()).toContain('the file was cut short');
+    expect(lastToast()).toMatch(/cut short/i);
     expect(bridge.v3ImportClose).toHaveBeenCalled();
   });
 

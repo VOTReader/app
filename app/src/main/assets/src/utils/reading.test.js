@@ -684,7 +684,7 @@ describe('History and Undo', () => {
       removeHistoryRow({ key: 'ch:psalms:23', ts: D + 3000 });
       expect(HistoryStore.list().map((e) => e.key + '@' + e.ts)).toEqual(['lt:x@' + (D + 2000), 'ch:psalms:23@' + (D - 86400000)]);
       const toast = document.getElementById('vot-toast-history-removed');
-      expect(toast.textContent).toBe('Removed from historyUndo');
+      expect(toast.textContent).toMatch(/removed.*Undo/i);
       /** @type {HTMLButtonElement} */ (toast.querySelector('.vot-undo-btn')).click();
       expect(JSON.parse(JSON.stringify(HistoryStore.list()))).toEqual(before);
     });

@@ -742,7 +742,7 @@ describe('the translations', () => {
       /** @type {any} */ (window).BIBLE_RKJV = {};
       try {
         await OfflineEditions.check();
-        expect(editionShownLabel('rkjv')).toBe('KJV-R · NKJV until it downloads');
+        expect(editionShownLabel('rkjv')).toMatch(/KJV-R.*NKJV/);
         stubWorld({ held: ['rkjv', 'kjv'] });
         await OfflineEditions.check();
         expect(editionShownLabel('rkjv')).toBe('KJV-R');

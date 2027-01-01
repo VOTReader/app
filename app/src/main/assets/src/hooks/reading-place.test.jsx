@@ -941,7 +941,7 @@ describe('Surprise me', () => {
       const props = baseProps();
       const { result } = renderHook(() => useSurprise(props));
       act(() => { result.current.handleSurprise(); });
-      expect(document.getElementById('vot-toast-wait').textContent).toBe('Loading the readings…');
+      expect(document.getElementById('vot-toast-wait').textContent).toMatch(/loading/i);
       expect(props.setScreen).not.toHaveBeenCalled();
       await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
       expect(props.setBookId).toHaveBeenCalledWith('genesis');

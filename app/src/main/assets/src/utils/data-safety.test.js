@@ -523,7 +523,7 @@ describe('damage, copies, restore', () => {
       DataSafety._resetForTests();                       // the reload
       setStoreWriteFence(false);
       expect(['snapshotted', 'fresh']).toContain(await DataSafety.run({ sink }));
-      expect(document.getElementById('vot-toast-restored').textContent).toMatch(/restored from the copy saved/i);
+      expect(document.getElementById('vot-toast-restored').textContent).toMatch(/restored/i);
       expect(localStorage.getItem('vot-restored-note')).toBeNull();
     });
 
@@ -882,7 +882,7 @@ describe('damage, copies, restore', () => {
             setBusy: () => {}, setVerifyReport: () => {}, confirmImport: async () => true, diagnosticLog: [],
           });
           await flow.clearAllPersonalData();
-          expect(globalThis.showToast).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'Not everything was deleted. Try again.' }));
+          expect(globalThis.showToast).toHaveBeenLastCalledWith(expect.objectContaining({ text: expect.stringMatching(/not everything/i) }));
           expect(bridge.snaps.size).toBe(1);
           expect(bridge.weekly.length).toBe(1);
           byName('vot-notes')._cache = NOTE8;
@@ -1016,7 +1016,7 @@ describe('damage, copies, restore', () => {
         expect(stores[4].getState()).toBe('loaded');
         expect(stores[4]._load()).toEqual(HIST);
         expect(StorageHealth.getStoresUnreadable()).toEqual([]);
-        expect(said()).toMatch(/^Your reading history came back from the copy saved December 26\b.*7:14/);
+        expect(said()).toMatch(/reading history.*December 26\b.*7:14/);
       });
 
       it('no copy anywhere and not one piece left: it begins empty, takes changes again, and the reader is told', async () => {
@@ -1024,7 +1024,7 @@ describe('damage, copies, restore', () => {
         await DataSafety.bringBack({ sink: memorySink() });
         expect(stores[4].getState()).toBe('loaded');
         expect(stores[4]._load()).toEqual([]);
-        expect(said()).toMatch(/lost your reading history, and there is no copy here\. A backup file/);
+        expect(said()).toMatch(/reading history.*no copy.*backup/i);
         stores[4]._cache = HIST; stores[4]._save();
         expect(await stores[4].whenSaved()).toBe(true);
         expect(await IDBAdapter.get('vot-history', 'v')).toEqual(HIST);

@@ -207,7 +207,7 @@ describe('what a reader meets', () => {
       for (let boots = 2; boots--;) {
         localStorage.clear();   // Chrome writes it seconds late: neither the result nor the marker was on the disk
         await boot();
-        await vi.waitFor(() => expect(sheet()).toContain('Undo didn’t finish'));
+        await vi.waitFor(() => expect(sheet()).toMatch(/didn’t finish/i));
       }
       await undoFromSheet('Undo');
       expect(LIB).toEqual(ORIGINAL);

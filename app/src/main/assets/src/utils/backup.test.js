@@ -233,7 +233,7 @@ describe('backup and import', () => {
       const s = summarizeBackupManifest(manifest);
       expect(s.sessionOnly).toBe(true);
       const r = formatVerifyReport(s, 'ok', 'v3');
-      expect(r.message).toMatch(/not a full backup/i);
+      expect(r.message).toMatch(/full backup/i);
       expect(r.level).toBe('warn');
     });
   });

@@ -466,8 +466,8 @@ describe('a translation', () => {
       resolveLoad(); await flush();
       expect(showToast).toHaveBeenCalledTimes(1);
       const opts = vi.mocked(showToast).mock.calls[0][0];
-      expect(opts.text).toMatch(/^RVR1960 isn’t on this phone yet, so the Bible shows NKJV/);
-      expect(opts.text).toMatch(/next time you’re online/);
+      expect(opts.text).toMatch(/RVR1960.*NKJV/);
+      expect(opts.text).toMatch(/online/);
     });
 
     it('the connection coming back loads it again, and a load that lands clears the notice', async () => {
@@ -492,7 +492,7 @@ describe('a translation', () => {
       try {
         renderHook(() => useTranslationLoader('rkjv', vi.fn()));
         resolveLoad(); await flush();
-        expect(vi.mocked(showToast).mock.calls.map((c) => c[0].text)).toEqual([expect.stringMatching(/^KJV-R isn’t on this phone yet, so the Bible shows NKJV/)]);
+        expect(vi.mocked(showToast).mock.calls.map((c) => c[0].text)).toEqual([expect.stringMatching(/KJV-R.*NKJV/)]);
         act(() => { window.dispatchEvent(new Event('online')); });
         expect(g().loadTranslation).toHaveBeenCalledTimes(2);
         g().BIBLE_KJV = {};

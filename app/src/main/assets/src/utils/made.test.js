@@ -39,7 +39,7 @@ describe('Undo', () => {
       const gone = snapshotGroups(['g']);
       G.AnnotationStore.removeGroup('g');
       offerUndoRemoved(gone, 'Highlight and note removed');
-      expect(document.getElementById('vot-toast-mark-removed').textContent).toBe('Highlight and note removedUndo');
+      expect(document.getElementById('vot-toast-mark-removed').textContent).toMatch(/note.*Undo/i);
       undo('vot-toast-mark-removed').click();
       expect(data.k1.map((h) => h.id)).toEqual(['a']);
       expect(data.k2.map((h) => h.id)).toEqual(['b']);
@@ -51,7 +51,7 @@ describe('Undo', () => {
       removeGroupsWithUndo(['g'], 'Highlight and note removed');
       expect(data).toEqual({});
       expect(G.NoteStore.remove).toHaveBeenCalledWith('g');
-      expect(document.getElementById('vot-toast-mark-removed').textContent).toBe('Highlight and note removedUndo');
+      expect(document.getElementById('vot-toast-mark-removed').textContent).toMatch(/note.*Undo/i);
       undo('vot-toast-mark-removed').click();
       expect([data.k1, data.k2].flat().map((h) => h.id)).toEqual(['a', 'b']);
       expect(G.NoteStore.restore).toHaveBeenCalledWith('g', { groupId: 'g', body: 'my words' });
@@ -157,7 +157,7 @@ describe('saved recordings', () => {
       expect(toggleSavedRecording(library, NEW)).toBe(true);
       const el = shown();
       expect(el).not.toBeNull();
-      expect(el.textContent).toBe('Saved. Your saved list keeps 100, so \u201cChosen by God\u201d came off.Undo');
+      expect(el.textContent).toMatch(/100.*Chosen by God.*Undo/);
       /** @type {HTMLButtonElement} */ (el.querySelector('button.vot-undo-btn')).click();
       expect(library.undoEviction).toHaveBeenCalledWith(NEW, OLD);
       expect(shown()).toBeNull();

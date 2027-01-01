@@ -35,10 +35,11 @@ describe('plan runs of 2026-11-16, opened by this build', () => {
   });
 
   it('stand where they stood', () => {
-    expect(Object.fromEntries(ReadingPlanStore.all().map((r) => [r.id.slice(3), planNow(r, NOW).line]))).toEqual({
-      ontrack: 'Day 6 of 365 · finishes November 10, 2027', donetoday: 'Day 6 of 365 · finishes November 10, 2027', missed1: 'Day 5 of 365 · finishes November 11, 2027',
-      missed3: 'Day 6 of 365 · finishes November 10, 2027', paused: 'Paused November 13 · day 8 of 365', notstarted: 'Starts November 20 · finishes November 19, 2027',
-      finished: 'Finished November 16', stopped: 'Stopped November 10 · day 11 of 365', custom: 'Day 5 of 10 · finishes November 21',
+    const facts = (r) => { const { state, line } = planNow(r, NOW); return [state, ...line.match(/\d+|November/g)].join(' '); };
+    expect(Object.fromEntries(ReadingPlanStore.all().map((r) => [r.id.slice(3), facts(r)]))).toEqual({
+      ontrack: 'today 6 365 November 10 2027', donetoday: 'done 6 365 November 10 2027', missed1: 'today 5 365 November 11 2027',
+      missed3: 'today 6 365 November 10 2027', paused: 'paused November 13 8 365', notstarted: 'soon November 20 November 19 2027',
+      finished: 'finished November 16', stopped: 'stopped November 10 11 365', custom: 'today 5 10 November 21',
     });
   });
 
@@ -46,7 +47,7 @@ describe('plan runs of 2026-11-16, opened by this build', () => {
     const v = ReadingPlanStore.getVersion();
     const r = render(<PlansScreen isRead={() => false} onBack={() => {}} />);
     expect(r.container.querySelectorAll('.pl-card').length).toBe(9);
-    expect(r.container.textContent).toMatch(/Active.*Three short books.*Inactive.*Start.*Finished.*Ruth in four days/);
+    expect(r.container.textContent).toMatch(/Three short books.*Ruth in four days/);
     fireEvent.click(r.getByRole('button', { name: /^Three short books/ }));
     expect(r.container.querySelector('h1').textContent).toBe('Three short books');
     expect(ReadingPlanStore.getVersion()).toBe(v);

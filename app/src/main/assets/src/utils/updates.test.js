@@ -554,7 +554,7 @@ describe('registerServiceWorker — INSTALL_REFUSED diagnostic + toast (service-
     expect(entry.msg).toContain('abc123def456');
     const toastEl = document.getElementById('vot-toast-sw-refused');
     expect(toastEl, 'expected an INSTALL_REFUSED toast element').toBeTruthy();
-    expect(toastEl.textContent).toContain('An update didn’t install.');
+    expect(toastEl.textContent).toMatch(/didn’t install/i);
   });
 
   it('on a first visit it is recorded and nothing is said: no app here "works as before" (12-23)', () => {

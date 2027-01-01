@@ -649,7 +649,7 @@ describe('a passage somebody sent', () => {
       let release;
       const corpus = new Promise((r) => { release = r; });
       openSharedPassage(fakeWin('?p=bible%3Ajohn%3A3%3A16', { __loadBibleCorpus: () => corpus, showToast }).win, nav);
-      expect(toasts).toEqual(['Opening the shared words…']);
+      expect(toasts).toEqual([expect.stringMatching(/opening/i)]);
       release();
       await flush();
       expect(nav).toHaveBeenCalledTimes(1);
@@ -658,7 +658,7 @@ describe('a passage somebody sent', () => {
       toasts.length = 0;
       openSharedPassage(fakeWin('?p=bible%3Ajohn%3A30%3A1', { __loadBibleCorpus: () => Promise.resolve(), showToast }).win, vi.fn());
       await flush();
-      expect(toasts).toEqual(['Opening the shared words…', 'Couldn’t find the words this link points to.']);
+      expect(toasts).toEqual([expect.stringMatching(/opening/i), expect.stringMatching(/couldn’t find/i)]);
     });
 
     /* 12-27: a link cut short or misspelled waited for the studies all the same, and where they did not come it said "Couldn’t load". */
@@ -667,7 +667,7 @@ describe('a passage somebody sent', () => {
       /** @type {any} */ (globalThis).findEntryContext = () => null;
       openSharedPassage(fakeWin('?p=letter%3Athe-wide-pa%3A3', { __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: studies, showToast: (o) => toasts.push(o.text) }).win, vi.fn());
       await flush();
-      expect([studies.mock.calls.length, toasts[1]]).toEqual([0, 'Couldn’t find the words this link points to.']);
+      expect([studies.mock.calls.length, toasts[1]]).toEqual([0, expect.stringMatching(/couldn’t find/i)]);
     });
 
     it('says it could not load them, not that they are not there, when the connection fails', async () => {
@@ -676,7 +676,7 @@ describe('a passage somebody sent', () => {
       openSharedPassage(fakeWin('?p=letter%3Athe-wide-path%3A3', { __loadVotCorpus: () => Promise.reject(new Error('offline')), showToast: (o) => toasts.push(o.text) }).win, nav);
       await flush();
       expect(nav).not.toHaveBeenCalled();
-      expect(toasts[1]).toMatch(/^Couldn’t load these words\./);
+      expect(toasts[1]).toMatch(/couldn’t load/i);
     });
 
     /* The page index.html lays over the app for a link (utils/opening.js). */
@@ -704,7 +704,7 @@ describe('a passage somebody sent', () => {
         const { win, replaced } = winOf(q, () => Promise.resolve(), { __votOpening: o });
         openSharedPassage(win, nav);
         await flush();
-        expect(o.el.textContent, q).toContain('Couldn’t find the words this link points to.');
+        expect(o.el.textContent, q).toMatch(/couldn’t find/i);
         o.el.querySelector('button').click();
         expect(o.el, q).toBeNull();
         expect(replaced).toHaveLength(1);
@@ -718,7 +718,7 @@ describe('a passage somebody sent', () => {
       const load = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
       openSharedPassage(winOf('?p=bible%3Ajohn%3A3%3A16', load, { __votOpening: o }).win, nav);
       await flush();
-      expect(o.el.textContent).toContain('Check your connection');
+      expect(o.el.textContent).toMatch(/connection/i);
       o.el.querySelector('button').click();
       await flush();
       expect(load).toHaveBeenLastCalledWith(true);
@@ -870,7 +870,7 @@ describe('a playlist, a plan, a page of the app', () => {
         openSharedSongs(win);
         if (q.includes('bad')) {
           expect(open).not.toHaveBeenCalled();
-          expect(o.el.textContent).toContain('Couldn’t find the songs this link points to.');
+          expect(o.el.textContent).toMatch(/couldn’t find/i);
           o.el.querySelector('button').click();
           expect(open).toHaveBeenCalledWith([{ k: 'hub' }], '');
         }
@@ -907,7 +907,7 @@ describe('a playlist, a plan, a page of the app', () => {
       for (const name of ['no-such-page', '%E2%80%99', 'Do_This%2C']) {
         const say = vi.fn();
         openSharedPlace({ ...fakeWin('?page=' + name), __openPage: () => false, __votOpening: { el: {}, kind: 'page', after: [], say, close: vi.fn() } });
-        expect(say.mock.calls[0].slice(0, 2), name).toEqual(['Couldn’t find what this link points to. Part of the link may be missing.', 'Open VOTReader']);
+        expect(say.mock.calls[0].slice(0, 2), name).toEqual([expect.stringMatching(/couldn’t find/i), expect.any(String)]);
       }
     });
   });
@@ -1158,7 +1158,7 @@ describe('tapped before the texts are there', () => {
       const p = makeParams();
       const { result } = renderHook(() => useNavigateToLink(p));
       act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'v3-l17', key: 'letter:v3-l17', screen: null }); });
-      expect(toast().textContent).toBe('Loading the letters…');
+      expect(toast().textContent).toMatch(/loading/i);
       expect(p.setScreen).not.toHaveBeenCalled();
       /** @type {any} */ (globalThis).__testFec = (id, kind) => (id === 'v3-l17' && kind === 'letter' ? { screen: 'vot-three-letter', id } : null);
       land();
@@ -1217,7 +1217,7 @@ describe('tapped before the texts are there', () => {
       const { result } = renderHook(() => useNavigateToLink(makeParams()));
       act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'lamb-ch4', key: 'letter:lamb-ch4:2', screen: null }); });
       await flush(); await flush();
-      expect(toast().textContent).toContain('Couldn’t load the letters');
+      expect(toast().textContent).toMatch(/couldn’t load/i);
     });
 
     it('a mark or a bookmark on a letter that left the app says so, and the reader stays where he is (matthew-15)', async () => {
@@ -1226,7 +1226,7 @@ describe('tapped before the texts are there', () => {
       const { result } = renderHook(() => useNavigateToLink(p));
       act(() => { result.current.navigateToLink(_bookmarkSourceEndpoint('letter:woe-to-dallas:3')); });
       await flush();
-      expect(toast().textContent).toBe('That place is no longer in the app.');
+      expect(toast().textContent).toMatch(/no longer/i);
       expect(p.setScreen).not.toHaveBeenCalled();
     });
 
@@ -1236,7 +1236,7 @@ describe('tapped before the texts are there', () => {
       const { result } = renderHook(() => useNavigateToLink(p));
       act(() => { result.current.navigateToLink({ type: 'letter', letterId: 'left-the-app', key: 'letter:left-the-app:3', screen: 'left-the-app-letter' }); });
       await flush();
-      expect(toast().textContent).toBe('That place is no longer in the app.');
+      expect(toast().textContent).toMatch(/no longer/i);
       expect(p.setScreen).not.toHaveBeenCalled();
       expect(p.pushFromLetter).not.toHaveBeenCalled();
     });

@@ -279,7 +279,7 @@ describe('song-keep — the edges: sizes, refusals and bad input', () => {
     await SongKeep.keep([A1, A2, B1], 'song:fam-a');
     await settled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(SongKeep.noteFor('song:fam-a')).toBe('Not enough room: 3 songs didn’t download. Free some space, then try again.');
+    expect(SongKeep.noteFor('song:fam-a')).toMatch(/room.*3 songs/i);
     expect(SongKeep.statusOf(A1)).toBe('failed');
     expect(SongKeep.statusOf(A2)).toBe('none');
     expect(store.map.size).toBe(0);

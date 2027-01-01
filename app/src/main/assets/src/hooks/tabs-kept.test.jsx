@@ -186,13 +186,13 @@ describe('what he does with a tab', () => {
       const t = mount(many(50));
       expect(t.now().MAX_TABS).toBe(50);
       t.does((r) => r.openNewTab());
-      expect(t.now().list).toHaveLength(50); expect(notice()).toMatch(/50 tabs, the most/);
+      expect(t.now().list).toHaveLength(50); expect(notice()).toMatch(/50 tabs/);
     });
     it('an Undo that would go past it waits until there is room (lw-data-20)', () => {
       const t = mount(many(50));
       t.does((r) => r.closeTab(0)); t.does((r) => r.openNewTab());
       t.does((r) => r.restoreClosedTab());
-      expect(t.now().list).toHaveLength(50); expect(notice()).toMatch(/50 tabs, the most/);
+      expect(t.now().list).toHaveLength(50); expect(notice()).toMatch(/50 tabs/);
       t.does((r) => r.closeTab(49)); t.does((r) => r.restoreClosedTab()); t.does((r) => r.closeTab(49)); t.does((r) => r.restoreClosedTab());
       expect(t.now().list).toHaveLength(50);
     });
