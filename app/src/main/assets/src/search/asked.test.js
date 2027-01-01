@@ -57,6 +57,10 @@ it('a date is its letters, however he writes it, or the nearest when none is fro
     // (a day of no year: the letters given on it in any)
     ['august 31', 'August 31', true, ['The House of Lanterns']], ['letters from 31st of aug', 'August 31', true, ['The House of Lanterns']], ['8/31', 'August 31', true, ['The House of Lanterns']],
   ])) { const r = await E.search(q); expect([q, r.dated.label, r.dated.exact, r.results.map((/** @type {any} */ e) => e.doc.title)]).toEqual([q, label, exact, titles]); }
+  // (from the newest, or from the first)
+  for (const [q, label, titles] of /** @type {[string, string, string[]][]} */ ([
+    ['newest letter', 'newest', ['The Letter Sent', 'Bride and Groom']], ['What is the latest letter?', 'newest', ['The Letter Sent', 'Bride and Groom']], ['the first letters', 'first', ['The House of Lanterns', 'A Light in the Dark']],
+  ])) { const r = await E.search(q); expect([q, r.dated.label, r.results.slice(0, 2).map((/** @type {any} */ e) => e.doc.title)]).toEqual([q, label, titles]); }
   for (const q of ['3:16', '13/45/04', '2031', 'august 30', '24/7', 'genesis 22:2']) expect([q, (await E.search(q)).dated]).toEqual([q, undefined]);
   expect((await E.search('8/31/04', { scope: { volumeId: 'answers' } })).dated).toBeUndefined();   // (the Answers page's own box)
 });

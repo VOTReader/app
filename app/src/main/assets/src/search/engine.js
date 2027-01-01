@@ -2894,7 +2894,7 @@ function resultAt(id, words, more) {
 function searchDate(query, when) {
   const { letters, exact } = lettersOf(when, searchData(), window);
   const results = letters.map((l) => resultAt(unitId(l.unit), '', { dated: l.date })).filter(Boolean);
-  return results.length ? { parsed: { kind: 'text', text: query }, results, parsedTerms: [], textQuery: null, capped: [], corrections: [], dated: { label: when.label, exact, n: results.length } } : null;
+  return results.length ? { parsed: { kind: 'text', text: query }, results, parsedTerms: [], textQuery: null, capped: [], corrections: [], dated: { label: when.label, exact, n: results.length, ...(when.end && { end: true }) } } : null;
 }
 
 /**
@@ -2902,7 +2902,7 @@ function searchDate(query, when) {
  * typed (`options.asTyped`: always so).
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1] & { asTyped?: boolean }} [options]
- * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string, says?: string }, dated?: { label: string, exact: boolean, n: number }, added?: boolean, without?: string[] }>}
+ * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string, says?: string }, dated?: { label: string, exact: boolean, n: number, end?: boolean }, added?: boolean, without?: string[] }>}
  *   `asked`: the topic searched in place of what was typed (`from`: the everyday word it stands for) and the side it named,
  *   which the page shows first. `without`: the sides whose texts did not load.
  */

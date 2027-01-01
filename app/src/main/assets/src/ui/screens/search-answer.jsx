@@ -45,8 +45,8 @@ const lineText = (/** @type {Line} */ line) => line.map((/** @type {any} */ p) =
 const lineOf = (/** @type {Line} */ line) => line.map((/** @type {any} */ p, i) => (typeof p === 'string' ? p : p.go
   ? <button key={i} type="button" className="srch-more-link" onClick={p.go}>{p.say}</button> : <b key={i}>{p.b}</b>));
 
-/** The line over the letters of a date (search/letter-dates.js). @param {{ label: string, exact: boolean, n: number }} d @returns {Line} */
-const datedLine = (d) => (d.exact ? [d.n === 1 ? 'The letter of ' : 'The ' + d.n + ' letters of ', { b: d.label }, '.'] : ['No letter is from ', { b: d.label }, '. These are the nearest.']);
+/** The line over the letters of a date (search/letter-dates.js). @param {{ label: string, exact: boolean, n: number, end?: boolean }} d @returns {Line} */
+const datedLine = (d) => (d.end ? ['The ', { b: d.label + ' letters' }, '.'] : d.exact ? [d.n === 1 ? 'The letter of ' : 'The ' + d.n + ' letters of ', { b: d.label }, '.'] : ['No letter is from ', { b: d.label }, '. These are the nearest.']);
 
 /** A list, ten at a time; how far it was opened is kept with the search (srch-memory). @param {{ entries: any[], memo: string, slot: string, card: (e: any, i: number) => any }} props */
 export function PagedList({ entries, memo, slot, card }) {
