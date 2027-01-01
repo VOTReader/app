@@ -1972,7 +1972,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           {settings.markAsRead && !searching && (
             <>
               {/* WS3 settings (st-prog): the total is the label's aside (no longer "All Scriptures"); sections open to their books. */}
-              <SectionLabel aside={totalRead.toLocaleString('en-US') + ' of ' + totalItems.toLocaleString('en-US')}>Read so far</SectionLabel>
+              <SectionLabel aside={totalItems ? totalRead.toLocaleString('en-US') + ' of ' + totalItems.toLocaleString('en-US') : undefined}>Read so far</SectionLabel>
               <div className="ws3-progs">
                 {PROGRESS_GROUPS.map((grp) => {
                   const isOpen = openSections.has(grp.id);
