@@ -68,20 +68,22 @@ export function HighlightRow(props) {
   var date = relativeDate(m.created || m.updated);
   var hex = _hlColorHex(m.color);
   // A line and a swatch read the theme's palette token (light: the hue at 3:1 on parchment), the hex its fallback.
-  var line = _HL_COLOR_HEX[m.color] ? 'var(--hl-' + (m.color === 'cyan' ? 'teal' : m.color) + ', ' + hex + ')' : hex;
+  var color = m.color === 'cyan' ? 'teal' : m.color || '';
+  var line = _HL_COLOR_HEX[m.color] ? 'var(--hl-' + color + ', ' + hex + ')' : hex;
   var kind = m.kind === 'underline' || m.kind === 'squiggle' ? m.kind : 'highlight';
   /** @type {any} */
   var markStyle = kind === 'highlight'
     ? { background: _tint(hex, 0.24) }
     : { textDecorationLine: 'underline', textDecorationStyle: kind === 'squiggle' ? 'wavy' : 'solid', textDecorationColor: line };
   var open = function() { if (props.onNavigate) props.onNavigate(m); };
+  var meta = dotLine([sourceLabel, props.note ? 'With a note' : ''], date);
   var row = (
     <button type="button" className={'hlx-row is-' + kind} onClick={open}
-      aria-label={KIND_NAME[kind] + ': ' + (m.text || '') + ' · ' + sourceLabel}>
+      aria-label={(color ? color[0].toUpperCase() + color.slice(1) + ' ' + KIND_NAME[kind].toLowerCase() : KIND_NAME[kind]) + ': ' + (m.text || '') + ' · ' + meta}>
       <span className="hlx-swatch" style={{ background: line }} aria-hidden="true" />
       <span className="hlx-body">
         {m.text && <span className="hlx-text"><span className="hlx-mark" style={markStyle}><Found text={m.text} typed={props.typed} /></span></span>}
-        <span className="hlx-meta">{whole(dotLine([sourceLabel, props.note ? 'With a note' : ''], date))}</span>
+        <span className="hlx-meta">{whole(meta)}</span>
       </span>
     </button>
   );
