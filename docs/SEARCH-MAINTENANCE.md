@@ -49,18 +49,21 @@ What was added on 2026-12-23, each in one file with its numbers in the header:
 
 ## The benches
 
-Each bench exits 1 when it falls below its floor. `--json out.json` keeps every row's outcome, and `--record`
-writes a new floor. Record only on main's engine, right after a landing.
+`npm run bench` runs the five that hold a change up (all in the table but the ladder and the Answers screen's), at once and split over
+a quarter of the PC's threads: under three minutes, ten one after another. Run it before a change of the engine or its tables ships. It names what fell, and with it the open rows that miss
+now and did not when the floor was recorded. `npm run bench -- --record` writes every floor: only on main's engine, right after a landing.
 
-| command | what it holds | floor | in CI |
+Each also runs alone: it exits 1 below its floor, `--jobs N` splits it, `--json out.json` keeps every row's outcome.
+
+| command | what it holds | floor | in `npm run bench` |
 |---|---|---|---|
 | `npm run bench:search` | 500 remembered quotes (400 open, 100 held) + 100 fresh, sealed | `tools/search-bench/baseline.json` | yes |
 | `npm run bench:tri` | 600 exact, misremembered and title cases + held and fresh | `tools/search-bench/tri/baseline.json` | yes |
-| `npm run bench:hunt` | the fault hunt's queries in 11 families, judged by two judges | `tools/search-bench/hunt/baseline.json` | no |
+| `npm run bench:hunt` | the fault hunt's queries in 11 families, judged by two judges | `tools/search-bench/hunt/baseline.json` | yes |
 | `npm run bench:ladder` | 1,000 searches at ten measured levels: train 480, dev 192, sealed 328 | `tools/search-bench/ladder/baseline.json` | no |
 | `npm run bench:answers` | the Answers screen's search on the Answers question set | `tools/answers-questions/` | no |
-| `npm run bench:wordings` | 400 lines as twenty Bibles have them or people remember them (200 held), asked by a reader of the NKJV and by one of the BSB | `tools/search-bench/wordings-floor.json` | no |
-| `node tools/search-bench/real.mjs` | 657 short searches for a known text (243 held), and 800 topics, stories, slips, questions and everyday words | `tools/search-bench/real/baseline.json` | no |
+| `npm run bench:wordings` | 400 lines as twenty Bibles have them or people remember them (200 held), asked by a reader of the NKJV and by one of the BSB | `tools/search-bench/wordings-floor.json` | yes |
+| `node tools/search-bench/real.mjs` | 657 short searches for a known text (243 held), and 800 topics, stories, slips, questions and everyday words | `tools/search-bench/real/baseline.json` | yes |
 
 Three more print numbers and hold no floor: `node tools/search-bench/real.mjs --seen` (what a reader's own history does
 for them), `node tools/search-bench/suggest.mjs` (how many letters until the thing itself is offered) and
@@ -77,7 +80,7 @@ original, not a reprint), and a sentence target lands on its sentence. The ladde
 1. Tune only on open rows: ladder train, the 500's and tri's open cases.
 2. Decide on ladder dev: `node tools/search-bench/ladder/compare.mjs before.json after.json --split dev` prints
    paired wins and losses and a McNemar p. Go when the net gain is real (p < 0.05), not on a total that moved by two.
-3. No floor may fall: run all six benches on the change and on main.
+3. No floor may fall: `npm run bench` on the change and on main.
 4. Sealed rows (the 500's held and fresh, tri's held and fresh, ladder sealed, `real/refind.json`'s `held`) are counted,
    never read, printed or tuned on. Score them once per idea, after dev says go.
 

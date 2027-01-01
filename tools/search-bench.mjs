@@ -2,8 +2,8 @@
    ─────────────────────────────────────────────────────────────────
    Corbin (2026-10-05): search should surface "500/500 of real, searchable quotes, sentences,
    blocks, unique phrases, ways that actual humans search by remembering something specific".
-   tools/search-bench/cases.json holds 500 targets (seeded, stratified by collection, make-targets.mjs)
-   and the one query a blind writer wrote for each, in one of ten styles (writer-brief.md): the
+   tools/search-bench/cases.json holds 500 targets (seeded, stratified by collection)
+   and the one query a blind writer wrote for each, in one of ten styles: the
    writers never saw the engine. Node only: the shipped corpus and src/search/engine.js, no browser.
 
    A case PASSES when what the screen shows first is right and the reader lands where they meant:
@@ -22,7 +22,7 @@
         holding the sentence, and the excerpt overlaps the sentence. A verse lands on itself.
    STRICT: a pass whose first hit is the target's own unit. Also reported: the class's best rank,
    top 5, found. 100 cases are HELD OUT: counted, never printed (tuning must not read them).
-   FRESH: 100 more (search-bench/fresh-cases.json, make-fresh.mjs), written by another model family that
+   FRESH: 100 more (search-bench/fresh-cases.json), written by another model family that
    never saw the engine or this bench, sealed the same way and scored on their own line (path to ~475,
    2026-10-15): a change ships only when the unseen sets, held + fresh, rise with it.
 
@@ -32,7 +32,7 @@
    Exit 1 when the pass count falls below the recorded floor, or any style or collection loses ground.
 
    TRI (search200, 2026-10-18; PLAN 1.6): 200 exact, 200 misremembered and 200 title cases, each tiered easy, medium,
-   hard from its query alone (tri/check-tri.mjs), plus held (counted, never printed) and fresh (tri/fresh-cases.json).
+   hard from its query alone, plus held (counted, never printed) and fresh (tri/fresh-cases.json).
      node tools/search-bench.mjs --set tri [--json out] [--record]   tri/cases.json (+ tri/fresh-cases.json); floor tri/baseline.json
      node tools/search-bench.mjs --set tri --show-sealed-ids        also print the held and fresh failures by id (never while tuning)
    The pass rule above is unchanged. Exact and misremembered score at sentence or verse level; a boundary or merged
@@ -68,6 +68,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { docs as buildDocs, blocks as buildBlocks, engine, kjvVerses, unitKey, norm, ASSETS } from './search-bench/corpus.mjs';
 import { reprintShown, pairHolds, namesCollection, bibleBook } from './search-bench/rules.mjs';
 import { makeClasses } from './search-bench/classes.mjs';
+import { askAll, floorOf, sayNew } from './search-bench/parts.mjs';
 const { pageOrder } = await import(pathToFileURL(path.join(ASSETS, 'src/search/page-order.js')).href);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -84,7 +85,6 @@ const t0 = Date.now();
 
 // SEARCH_BENCH_CASES: another cases file (the fairness audit tries candidate queries on a copy)
 const CASES = process.env.SEARCH_BENCH_CASES || path.join(HERE, DIR + 'cases.json');
-if (TRI && !fs.existsSync(CASES)) { console.error('no tri cases yet: ' + CASES + ' (frozen after the writers and Gates A-D)'); process.exit(2); }
 const { cases } = JSON.parse(fs.readFileSync(CASES, 'utf8'));
 // a ladder-shaped file given through SEARCH_BENCH_CASES gets the ladder report, and no floor: only the repo's own
 // ladder/cases.json is held to ladder/baseline.json, and the 500's floors never apply to it
@@ -92,23 +92,28 @@ if (!val('--set') && process.env.SEARCH_BENCH_CASES && cases.length && cases.eve
 if (LADDER && path.resolve(CASES) !== path.join(HERE, 'search-bench/ladder/cases.json')) BASELINE = '';
 const FRESH = path.join(HERE, DIR + 'fresh-cases.json');
 if (!HUNT && !process.env.SEARCH_BENCH_CASES && fs.existsSync(FRESH)) for (const c of JSON.parse(fs.readFileSync(FRESH, 'utf8')).cases) cases.push({ ...c, held: true, set: 'fresh' });
-const { E, initMs, meaning } = await engine();
-const { kjvEncode } = await import(pathToFileURL(path.join(ASSETS, 'src/search/tokenize.js')).href);
-const { excerptLanding } = await import(pathToFileURL(path.join(ASSETS, 'src/utils/excerpt-landing.js')).href);
-const D = await buildDocs('nkjv');
-const B = await buildBlocks();
 const g = /** @type {any} */ (globalThis);
-
-// ── the equivalence classes (search-bench/classes.mjs: the rules of §2-3 above, shared with the tri bench's gates) ──
-const KJV = kjvVerses();
-const K = makeClasses({ D, B, KJV });
-const { unitBlocks, TIER, proseKeys, proseNorm, holders, matthewTwin, classOf } = K;
+/** @type {any} */ let E, kjvEncode, excerptLanding, D, KJV, K, unitBlocks, TIER, proseKeys, proseNorm, holders, matthewTwin, classOf;
+/** What asking and judging take: the engine, the texts, and their equivalence classes (search-bench/classes.mjs: the rules of
+    §2-3 above, shared with the tri bench's gates). */
+async function ready() {
+  const started = await engine();
+  E = started.E;
+  ({ kjvEncode } = await import(pathToFileURL(path.join(ASSETS, 'src/search/tokenize.js')).href));
+  ({ excerptLanding } = await import(pathToFileURL(path.join(ASSETS, 'src/utils/excerpt-landing.js')).href));
+  D = await buildDocs('nkjv');
+  KJV = kjvVerses();
+  K = makeClasses({ D, B: await buildBlocks(), KJV });
+  ({ unitBlocks, TIER, proseKeys, proseNorm, holders, matthewTwin, classOf } = K);
+  return { ask, about: { initMs: started.initMs, status: started.meaning.status, failure: started.meaning.failure && String(started.meaning.failure) } };
+}
 
 /* FAIR TO ASK? (path to 500, step 3, 2026-10-05). `--audit <out.json>`: for every case, the texts outside its
    equivalence class that hold the typed words word for word (prose units, and every verse in the NKJV and the KJV).
    A query several unrelated texts hold verbatim has no one right answer: it needs a better query, not a lower bar.
    Held-out rows carry only their id and counts (their queries are never printed). The engine is not run. */
 if (val('--audit')) {
+  await ready();
   const allVerses = D.filter((d) => d.kind === 'verse').map((d) => [unitKey(d), norm(d.text)]);
   for (const [book, chs] of Object.entries(KJV)) for (const [ch, vs] of Object.entries(chs)) for (const v of vs) allVerses.push(['bible/' + book + ':' + ch + ':' + v.n, norm(v.text)]);
   const rows = [];
@@ -210,10 +215,14 @@ function scoped(cls, o) {
 }
 
 // ── run ──
-const out = [];
-const times = [];
-for (const c of cases) {
-  const clsAll = classOf(c);
+const { got, about } = await askAll(cases, ready);
+const out = got.map((r) => r[0]), times = got.flatMap((r) => r[1]), { initMs } = about, meaning = about;
+/** The open rows that miss. */
+const misses = out.filter((o) => !o.held && !o.pass);
+
+/** Case `c`, asked and judged: its row, and what each search of it took. */
+async function ask(c) {
+  const clsAll = classOf(c), times = [];
   /** @type {any} */ let o = null;
   let pass = true; let strict = true; let why = '';
   // every run of the case. A hunt scoped case asks its scopes (one run per mode, all must pass): its unscoped run gives
@@ -226,7 +235,7 @@ for (const c of cases) {
     const ts = Date.now();
     const r = await E.search(c.q, { limit: 6000, perVolume: 400, ...mode });
     times.push(Date.now() - ts);
-    const v = judge(c, r, cls);
+    const v = judge(c, r, cls, times[times.length - 1]);
     o = o || v;
     if (modes && !scope) continue;
     pass = pass && v.pass; strict = strict && v.strict;
@@ -234,11 +243,11 @@ for (const c of cases) {
   }
   if (!o) { o = { rank: null, next: null, ms: 0 }; pass = strict = false; why = 'no run shows the target'; }
   o = { ...o, pass, strict, why };
-  out.push({ id: c.id, held: !!c.held, set: c.set || 'bench', ...(LADDER ? { split: c.split, level: c.level, band: c.band, landing: o.landing || null } : {}), next: o.next, members: clsAll.members.size, recurring: clsAll.recurring, group: c.group, col: c.col, style: c.style, tier: c.tier, form: c.form, ...(HUNT ? { family: c.family, verdict: c.verdict } : {}), q: c.set === 'fresh' || ((TRI || LADDER) && c.held) ? undefined : c.q, pass: o.pass, strict: o.strict, rank: o.rank, top5: !!o.rank && o.rank <= 5, found: !!o.rank, why: o.why, ms: o.ms });
+  return [{ id: c.id, held: !!c.held, set: c.set || 'bench', ...(LADDER ? { split: c.split, level: c.level, band: c.band, landing: o.landing || null } : {}), next: o.next, members: clsAll.members.size, recurring: clsAll.recurring, group: c.group, col: c.col, style: c.style, tier: c.tier, form: c.form, ...(HUNT ? { family: c.family, verdict: c.verdict } : {}), q: c.set === 'fresh' || ((TRI || LADDER) && c.held) ? undefined : c.q, pass: o.pass, strict: o.strict, rank: o.rank, top5: !!o.rank && o.rank <= 5, found: !!o.rank, why: o.why, ms: o.ms }, times];
 }
 
 /** One search's verdict for case `c` against its class `cls` (the pass rule of §1-4 above). */
-function judge(c, r, cls) {
+function judge(c, r, cls, ms) {
   const res = r.results || [];
   const ranks = [];
   res.forEach((h, i) => { if (ranks.length < 1 && cls.members.has(unitKey(h.doc))) ranks.push(i + 1); });
@@ -272,7 +281,7 @@ function judge(c, r, cls) {
   }
   // the rank of the class's next text after the first hit (its reprint, when the original leads)
   const next = f && f.hit ? (res.findIndex((h, i) => i > 0 && cls.members.has(unitKey(h.doc)) && !matthewTwin(unitKey(h.doc)).includes(unitKey(f.hit.doc))) + 1) || null : null;
-  return { pass, strict, rank, why, next, landing, ms: times[times.length - 1] };
+  return { pass, strict, rank, why, next, landing, ms };
 }
 
 // ── report ──
@@ -305,7 +314,7 @@ if (!flag('--quiet')) {
 if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify(out, null, 1));
 
 const score = { pass: all.pass, strict: all.strict, top5: all.top5, found: all.found, style: Object.fromEntries(Object.entries(by(bench, 'style')).map(([k, s]) => [k, s.pass])), group: Object.fromEntries(Object.entries(by(bench, 'group')).map(([k, s]) => [k, s.pass])), ...(fresh.length ? { fresh: sum(fresh).pass } : {}), ...(unsealed.length ? { unsealed: sum(unsealed).pass } : {}) };
-if (flag('--record')) { fs.writeFileSync(BASELINE, JSON.stringify(score, null, 1) + '\n'); console.log('recorded the floor:', BASELINE); process.exit(0); }
+if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses)); console.log('recorded the floor:', BASELINE); process.exit(0); }
 if (!out.length) { console.error('NOTHING-CHECKED'); process.exit(1); }
 if (fs.existsSync(BASELINE)) {
   const floor = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
@@ -314,7 +323,7 @@ if (fs.existsSync(BASELINE)) {
   if (floor.fresh != null && fresh.length && score.fresh < floor.fresh) drops.push(`fresh ${score.fresh} < floor ${floor.fresh}`);
   if (floor.unsealed != null && unsealed.length && score.unsealed < floor.unsealed) drops.push(`unsealed ${score.unsealed} < floor ${floor.unsealed}`);
   for (const sec of ['style', 'group']) for (const [k, n] of Object.entries(floor[sec] || {})) if ((score[sec][k] || 0) < n) drops.push(`${sec} ${k} ${score[sec][k] || 0} < ${n}`);
-  if (drops.length) { console.error('search-bench FAILED: ' + drops.join('; ')); process.exit(1); }
+  if (drops.length) { sayNew(floor, misses); console.error('search-bench FAILED: ' + drops.join('; ')); process.exit(1); }
   console.log(`floor held (pass ${floor.pass})${score.pass > floor.pass ? `; raised by ${score.pass - floor.pass}: run with --record to keep it` : ''}`);
 }
 
@@ -354,7 +363,7 @@ function triReport() {
   const styleTier = {};
   for (const st of styles) for (const t of TIERS) { const s = sum(open.filter((o) => o.style === st && o.tier === t)); if (s.n) styleTier[st + '/' + t] = s.pass; }
   const score = { open: so.pass, strict: so.strict, top5: so.top5, found: so.found, held: sh.pass, ...(sealedFresh.length ? { fresh: sf.pass } : {}), ...(unsealedT.length ? { unsealed: su.pass } : {}), styleTier };
-  if (flag('--record')) { fs.writeFileSync(BASELINE, JSON.stringify(score, null, 1) + '\n'); console.log('recorded the tri floor:', BASELINE); process.exit(0); }
+  if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses)); console.log('recorded the tri floor:', BASELINE); process.exit(0); }
   if (!out.length) { console.error('NOTHING-CHECKED'); process.exit(1); }
   if (fs.existsSync(BASELINE)) {
     const floor = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
@@ -363,7 +372,7 @@ function triReport() {
     if (floor.fresh != null && sealedFresh.length && score.fresh < floor.fresh) drops.push(`fresh ${score.fresh} < floor ${floor.fresh}`);
     if (floor.unsealed != null && unsealedT.length && score.unsealed < floor.unsealed) drops.push(`unsealed ${score.unsealed} < floor ${floor.unsealed}`);
     for (const [k, n] of Object.entries(floor.styleTier || {})) if ((score.styleTier[k] || 0) < n) drops.push(`${k} ${score.styleTier[k] || 0} < ${n}`);
-    if (drops.length) { console.error('search-bench tri FAILED: ' + drops.join('; ')); process.exit(1); }
+    if (drops.length) { sayNew(floor, misses); console.error('search-bench tri FAILED: ' + drops.join('; ')); process.exit(1); }
     console.log(`tri floor held (open ${floor.open}, held ${floor.held}${floor.fresh != null ? ', fresh ' + floor.fresh : ''})${score.open > floor.open ? `; open raised by ${score.open - floor.open}: run with --record to keep it` : ''}`);
   }
   process.exit(0);
@@ -389,14 +398,14 @@ function huntReport() {
   }
   if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify(out, null, 1));
   const score = { pass: s.pass, strict: s.strict, top5: s.top5, found: s.found, family: Object.fromEntries(fams.map((fm) => [fm, sum(out.filter((o) => o.family === fm)).pass])) };
-  if (flag('--record')) { fs.writeFileSync(BASELINE, JSON.stringify(score, null, 1) + '\n'); console.log('recorded the hunt floor:', BASELINE); process.exit(0); }
+  if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses)); console.log('recorded the hunt floor:', BASELINE); process.exit(0); }
   if (!out.length) { console.error('NOTHING-CHECKED'); process.exit(1); }
   if (fs.existsSync(BASELINE)) {
     const floor = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
     const drops = [];
     if (score.pass < floor.pass) drops.push(`pass ${score.pass} < floor ${floor.pass}`);
     for (const [k, n] of Object.entries(floor.family || {})) if ((score.family[k] || 0) < n) drops.push(`${k} ${score.family[k] || 0} < ${n}`);
-    if (drops.length) { console.error('search-bench hunt FAILED: ' + drops.join('; ')); process.exit(1); }
+    if (drops.length) { sayNew(floor, misses); console.error('search-bench hunt FAILED: ' + drops.join('; ')); process.exit(1); }
     console.log(`hunt floor held (pass ${floor.pass})${score.pass > floor.pass ? `; raised by ${score.pass - floor.pass}: run with --record to keep it` : ''}`);
   }
   process.exit(0);
@@ -414,11 +423,11 @@ async function ladderRun() {
   const score = ladderScore(rep);
   if (!out.length) { console.error('NOTHING-CHECKED'); process.exit(1); }
   if (!BASELINE) { console.log('ladder floor not compared: SEARCH_BENCH_CASES names a file other than search-bench/ladder/cases.json'); process.exit(0); }
-  if (flag('--record')) { fs.writeFileSync(BASELINE, JSON.stringify(score, null, 1) + '\n'); console.log('recorded the ladder floor:', BASELINE); process.exit(0); }
+  if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses)); console.log('recorded the ladder floor:', BASELINE); process.exit(0); }
   if (fs.existsSync(BASELINE)) {
     const floor = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
     const drops = floorDrops(score, floor);
-    if (drops.length) { console.error('search-bench ladder FAILED: ' + drops.join('; ')); process.exit(1); }
+    if (drops.length) { sayNew(floor, misses); console.error('search-bench ladder FAILED: ' + drops.join('; ')); process.exit(1); }
     console.log(`ladder floor held (open ${floor.open}, held ${floor.held})${score.open > floor.open ? `; open raised by ${score.open - floor.open}: run with --record to keep it` : ''}`);
   }
   process.exit(0);

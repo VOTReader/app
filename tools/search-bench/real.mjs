@@ -38,13 +38,20 @@ if (flag('--compare')) { compare(val('--compare'), argv[argv.indexOf('--compare'
 
 const { docs: buildDocs, blocks: buildBlocks, engine, kjvVerses, unitKey, ASSETS } = await import('./corpus.mjs');
 const { makeClasses } = await import('./classes.mjs');
+const { askAll, floorOf, sayNew } = await import('./parts.mjs');
 const REFIND = JSON.parse(fs.readFileSync(path.join(HERE, 'real/refind.json'), 'utf8')).cases;
 const ASKED = JSON.parse(fs.readFileSync(path.join(HERE, 'real/asked.json'), 'utf8'));
-const { E, initMs, meaning } = await engine();
+/** @type {any} */ let E, K;
+/** What asking takes: the engine, and the texts' equivalence classes. */
+async function ready() {
+  const started = await engine();
+  E = started.E;
+  K = makeClasses({ D: await buildDocs('nkjv'), B: await buildBlocks(), KJV: kjvVerses() });
+  return { ask: async (job) => { times.length = 0; return { rows: await job(), ms: [...times] }; }, about: { initMs: started.initMs, status: started.meaning.status } };
+}
 // the page's own order: the app's, once it has one (page-order.js); else the cards, then the results as they come
 const orderFile = path.join(ASSETS, 'src/search/page-order.js');
 const { pageOrder } = fs.existsSync(orderFile) ? await import(pathToFileURL(orderFile).href) : { pageOrder: null };
-const K = makeClasses({ D: await buildDocs('nkjv'), B: await buildBlocks(), KJV: kjvVerses() });
 const only = val('--only');
 const OPT = { limit: 6000, perVolume: 400 };
 const plainBook = (b) => (b === 'matthew-plain' ? 'matthew' : b);
@@ -94,6 +101,7 @@ const wanted = (c) => (c.uk ? { members: [...K.classOf({ level: 'unit', uk: c.uk
   : { places: [{ bookId: plainBook(c.bookId), ch: c.ch, v: c.v, ve: c.ve || c.v }, ...(c.also || []).map(ref).filter(Boolean)], slack: c.kind === 'story' ? 1 : 0 });
 
 if (flag('--seen')) {
+  await ready();
   const { liftSeen, seenTexts } = await import(pathToFileURL(path.join(ASSETS, 'src/search/seen.js')).href);
   const keyOf = (d) => (d.kind === 'verse' || d.kind === 'passage' ? 'ch:' + plainBook(d.bookId) + ':' + d.chapterNum : (d.kind === 'bible-study' ? 'st:' + d.studyChapterId : 'lt:' + d.letterId));
   const D = await buildDocs('nkjv');
@@ -116,53 +124,56 @@ if (flag('--seen')) {
   process.exit(0);
 }
 
-const rows = [];
+/** The searches, in parts that do not depend on each other: each gives its rows. @type {Array<() => Promise<any[]>>} */
+const parts = [];
 if (!only || only === 'refind') {
-  for (const c of REFIND) {
-    const want = wanted(c);
+  for (const c of REFIND) parts.push(async () => {
+    const want = wanted(c), rows = [];
     for (const way of ['s', 'g', 'w']) {
       const items = await shown(c[way]);
       rows.push({ part: 'refind', id: c.id + way, kind: c.kind, way, held: c.held, place: placeOf(items, want), ...(c.held ? {} : { q: c[way], want: c.title || c.ref, top: items.slice(0, 5).map(nameOf) }) });
     }
-  }
+    return rows;
+  });
 }
 if (!only || only === 'asked') {
-  for (const kind of ['topic', 'story', 'question', 'letter', 'verse', 'typo', 'side']) for (const [i, x] of ASKED[kind].entries()) {
+  for (const kind of ['topic', 'story', 'question', 'letter', 'verse', 'typo', 'side']) for (const [i, x] of ASKED[kind].entries()) parts.push(async () => {
     const re = new RegExp(x.e, 'i');
     const items = await shown(x.q);
     // a card opens the place it names: the pattern reads it as "luke 15"
     const at = items.findIndex((it) => re.test(it.card ? plainBook(it.card.bookId || '') + ' ' + (it.card.chapter || '') + (it.card.verseStart ? ':' + it.card.verseStart : '') + ' ' + (it.card.label || '') : it.doc.kind !== 'passage' ? nameOf(it) : kind === 'story' ? versesIn(it.doc).find((n) => re.test(n)) || '' : ''));
-    rows.push({ part: 'asked', id: kind + i, kind, place: at < 0 ? null : at + 1, q: x.q, want: x.e, top: items.slice(0, 5).map(nameOf) });
-  }
+    return [{ part: 'asked', id: kind + i, kind, place: at < 0 ? null : at + 1, q: x.q, want: x.e, top: items.slice(0, 5).map(nameOf) }];
+  });
   for (const [i, x] of ASKED.frames.topics.entries()) {
-    for (const corpus of ['all', 'scriptures']) {
-      const items = await shown(x, { corpus }), word = items[0], letters = items.find((it) => it.doc && it.doc.kind !== 'verse' && it.doc.kind !== 'passage') || word;
+    for (const corpus of ['all', 'scriptures']) parts.push(async () => {
+      const rows = [], items = await shown(x, { corpus }), word = items[0], letters = items.find((it) => it.doc && it.doc.kind !== 'verse' && it.doc.kind !== 'passage') || word;
       for (const f of ASKED.frames.forms) {
         const bare = /^letters /.test(f) ? letters : word;   // ("letters about X" asks for letters, whatever verse the word alone finds)
         const got = await shown(f.replace('X', x), { corpus });
         const at = bare ? got.findIndex((it) => nameOf(it) === nameOf(bare)) : -1;
         rows.push({ part: 'asked', id: 'frame' + i + corpus[0] + ASKED.frames.forms.indexOf(f), kind: corpus === 'all' ? 'frame' : 'frame-bible', form: f, place: at < 0 ? null : at + 1, q: f.replace('X', x), want: bare ? nameOf(bare) : '', top: got.slice(0, 5).map(nameOf) });
       }
-    }
+      return rows;
+    });
   }
-  const famous = ASKED.famousVerses.map(ref).filter(Boolean);
-  for (const [i, x] of ASKED.famous.entries()) {
-    const items = await shown(x, { corpus: 'scriptures' });
+  for (const [i, x] of ASKED.famous.entries()) parts.push(async () => {
+    const famous = ASKED.famousVerses.map(ref).filter(Boolean), items = await shown(x, { corpus: 'scriptures' });
     const at = items.findIndex((it) => isIt(it, { places: famous, slack: 0 }));
-    rows.push({ part: 'asked', id: 'famous' + i, kind: 'famous', place: at < 0 ? null : at + 1, q: x, want: 'one of the most read verses', top: items.slice(0, 5).map(nameOf) });
-  }
-  for (const [i, x] of ASKED.known.entries()) {
+    return [{ part: 'asked', id: 'famous' + i, kind: 'famous', place: at < 0 ? null : at + 1, q: x, want: 'one of the most read verses', top: items.slice(0, 5).map(nameOf) }];
+  });
+  for (const [i, x] of ASKED.known.entries()) parts.push(async () => {
     const items = await shown(x.q, { corpus: 'scriptures' });
     const places = x.v.map(ref).filter(Boolean);
     if (places.length !== x.v.length) throw new Error('known ' + x.q + ': a reference the parser does not read');
     const at = items.findIndex((it) => isIt(it, { places, slack: 0 }));
-    rows.push({ part: 'asked', id: 'known' + i, kind: 'known', place: at < 0 ? null : at + 1, in5: items.slice(0, 5).filter((it) => isIt(it, { places, slack: 0 })).length, q: x.q, want: x.v.join('; '), top: items.slice(0, 5).map(nameOf) });
-  }
-  for (const [i, x] of ASKED.everyday.entries()) {
+    return [{ part: 'asked', id: 'known' + i, kind: 'known', place: at < 0 ? null : at + 1, in5: items.slice(0, 5).filter((it) => isIt(it, { places, slack: 0 })).length, q: x.q, want: x.v.join('; '), top: items.slice(0, 5).map(nameOf) }];
+  });
+  for (const [i, x] of ASKED.everyday.entries()) parts.push(async () => {
     const items = await shown(x);
-    rows.push({ part: 'asked', id: 'everyday' + i, kind: 'everyday', place: items.length ? 1 : null, q: x, want: 'anything', top: items.slice(0, 5).map(nameOf) });
-  }
+    return [{ part: 'asked', id: 'everyday' + i, kind: 'everyday', place: items.length ? 1 : null, q: x, want: 'anything', top: items.slice(0, 5).map(nameOf) }];
+  });
 }
+const { got, about } = await askAll(parts, ready), rows = got.flatMap((x) => x.rows), ms = got.flatMap((x) => x.ms);
 
 const sum = (a) => { const at = (n) => a.filter((r) => r.place && r.place <= n).length; return { n: a.length, first: at(1), top3: at(3), top5: at(5), top10: at(10), none: a.filter((r) => !r.place).length }; };
 const line = (label, a) => { const s = sum(a); const pc = (x) => (String(x).padStart(4) + (' ' + Math.round((100 * x) / Math.max(1, s.n)) + '%').padStart(5)); console.log('  ' + label.padEnd(18) + String(s.n).padStart(4) + pc(s.first) + pc(s.top3) + pc(s.top5) + pc(s.top10) + pc(s.none)); };
@@ -184,16 +195,18 @@ if (asked.length) {
   head('asked');
   for (const k of [...new Set(asked.map((r) => r.kind))]) { line(k, asked.filter((r) => r.kind === k)); score[k] = sum(asked.filter((r) => r.kind === k)); }
 }
-const sorted = times.slice().sort((a, b) => a - b);
-console.log('meaning model: ' + meaning.status + '; init ' + initMs + ' ms; a search: median ' + sorted[sorted.length >> 1].toFixed(0) + ' ms, 95 % under ' + sorted[Math.floor(sorted.length * 0.95)].toFixed(0) + ' ms');
+const sorted = ms.sort((a, b) => a - b);
+console.log('meaning model: ' + about.status + '; init ' + about.initMs + ' ms; a search: median ' + sorted[sorted.length >> 1].toFixed(0) + ' ms, 95 % under ' + sorted[Math.floor(sorted.length * 0.95)].toFixed(0) + ' ms');
 if (flag('--misses')) for (const r of rows) if (!r.held && (!r.place || r.place > 5)) console.log('  ' + r.id.padEnd(9) + JSON.stringify(r.q) + ' wants ' + r.want + ' -> ' + (r.place ? '#' + r.place : 'nowhere') + ' | ' + r.top.slice(0, 3).join(' | '));
 if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify({ score, rows }, null, 1));
-if (flag('--record')) { fs.writeFileSync(BASELINE, JSON.stringify(score, null, 1) + '\n'); console.log('recorded the floor: ' + BASELINE); process.exit(0); }
+/** The open rows whose text is not the first thing shown. */
+const misses = rows.filter((r) => !r.held && r.place !== 1).map((r) => ({ ...r, why: 'wants ' + r.want + ', has ' + r.top[0] }));
+if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses)); console.log('recorded the floor: ' + BASELINE); process.exit(0); }
 if (!only && fs.existsSync(BASELINE)) {
   const floor = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
   const drops = [];
   for (const k in floor) for (const m of ['first', 'top5']) if (score[k] && score[k][m] < floor[k][m]) drops.push(k + ' ' + m + ' ' + score[k][m] + ' < ' + floor[k][m]);
-  if (drops.length) { console.error('real searches FAILED: ' + drops.join('; ')); process.exit(1); }
+  if (drops.length) { sayNew(floor, misses); console.error('real searches FAILED: ' + drops.join('; ')); process.exit(1); }
   console.log('floor held');
 }
 process.exit(0);

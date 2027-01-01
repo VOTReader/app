@@ -25,6 +25,7 @@
     "build:css": "esbuild app/src/main/assets/app.css --minify --target=chrome108,safari16.4,ios16.4 --outfile=app/src/main/assets/dist/app.min.css",
     "build:csp": "node tools/sync-csp-hashes.js",
     "build:sw": "node tools/sync-sw-version.js",
+    "bench": "node tools/search-bench/all.mjs",
     "bench:search": "node tools/search-bench.mjs",
     "bench:tri": "node tools/search-bench.mjs --set tri",
     "bench:hunt": "node tools/search-bench.mjs --set hunt",

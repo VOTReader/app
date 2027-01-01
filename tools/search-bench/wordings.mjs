@@ -39,29 +39,33 @@ if (argv.includes('--compare')) {
   process.exit(0);
 }
 
-const C = await import('./corpus.mjs');
-C.loadCorpus();
-C.bsbVerses();
-const { E } = await C.engine();
+const C = await import('./corpus.mjs'), { askAll, floorOf, sayNew } = await import('./parts.mjs');
 const { pageOrder } = await import(pathToFileURL(path.join(C.ASSETS, 'src/search/page-order.js')).href);
-const rows = read(path.join(HERE, 'wordings.json'));
-const placeOf = (/** @type {string} */ ref) => { const p = E.parse(ref, {}); return [p.bookId, p.chapter, p.verseStart].join(':').replace('matthew-plain', 'matthew'); };
-/** @type {Record<string, any>} */ const out = {}, sums = /** @type {Record<string, Record<string, number>>} */ ({});
-for (const own of val('--own') ? [val('--own')] : ['nkjv', 'bsb']) {
-  await E.init({ translation: own });
-  out[own] = [];
-  /** @type {number[]} */ const ms = [];
-  for (const r of rows) {
-    const want = new Set(r.ref.map(placeOf)), t = performance.now(), a = await E.search(r.q, { translation: own, limit: 6000, perVolume: 400, allWords: true });
-    ms.push(performance.now() - t);
+const rows = read(path.join(HERE, 'wordings.json')), readers = val('--own') ? [val('--own')] : ['nkjv', 'bsb'];
+/** What asking takes: the engine, in the Bible of the reader who asks. */
+async function ready() {
+  C.loadCorpus();
+  C.bsbVerses();
+  const { E } = await C.engine();
+  const placeOf = (/** @type {string} */ ref) => { const p = E.parse(ref, {}); return [p.bookId, p.chapter, p.verseStart].join(':').replace('matthew-plain', 'matthew'); };
+  let reads = '';
+  return { ask: async (/** @type {any} */ { own, r }) => {
+    if (own !== reads) await E.init({ translation: (reads = own) });
+    const want = new Set(r.ref.map(placeOf)), t = performance.now(), a = await E.search(r.q, { translation: own, limit: 6000, perVolume: 400, allWords: true }), ms = performance.now() - t;
     const page = pageOrder(a).slice(0, 60), is = (/** @type {any} */ e) => {
       const d = e.doc, c = e.card;
       return want.has((c ? [c.bookId, c.chapter, c.verseStart] : [d.bookId, d.chapterNum, d.verseNum]).join(':').replace('matthew-plain', 'matthew'));
     };
     const at = page.findIndex(is) + 1, hit = page[at - 1], first = page[0];
     const name = (/** @type {any} */ e) => (e ? (e.doc ? e.doc.ref || e.doc.title : 'a card') + (e.wording ? ' in the ' + e.wording : '') : 'nothing');
-    out[own].push({ id: r.id, at, held: r.held, ...(r.held ? {} : { q: r.q, ref: r.ref.join(', '), from: r.from, in: (hit && hit.wording) || '', first: name(first) }) });
-  }
+    return { own, ms, row: { id: r.id, at, held: r.held, ...(r.held ? {} : { q: r.q, ref: r.ref.join(', '), from: r.from, in: (hit && hit.wording) || '', first: name(first) }) } };
+  } };
+}
+const { got } = await askAll(readers.flatMap((own) => rows.map((/** @type {any} */ r) => ({ own, r }))), ready);
+/** @type {Record<string, any>} */ const out = {}, sums = /** @type {Record<string, Record<string, number>>} */ ({});
+for (const own of readers) {
+  out[own] = got.filter((x) => x.own === own).map((x) => x.row);
+  const ms = got.filter((x) => x.own === own).map((x) => x.ms);
   for (const half of ['open', 'held']) {
     for (const [kind, of] of /** @type {const} */ ([['', (/** @type {any} */ r) => r.from !== 'RVR'], [' Spanish', (/** @type {any} */ r) => r.from === 'RVR']])) {
       const ids = new Set(rows.filter((/** @type {any} */ r) => r.held === (half === 'held') && of(r)).map((/** @type {any} */ r) => r.id)), mine = out[own].filter((/** @type {any} */ r) => ids.has(r.id));
@@ -75,9 +79,12 @@ for (const own of val('--own') ? [val('--own')] : ['nkjv', 'bsb']) {
   if (argv.includes('--misses')) for (const r of out[own]) if (r.q && r.at !== 1) console.log(`  ${r.id} at ${r.at || '-'} [${r.from}] "${r.q}" ${r.ref}  first: ${r.first}`);
 }
 if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify(out));
-if (argv.includes('--record')) fs.writeFileSync(FLOOR, JSON.stringify(sums, null, 1) + '\n');
+/** The open lines whose verse is not first, by reader. */
+const misses = readers.flatMap((own) => out[own].filter((/** @type {any} */ r) => r.q && r.at !== 1).map((/** @type {any} */ r) => ({ id: own + ':' + r.id, q: r.q, why: `wants ${r.ref}, has ${r.first}` })));
+if (argv.includes('--record')) fs.writeFileSync(FLOOR, floorOf(sums, misses));
 else if (fs.existsSync(FLOOR)) {
   const floor = read(FLOOR), low = Object.keys(sums).flatMap((k) => ['first', 'three', 'five'].filter((x) => floor[k] && sums[k][x] < floor[k][x]).map((x) => `${k} ${x} ${sums[k][x]} < ${floor[k][x]}`));
+  if (low.length) sayNew(floor, misses);
   console.log(low.length ? 'wordings FAILED: ' + low.join('; ') : 'floor held');
   process.exit(low.length ? 1 : 0);
 }
