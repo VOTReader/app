@@ -10,6 +10,7 @@
    - echoVersesForRef
    - getNotesForVerse
    - getEchoesForVerse
+   - getNotesBegunAt
    - parseRefRange
    - splitIntoVerses
    =================================================================== */
@@ -108,6 +109,22 @@ export function getEchoesForVerse(chapter, verseNum) {
   const scriptures = (chapter.scriptures || []).filter((s) => echoVersesForRef(s.ref).includes(verseNum));
   const votNotes = (chapter.votNotes || []).filter((n) => echoVersesForRef(n.ref).includes(verseNum));
   return { scriptures, votNotes };
+}
+
+/**
+ * Notes of which a passage begins at this verse and ends at a later one — same
+ * shape as getNotesForVerse. For "5:3-4" that is verse 3.
+ *
+ * @param {{ scriptures?: any[], votNotes?: any[] }} chapter
+ * @param {number} verseNum
+ * @returns {{ scriptures: any[], votNotes: any[] }}
+ */
+export function getNotesBegunAt(chapter, verseNum) {
+  const begun = (/** @type {any[] | undefined} */ notes) => (notes || []).filter((n) => {
+    const ranges = parseRefRanges(n.ref);
+    return ranges.some((r) => r.start === verseNum) && !ranges.some((r) => r.end === verseNum);
+  });
+  return { scriptures: begun(chapter.scriptures), votNotes: begun(chapter.votNotes) };
 }
 
 /**
