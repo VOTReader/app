@@ -11,7 +11,6 @@
    (PATIENCE) only says when it never came. So a busy PC makes a walk slower, not red. What the app itself reports (an error on
    the page or in the console, a file of its own that is not there) is a fault wherever it happens. */
 import http from 'node:http';
-import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join, normalize, resolve } from 'node:path';
@@ -21,6 +20,7 @@ import { ASSETS } from './e2e-read-serve.mjs';
 import { ANDROID_FONTS, serveAndroidFaces } from './e2e-faces.mjs';
 import { applyFloorShim, NEWER_THAN_FLOOR } from './floor-shim.js';
 import { installLook } from './walk-look.js';
+import { leaveWalk } from './e2e-walk-lib.mjs';
 import { answerOutside } from './walk-world.mjs';
 
 export const PATIENCE = 45000;
@@ -36,14 +36,7 @@ export const MARKED = 'the-seventh-day';
 const FILES = mkdtempSync(join(tmpdir(), 'vot-walk-'));
 /** @type {import('puppeteer').Browser[]} */ const browsers = [];
 
-/** The walk is over. A browser on a busy PC takes up to two minutes to be gone (its last threads have the lowest rank and wait
- *  for a free moment): it is told to go and nobody waits for it; its profile is thrown away behind it. @param {number} code @returns {never} */
-function leave(code) {
-  for (const b of browsers) b.process()?.kill('SIGKILL');
-  spawn(process.execPath, ['-e', 'fs.rmSync(process.argv[1], { recursive: true, force: true, maxRetries: 50, retryDelay: 200 })', FILES], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-  process.removeAllListeners('exit');   // puppeteer's, which would wait
-  process.exit(code);
-}
+const leave = (/** @type {number} */ code) => leaveWalk(code, browsers, FILES);
 
 /** This tree's app on a port of its own. `android` sets the phone's wide serif in place of this machine's, which finds the cuts
  *  this machine does not. @param {{ android?: boolean, missing?: (path: string) => void }} o */

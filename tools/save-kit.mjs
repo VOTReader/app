@@ -10,7 +10,6 @@
    Nothing here waits for a length of time: a walk goes on when the thing it waits for is there, and PATIENCE only says when it
    never came. So a busy PC makes a walk slower, not red. What keeps them short: no service worker where the story has none, readers
    side by side (an address or a browser context each), and one release taking over every window that was made ready for it. */
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
@@ -18,7 +17,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import puppeteer from 'puppeteer';
 import { ASSETS } from './e2e-read-serve.mjs';
-import { failureReport, noControl, waitTimedOut } from './e2e-walk-lib.mjs';
+import { failureReport, leaveWalk, noControl, waitTimedOut } from './e2e-walk-lib.mjs';
 
 export const PATIENCE = 45000;
 const NAME = (process.argv[1] || '').replace(/^.*[\\/]|\.\w+$/g, '');
@@ -26,14 +25,7 @@ const NAME = (process.argv[1] || '').replace(/^.*[\\/]|\.\w+$/g, '');
 export const FILES = mkdtempSync(join(tmpdir(), 'vot-walk-'));
 /** @type {import('puppeteer').Browser[]} */ const browsers = [];
 
-/** The walk is over. A browser on a busy PC takes up to two minutes to be gone (its last threads have the lowest rank and wait
- *  for a free moment): it is told to go and nobody waits for it; what the walk kept is thrown away behind it. @param {number} code */
-function leave(code) {
-  for (const b of browsers) b.process()?.kill('SIGKILL');
-  spawn(process.execPath, ['-e', 'fs.rmSync(process.argv[1], { recursive: true, force: true, maxRetries: 50, retryDelay: 200 })', FILES], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-  process.removeAllListeners('exit');   // puppeteer's, which would wait
-  process.exit(code);
-}
+const leave = (/** @type {number} */ code) => leaveWalk(code, browsers, FILES);
 for (const e of ['uncaughtException', 'unhandledRejection']) process.on(e, (err) => {
   console.error(failureReport(err, NAME) + '\n' + String(err && err.stack).split('\n').filter((l) => /tools[\\/]/.test(l)).slice(0, 6).join('\n'));
   leave(1);

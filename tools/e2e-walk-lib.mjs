@@ -1,4 +1,5 @@
 /* e2e-walk-lib — what the walks share: a control by the name a reader hears, and a failure that says where and how to mend it. */
+import { spawn } from 'node:child_process';
 
 /* ── A control by the name a reader hears (2026-12-22) ─────────────────────────────────────────────────────────────
    A walk that read a button's textContent broke on how its parts run together ("Entry 1Introduction1 min" once a
@@ -230,4 +231,14 @@ export function fixFor(text, table) {
     if (m) return typeof fix === 'function' ? fix(m) : fix;
   }
   return null;
+}
+
+/** The walk is over. A browser on a busy PC takes up to two minutes to be gone (its last threads have the lowest rank and wait
+ *  for a free moment): it is told to go and nobody waits for it; what the walk kept in `files` is thrown away behind it.
+ *  @param {number} code @param {import('puppeteer').Browser[]} browsers @param {string} files @returns {never} */
+export function leaveWalk(code, browsers, files) {
+  for (const b of browsers) b.process()?.kill('SIGKILL');
+  spawn(process.execPath, ['-e', 'fs.rmSync(process.argv[1], { recursive: true, force: true, maxRetries: 50, retryDelay: 200 })', files], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  process.removeAllListeners('exit');   // puppeteer's, which would wait
+  process.exit(code);
 }
