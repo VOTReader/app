@@ -5,7 +5,7 @@
 import { ActionSheet } from './SelectField.jsx';
 import { ListGroup, ListRow, Notice, UiButton } from './UiParts.jsx';
 import { DownloadIcon, formatBytes } from './OfflineAudioControls.jsx';
-import { VoicePickSheet } from './VoicePicker.jsx';
+import { VoicePickSheet, voiceSaid } from './VoicePicker.jsx';
 import { networkType } from '../../utils/download-gate.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { IconFrame } from './UiIcon.jsx';
@@ -98,7 +98,7 @@ export function DownloadConfirmSheet({ open, onClose, title, add = [], remove = 
   const go = adding && removing ? 'Download and remove'
     : removing && !adding ? 'Remove'
       : <span>Download{size && addBytes != null ? <>{' '}<span className="ui-nowrap">{size}</span></> : null}</span>;
-  const voiceName = voice ? (voice.options.find((o) => o.id === voice.value) || voice.options[0] || { label: '' }).label : '';
+  const voiceName = voice ? voiceSaid(voice.options, voice.value) : '';
   /** @param {ConfirmRow} g @param {boolean} out */
   const row = (g, out) => (
     <div key={(out ? 'r' : 'a') + g.id} className={'dl-sheet-row' + (out ? ' is-remove' : '')}>

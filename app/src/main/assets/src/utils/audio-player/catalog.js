@@ -255,6 +255,9 @@ export function setPreferredReader(code) {
   _preferredReader = next;
 }
 
+/** @returns {string} the chosen reader's code, '' = automatic */
+export function preferredReader() { return _preferredReader; }
+
 /**
  * The chosen reader, where this item has a reading by them; null: the manifest's own.
  * @param {string} volKey

@@ -7,7 +7,7 @@
    a letter with more than one reading has a tick for each. */
 
 import { formatBytes, SPACE_MARGIN } from './OfflineAudioControls.jsx';
-import { VoicePickSheet } from './VoicePicker.jsx';
+import { VoicePickSheet, voiceSaid } from './VoicePicker.jsx';
 import { DownloadConfirmSheet, holdForWifi, heldForWifi, subscribeHeld } from './DownloadConfirm.jsx';
 import { FootBar, ListGroup, ListRow, SectionLabel, Chip, whole } from './UiParts.jsx';
 import { downloadVoiceOptions } from './CollectionDownload.jsx';
@@ -409,7 +409,7 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
   // This download's own choice; '' = the Letter voice setting.
   const [picking, setPicking] = React.useState(false);
   const options = downloadVoiceOptions(null);
-  const shown = (options.find((o) => o.id === pick) || options[0]).label;
+  const shown = voiceSaid(options, pick);
   return (
     <>
       <ListGroup className="dl-voice-group" ariaLabel="Which voice to download">

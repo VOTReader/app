@@ -35,6 +35,12 @@ export function voiceOptions({ readers = null, first = null } = {}) {
   ];
 }
 
+/** What a closed voice row says: who reads. @param {{ id: string, label: string, desc?: string }[]} options @param {string} value */
+export function voiceSaid(options, value) {
+  const o = options.find((x) => x.id === value) || options[0];
+  return !o ? '' : o.id ? o.label : o.desc || o.label;
+}
+
 /**
  * Rows from voiceOptions, or the door's own (`options`); the rest is SelectSheet's.
  * @param {{ open: boolean, onClose: () => void, title: string, value: string, onChange: (id: string) => void,

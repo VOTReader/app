@@ -5,18 +5,19 @@ import { voiceOptions } from './VoicePicker.jsx';
 import { DownloadConfirmSheet, holdForWifi } from './DownloadConfirm.jsx';
 import { UiButton } from './UiParts.jsx';
 import { SPACE_MARGIN, downloadWhenOnline, formatBytes, unitState, useOfflineAudio, useOnline } from './OfflineAudioControls.jsx';
+import { AudioPlayer } from '../../utils/audio-player.js';
 import { countOf } from '../../utils/download-tree.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
-/** the first row: the setting Listen plays by */
-const YOUR_LETTER_VOICE = Object.freeze({ id: '', label: 'Your Letter voice' });
+/** the first row: the setting Listen plays by, and who that is */
+const yourLetterVoice = () => ({ id: '', label: 'Your Letter voice', desc: AudioPlayer.readerLabel(AudioPlayer.preferredReader()) || 'Each recording’s own reader' });
 
 /**
  * Your Letter voice, then each reader. @param {string[] | null} readers the codes this collection has @returns {{ id:
  * string, label: string, desc?: string }[]}
  */
 export function downloadVoiceOptions(readers) {
-  return voiceOptions({ readers, first: YOUR_LETTER_VOICE });
+  return voiceOptions({ readers, first: yourLetterVoice() });
 }
 
 /** @param {any} t a player track @param {string} name */

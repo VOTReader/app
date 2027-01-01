@@ -65,6 +65,7 @@ import {
   renditionsFor,
   sectionsFor,
   sectionTracks,
+  preferredReader,
   setPreferredReader,
 } from './audio-player/catalog.js';
 import { carryShelves } from './audio-player/carry.js';
@@ -227,6 +228,7 @@ export const AudioPlayer = {
   sectionTracks,
   readerLabel,
   renditionsFor,
+  preferredReader,
   setPreferredReader,
   playbackTracks,
   playableNow,
