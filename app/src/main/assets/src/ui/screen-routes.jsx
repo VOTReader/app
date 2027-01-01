@@ -680,6 +680,8 @@ export function buildScreenRoutes({
   // look: the words of what he hears, opened from the player or a song. The page he was reading stays the one Continue
   // names (use-from-letter-stack, aside). A recording's words picked in a list on Listen are a page picked to read.
   const _openAudioText = (track, sourceScreen, look = false) => {
+    /** Already the page on the screen: the player closes over it, and it is not opened again with a way back to itself. */
+    const here = (/** @type {string} */ sc, /** @type {boolean} */ same) => screen === sc && same;
     const fromTitle = _audioTextFrom(sourceScreen);
     // Home too (listen.html / readers.html r-listen): the bar's own back and Home already go there, so no pill.
     const silent = sourceScreen === 'home'
@@ -698,21 +700,20 @@ export function buildScreenRoutes({
       // lazy bible corpus — same door the {{nav:book:ch}} chips use.
       const m = typeof track.partLabel === 'string' ? track.partLabel.match(/^Chapter (\d+)$/) : null;
       // A Bible edition's Matthew opens the Bible's Matthew; the Study Bible's own recording, the Study Bible's.
-      const plain = id === 'matthew' && volKey !== STUDY_BIBLE_VOL;
-      navigateToLink(
-        { type: 'bible', bookId: plain ? 'matthew-plain' : id, chapter: m ? Number(m[1]) : 1 },
-        linkMeta
-      );
+      const plain = id === 'matthew' && volKey !== STUDY_BIBLE_VOL, book = plain ? 'matthew-plain' : id, chapter = m ? Number(m[1]) : 1;
+      if (here(book === 'matthew' ? 'matthew-ch' : 'bible-ch', (book === 'matthew' || bookId === book) && chapterNum === chapter)) return;
+      navigateToLink({ type: 'bible', bookId: book, chapter }, linkMeta);
       return;
     }
     if (volKey === 'study') {
       const stem = id.match(/^(.+)-ch\d+$/);
       if (!stem) return;   // a key no shipped manifest produces (a saved row from another build): nothing, not a crash
+      if (here('bible-study-chapter', studyChapterId === id)) return;
       navigateToLink({ type: 'study-letter', studyId: stem[1], studyChapterId: id }, linkMeta);
       return;
     }
     const collection = COL_BY_KEY.get(volKey);
-    if (!collection || !collection.letterScreen) return;
+    if (!collection || !collection.letterScreen || here(collection.letterScreen, letterId === id)) return;
     // The reading dot moves as the page is there, unless it is a look (use-reading-position-nav.js, the catch-all arm).
     pushFromLetter({
       sourceScreen,
