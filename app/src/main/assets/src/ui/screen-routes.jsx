@@ -528,11 +528,7 @@ export function buildScreenRoutes({
     // Streaming audio (2026-08-05): whole-collection queue, Bandcamp-album
     // style. Props stay absent until the lazy VOT corpus (which carries
     // AUDIO_MANIFEST) lands — the index re-renders with them once it does.
-    if (AudioPlayer.collectionHasAudio(volKey)) {
-      props.onPlayAll = () => {
-        AudioPlayer.playCollection({ volKey, items: pagesIn(col), collectionLabel: col.label });
-      };
-    }
+    if (AudioPlayer.collectionHasAudio(volKey)) props.listen = { volKey, items: pagesIn(col), label: col.label };
     return props;
   };
   // Shared nav for the 14 volume/WTLB/Blessed/Holy-Days index screens. Was a
@@ -1798,10 +1794,7 @@ export function buildScreenRoutes({
       const _recorded = !!_manifest && (study.chapters || []).some((c) => c && _manifest['study:' + c.id]);
       return (
         <BibleStudyIndex
-          onListen={_recorded ? () => {
-            setAudioColKey('study:' + studyId);
-            _goFrom({ screen: 'bible-study-index', studyId, label: 'Back to ' + studyShortTitle(study.title) }, 'audio-library-collection');
-          } : null}
+          listen={_recorded ? { volKey: 'study', items: study.chapters, label: study.title } : null}
           study={study}
           onSelect={(chId) => { _startNewTrail(); selectStudyChapter(studyId, chId); }}
           onBack={goStudiesHome}

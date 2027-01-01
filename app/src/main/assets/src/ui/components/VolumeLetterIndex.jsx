@@ -15,7 +15,8 @@
    "29 of 29 read", no check beside a letter); Settings > Reading progress has it, letter by letter. */
 
 import { readingChipWpm, readingMinChip, usualMinutes } from './ReadingMinChip.jsx';
-import { ContentsHero, ListGroup, ListRow, NextCard, UiButton } from './UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, NextCard } from './UiParts.jsx';
+import { CollectionListen } from './AudioPlayButton.jsx';
 import { BgDrawContext } from './bg-draw.js';
 import { countOf } from '../../utils/download-tree.js';
 import { letterDate } from '../../utils/dates.js';
@@ -28,10 +29,10 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
  * @param {{ volumeTitle: string, eyebrow?: string, sub?: string, noun?: string, letters: any[], preface?: any,
  *   onSelect: (id: any) => void, onSelectPreface?: (id: any) => void, currentLetter?: any, isRead?: (id: any) => boolean,
  *   progressKeyFor?: (id: any) => string, markAsReadEnabled?: boolean,
- *   onPlayAll?: () => void, after?: any }} props
- *   noun: what one item is called ("letter"; "entry" for Words To Live By and The Blessed); after: what stands under the list
+ *   listen?: Parameters<typeof CollectionListen>[0] | null, after?: any }} props
+ *   listen: what its Listen plays, once the list of recordings is here; noun: what one item is called ("letter"; "entry" for Words To Live By and The Blessed); after: what stands under the list
  */
-export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', letters, preface, onSelect, onSelectPreface, currentLetter, isRead, progressKeyFor, markAsReadEnabled, onPlayAll, after = null }) {
+export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', letters, preface, onSelect, onSelectPreface, currentLetter, isRead, progressKeyFor, markAsReadEnabled, listen = null, after = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // The letter the reader is in is on the screen on the way in.
   useReadersRow(pageRef, volumeTitle, currentLetter, { drawn: !!React.useContext(BgDrawContext) });
@@ -68,9 +69,7 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
   return (
     <div className="sty" ref={pageRef}>
       <ContentsHero label={eyebrow || 'The Volumes of Truth'} title={volumeTitle} line={sub}>
-        {/* Streaming audio (2026-08-05): the whole collection queued as one album. Absent until the lazy corpus with
-            AUDIO_MANIFEST lands. */}
-        {onPlayAll ? <div className="hero-play-row"><UiButton small icon="play" onClick={onPlayAll}>Listen</UiButton></div> : null}
+        {listen ? <CollectionListen {...listen} /> : null}
       </ContentsHero>
       {next ? (
         <NextCard step={next.k} title={next.ch.title}

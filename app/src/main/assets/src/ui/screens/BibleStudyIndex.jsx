@@ -7,7 +7,8 @@
    says where to go next, and one grouped list as The Scriptures of Truth
    has. A part is a row that opens its sections under it. */
 
-import { ContentsHero, ListGroup, ListRow, NextCard, UiButton } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, NextCard } from '../components/UiParts.jsx';
+import { CollectionListen } from '../components/AudioPlayButton.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { useListView } from '../components/LibraryList.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -20,7 +21,7 @@ import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 /** Between a row's facts: a line that wraps ends with the dot, and never begins with one. */
 const DOT = '\u00a0· ';
 
-export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, backHint = null, onTapThroughBack, onListen = null }) {
+export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, backHint = null, onTapThroughBack, listen = null }) {
   // The part that is open: the one he opened (kept with the tab), until he has read on in another; first, the part he reads in.
   const [kept, setKept] = useListView('bible-study-index', { study: '', at: '', part: /** @type {number | null} */ (null) });
   const reading = (study.parts || []).find((p) => p.chapterIds.includes(currentChapter));
@@ -123,7 +124,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
         {/* intuit-fix #65: plain words, no slash */}
         <ContentsHero label={extensive ? 'An extensive study of the Bible and the Letters' : 'A study of the Bible and the Letters'} title={head} line={tail}>
           {/* A study with a recording: what Listen > Studies > this study opens. */}
-          {onListen ? <div className="hero-play-row"><UiButton small icon="head" onClick={onListen}>Listen</UiButton></div> : null}
+          {listen ? <CollectionListen {...listen} /> : null}
         </ContentsHero>
         {nextCard()}
         <ListGroup label="Contents" aside={[countOf(studyPartCount(study), 'part'), studyTime(order, _wpm)].filter(Boolean).join(' · ')}>
