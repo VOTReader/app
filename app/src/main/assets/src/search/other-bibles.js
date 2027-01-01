@@ -86,10 +86,12 @@ export function whenWordings() { return late ? late.answer.then(Boolean) : Promi
 /**
  * Asks the other translations for the typed line. What comes back waits for their answer, and is called when the search's own
  * list is there: the wait begins with something to show. `late`: it did not come in time (whenWordings).
- * @param {Omit<Ask, 'forms'>} ask @param {any} [lexicon]  the words readers trade for one another (lexicon.js) @param {Set<string>} [quiet]  the words that say nothing in a question ("who", "can")
+ * @param {Omit<Ask, 'forms'>} asked @param {any} [lexicon]  the words readers trade for one another (lexicon.js) @param {Set<string>} [quiet]  the words that say nothing in a question ("who", "can")
  * @returns {((signal?: { aborted: boolean }) => Promise<{ found: Other[], late?: boolean }>)|null}
  */
-export function askOthers(ask, lexicon = null, quiet = new Set(ask.small)) {
+export function askOthers(asked, lexicon = null, quiet = new Set(asked.small)) {
+  // (a "the" begun tells nothing, and no Bible is told by one: "in the beginning was th" was the Geneva's, "was that Word")
+  const ask = { ...asked, typed: asked.typed.replace(/\s+th?$/i, '') };
   const line = lineAsCompared(ask.typed), small = new Set(ask.small);
   if (!line.length) return null;
   const tells = ASKS.test(line[0]) ? quiet : small;

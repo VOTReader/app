@@ -167,6 +167,13 @@ describe('asking the other Bibles', () => {
     expect(B.askOthers({ ...ask, typed: ' — ' })).toBeNull();
   });
 
+  it('a last word that may be "the" is not asked for: his own Bible has that one, and another’s "that" would show ("in the beginning was t")', () => {
+    /** @type {string[]} */ const asked = [];
+    B.setWordings({ find: (a) => { asked.push(a.typed); return { line: [], words: [], near: [], weight: [] }; } });
+    for (const end of [' t', ' th', ' tha', ' the']) void B.askOthers({ ...ask, typed: 'he keeps thy light' + end });
+    expect(asked).toEqual(['he keeps thy light', 'he keeps thy light', 'he keeps thy light tha', 'he keeps thy light the']);
+  });
+
   it('a question of two telling words is no line of another Bible with slips in it ("who can eat the passover")', () => {
     /** @type {any[]} */ const asked = [];
     B.setWordings({ find: (a) => { asked.push(!!a.forms); return { line: [], words: [], near: [], weight: [] }; } });
