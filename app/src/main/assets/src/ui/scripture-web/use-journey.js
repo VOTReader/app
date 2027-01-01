@@ -105,7 +105,8 @@ function sidesOf(t, s, next) {
 
 /**
  * The path as the panel and the web show it: one numbered line from its start, and at each stop the side paths that
- * left it there. A path of another time (another start) is an earlier path, the newest first.
+ * left it there. A path of another time (another start) is an earlier path, the newest first; one walked twice is
+ * listed once.
  * @param {Trail} t @returns {PathTree}
  */
 export function pathTree(t) {
@@ -116,15 +117,19 @@ export function pathTree(t) {
     sides: sidesOf(t, s, i + 1 < stops.length ? stops[i + 1].id : -1),
   }));
   const root = stops.length ? stops[0].id : -1;
-  /** @type {EarlierPath[]} */
-  const earlier = [];
+  /** Its verses, every way taken from each. @param {Stop} s @returns {string} */
+  const shape = (s) => s.label + s.kids.map((k) => { const q = stopOf(t, k); return q ? '(' + shape(q) + ')' : ''; }).join('');
+  /** @type {Map<string, EarlierPath>} */
+  const earlier = new Map();
   for (const first of t.stops) {
     if (first.parent >= 0 || first.id === root) continue;
     let end = first, count = 1;
     for (let q = stopOf(t, first.last); q; q = stopOf(t, q.last)) { end = q; count++; }
-    earlier.push({ id: end.id, first, end, count });
+    const same = shape(first);
+    earlier.delete(same);
+    earlier.set(same, { id: end.id, first, end, count });
   }
-  return { rows, here, earlier: earlier.reverse() };
+  return { rows, here, earlier: [...earlier.values()].reverse() };
 }
 
 /** The least of the canon the path is shown in, verses, and the share of it past which the whole is. */
