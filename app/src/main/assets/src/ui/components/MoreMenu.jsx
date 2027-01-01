@@ -27,7 +27,8 @@
    Study, the Matthew Study Bible, an Answers topic), the first item copies
    that page's link on thevolumesoftruth.com (answersonlygodcangive.com for
    an Answers topic): the link alone, for a reader who wants to send the
-   letter, not a quote. The page is read when the menu opens, from the
+   letter, not a quote. A Bible chapter has no page there: its own link stands
+   here where nothing can be shared (a computer's Firefox). The page is read when the menu opens, from the
    data-copy-key the page declares for Copy (utils/passage-copy.js
    pageOnScreen), so no screen passes anything in. A refused clipboard keeps
    the link on screen (CopyFallbackSheet) instead of losing it.
@@ -38,7 +39,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { pageOnScreen } from '../../utils/passage-copy.js';
-import { sharedPage } from '../../utils/share-ending.js';
+import { sharedPage, sourceLink } from '../../utils/share-ending.js';
 import { readableHost } from '../../utils/site-link.js';
 import { copyText, shareText, canShareText } from '../../utils/copy-share.js';
 import { editionShownLabel, useOfflineEditions } from '../../utils/offline-editions.js';
@@ -146,12 +147,13 @@ export function MoreMenuBtn() {
 
   // Copy website link: the reader stays on the page, so focus goes back to ⋯;
   // the toast names what was copied, and a refused clipboard shows the link.
+  const appLink = page && !page.link && page.source && !canShareText() ? sourceLink(page.source, 'app') : '';
   const copyPageLink = () => {
     const here = page;
     close(true);
     if (!here) return;
     // The whole address, https:// included, or Discord leaves it plain text (share-ending.js sourceLink).
-    const link = here.link;
+    const link = here.link || appLink;
     copyText(link).then((outcome) => {
       if (outcome === 'copied') toast('Link copied: ' + here.reference);
       else setFallback(link);
@@ -213,6 +215,8 @@ export function MoreMenuBtn() {
             ) : null}
             {page && page.link ? (
               <MenuRow icon="copy" label="Copy website link" sub={beforeDot(siteName(page.link))} onClick={copyPageLink} />
+            ) : appLink ? (
+              <MenuRow icon="copy" label="Copy link" sub={page.source.title || page.reference} onClick={copyPageLink} />
             ) : null}
             {canAutoScroll && typeof ctx.onAutoScroll === 'function' ? (
               <MenuRow icon="scroll" label="Auto-scroll" sub={ctx.autoScroll ? 'On' : 'Off'} onClick={() => { close(true); ctx.onAutoScroll(!ctx.autoScroll); }} />
