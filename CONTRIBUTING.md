@@ -113,6 +113,8 @@ on them through the same corpus objects. The contract and its one race class are
 | what your change can touch, of everything below | `npm run check` |
 | some of it, by name: a check, a walk, a test file | `npm run check -- lint tabs`, `npm run check -- list` for the names |
 | all of it | `npm run check -- all` (runs every night on `main`) |
+| every test of before 2026-12-31 (19,800), on today's app; nothing here changes | `npm run old-tests`; the old walks: `npm run old-tests walks` |
+| "bring back all the tests": they are back for good, in one commit | `npm run old-tests back`, then `npm run ship` |
 | all JS tests | `npm run test` (vitest; jsdom, fake-indexeddb, Testing Library) |
 | one file | `npx vitest run app/src/main/assets/src/stores/records.test.js` |
 | the built app walked in a real browser | `npm run walks -- NAME` |

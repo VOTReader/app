@@ -12,6 +12,7 @@
     "built": "node tools/built.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "old-tests": "node tools/old-tests.mjs",
     "test:clock": "node tools/test-clock.mjs",
     "lint": "npm run lint:globals && eslint app/src/main/assets/src app/src/main/assets/service-worker.js tools",
     "lint:fix": "npm run lint:globals && eslint app/src/main/assets/src app/src/main/assets/service-worker.js tools --fix",
