@@ -116,6 +116,7 @@ on them through the same corpus objects. The contract and its one race class are
 | all JS tests | `npm run test` (vitest; jsdom, fake-indexeddb, Testing Library) |
 | one file | `npx vitest run app/src/main/assets/src/stores/records.test.js` |
 | the built app walked in a real browser | `npm run walks -- NAME` |
+| a picture of every page (also `--light`, `--large`, `--width 360`) | `npm run pictures`, `npm run pictures -- NAME` |
 | Kotlin unit tests | `./gradlew :app:testDebugUnitTest` (JDK 21) |
 
 - Tests sit next to their source as `*.test.js(x)`. Tests of gate scripts and of the built bundles live in `tools/`.

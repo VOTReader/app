@@ -102,7 +102,7 @@ function installRest() {
  * @property {boolean} [drawn3d] with what the Scripture Web is drawn by; every other page is quicker without
  * @property {boolean} [still] the reader has asked for less motion (the default: pictures come to rest at once)
  * @property {string} [at] the address to open, "/" if none
- * @property {(url: string, req: any) => any} [net] the walk's own answer for an address outside (a puppeteer response), or null for walk-world.mjs's
+ * @property {(url: string, req: any) => any} [net] the walk's own answer for an address outside (a puppeteer response, or the promise of one), or null for walk-world.mjs's
  * @property {any} [before] runs in the page before the app
  */
 
@@ -147,10 +147,10 @@ export async function openApp(o = {}) {
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) fault('the console says: ' + m.text().slice(0, 300)); });
     page.on('dialog', (d) => { fault(`the browser's own box asks: ${d.message().slice(0, 120)}`); d.dismiss().catch(() => {}); });
     await page.setRequestInterception(true);
-    page.on('request', (r) => {
+    page.on('request', async (r) => {
       const u = r.url();
       if (u.startsWith(url) || /^(data|blob):/.test(u)) { r.continue(); return; }
-      const said = q.net && q.net(u, r);
+      const said = q.net && await q.net(u, r);
       if (said) r.respond(said); else r.continue({ url: `${url}/outside/${u.replace(/^\w+:\/\//, '')}` });   // nothing of the real world: walk-world.mjs
     });
     if (floor) await page.evaluateOnNewDocument(applyFloorShim, NEWER_THAN_FLOOR.map(([p]) => p));
@@ -286,7 +286,7 @@ async function belongings() {
     const g = mark(i, 'highlight', 'yellow', 0, 40);
     w.NoteStore.set(g, { color: 'yellow', fullText: at[i].text.slice(0, 40), keys: [at[i].key], body, notebookIds: i === 1 && book ? [book.id || book] : [] });
   }
-  w.persistLink({ type: 'letter', key: at[1].key, label: title, collection: 'two', letterId: id, text: at[1].text.slice(0, 40), preview: at[1].text.slice(0, 40), start: 0, end: 40 },
+  w.persistLink({ type: 'letter', key: at[1].key, label: title, collection: 'Volume Two', letterId: id, text: at[1].text.slice(0, 40), preview: at[1].text.slice(0, 40), start: 0, end: 40 },
     { type: 'bible', key: 'bible:john:15:5', label: 'John 15:5', bookId: 'john', chapter: 15, verse: 5, verseEnd: 5, preview: 'I am the vine, you are the branches.' });
   w.BookmarkStore.add({ id: 'b1', hlKey: at[0].key, label: title, thought: '' });
   const cv = document.createElement('canvas'); cv.width = 320; cv.height = 200; /** @type {any} */ (cv.getContext('2d')).fillRect(0, 0, 320, 200);
@@ -300,14 +300,14 @@ async function belongings() {
 /** In the page: the first thing that answers to `o` and can be pressed, and where; false while there is none. @param {any} o */
 function find(o) {
   const L = /** @type {any} */ (window).__look, root = L.root();
-  const ROLE = /** @type {any} */ ({ button: 'button,[role=button]', link: 'a[href],[role=link]', tab: '[role=tab]', item: '[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]', switch: '[role=switch]', field: 'input,textarea' });
+  const ROLE = /** @type {any} */ ({ button: 'button,[role=button]', link: 'a[href],[role=link]', tab: '[role=tab]', item: '[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]', switch: '[role=switch]', field: 'input,textarea', any: 'button,a[href],[role=button],[role=link],[role=tab],[role=menuitem],[role=menuitemradio],[role=switch]' });
   const all = [...root.querySelectorAll(o.css || ROLE[o.role] || `[role=${o.role}]`)].filter((e) => L.drawn(e) && !e.disabled);
   const re = o.name && new RegExp(o.name, o.flags);
   const e = re ? all.find((x) => re.test((x.getAttribute('aria-label') || x.textContent || '').trim().replace(/\s+/g, ' '))) : all[0];
   if (!e) return false;
   const at = () => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); };
   let r = e.getBoundingClientRect();
-  if (r.top < 60 || r.bottom > innerHeight - 90) { e.scrollIntoView({ block: 'center', behavior: 'instant' }); r = e.getBoundingClientRect(); }
+  if (r.top < 60 || r.bottom > innerHeight - 90 || r.left < 0 || r.right > innerWidth) { e.scrollIntoView({ block: 'center', behavior: 'instant' }); r = e.getBoundingClientRect(); }
   const key = at(), w = /** @type {any} */ (window); const was = w.__tapAt; w.__tapAt = { e, key };
   if (!was || was.e !== e || was.key !== key) return false;   // still on its way
   const lines = e.getClientRects(), q = lines.length ? lines[0] : r, x = Math.max(1, Math.min(innerWidth - 2, q.left + q.width / 2)), y = q.top + q.height / 2;

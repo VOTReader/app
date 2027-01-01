@@ -8,6 +8,7 @@
     "ship": "node tools/ship.mjs",
     "check": "node tools/check.mjs",
     "walks": "node tools/walks.mjs",
+    "pictures": "node tools/app-pictures.mjs",
     "build": "node tools/build.mjs",
     "built": "node tools/built.mjs",
     "test": "vitest run",
