@@ -1350,9 +1350,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               />
             )}
             {canFullScreen() && <SettingsRow
-              label="Double-tap for full screen"
+              label={byHand('Double-tap', 'Double-click') + ' for full screen'}
               desc="On an empty part of the page"
-              find="fullscreen click menu"
+              find="fullscreen click tap menu"
               checked={settings.doubleTapFullscreen !== false}
               onToggle={() => onToggle("doubleTapFullscreen")}
             />}
@@ -1493,7 +1493,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
         {/* Auto-scroll, on a screen inside Reading. */}
         <SettingsGroup sub={glance.autoscroll} {...groupProps('autoscroll')}>
-          {mode === 'screen' && <p className="ws1-note ws2-intro">Touch the screen to pause. Let go and it goes on.</p>}
+          {mode === 'screen' && <p className="ws1-note ws2-intro">{byHand('Touch the screen', 'Hold the mouse button')} to pause. Let go and it goes on.</p>}
           <div className="settings-card">
             <SettingsRow
               label="Auto-scroll button on reading pages"
