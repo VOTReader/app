@@ -806,7 +806,8 @@ export function createBackupFlow(ctx) {
         const mediaTotal = Array.isArray(parsed.media)
           ? parsed.media.reduce((s, m) => s + (m && typeof m.size === 'number' ? m.size : 0), 0) : 0;
         if (mediaTotal > 0 && navigator.storage && typeof navigator.storage.estimate === 'function') {
-          spaceNote = formatImportSpaceWarning(mediaTotal, await navigator.storage.estimate());
+          // Chrome that has cleared the site under the open page never answers this until it is started again: the restore goes on without the note.
+          spaceNote = formatImportSpaceWarning(mediaTotal, await Promise.race([navigator.storage.estimate(), new Promise((r) => { setTimeout(r, 2000, null); })]));
         }
       } catch (_e) { /* advisory only — never blocks the import */ }
 

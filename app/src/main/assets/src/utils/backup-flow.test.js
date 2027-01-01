@@ -23,6 +23,7 @@ const clearDownloadedAudio = vi.fn(async () => {});
 import { writeContainer, readContainer, isContainerMagic } from './backup-container.js';
 import { validateImportEnvelope, isNewerBackup } from './import-validators.js';
 import { summarizeBackupManifest, formatVerifyReport, describeBackupKinds } from './backup-verify.js';
+import { formatImportSpaceWarning } from './backup.js';
 
 const STORE_NAMES = [
   'AnnotationStore', 'NoteStore', 'BookmarkStore', 'LinkStore', 'ReadingPlanStore', 'NotebookStore', 'JournalStore',
@@ -442,6 +443,19 @@ describe('Import (web)', () => {
     expect(globalThis.applyV3).not.toHaveBeenCalled();
     expect(globalThis.__freezePersistState).not.toHaveBeenCalled();
     expect(ctx.reloadPendingRef.current).toBe(false);
+  });
+
+  // Chrome that has cleared the site under the open page answers no estimate() until it is started again: the restore of a backup with a photo waited for it for good (12-31).
+  it('a backup with a photo is asked about though the browser never says how much room there is', async () => {
+    put('formatImportSpaceWarning', formatImportSpaceWarning);
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { estimate: () => new Promise(() => {}) } });
+    ctx.confirmImport.mockResolvedValue(false);
+    bridge.pickImportFile.mockResolvedValue(await votbakFile({ ...MANIFEST, media: [{ id: 'm1', type: 'image', mime: 'image/jpeg', size: 10 }] }));
+    const done = createBackupFlow(ctx).importPersonalData();
+    for (let i = 0; i < 60 && !ctx.confirmImport.mock.calls.length; i++) { await new Promise((r) => { globalThis.setImmediate(r); }); vi.advanceTimersByTime(100); }
+    delete navigator.storage;
+    expect(ctx.confirmImport).toHaveBeenCalledTimes(1);
+    await done;
   });
 
   it('a file that can no longer be read once he confirms: nothing is touched, and he is asked to pick it again', async () => {

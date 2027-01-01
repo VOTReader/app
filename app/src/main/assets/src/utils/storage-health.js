@@ -506,7 +506,8 @@ async function _assessImpl() {
   /** @type {boolean | null} */
   var persisted = null;
 
-  try { estimate = await storage.estimate(); } catch (_e) { /* best-effort */ }
+  // (no answer at all once Chrome has cleared the site under the open page, until Chrome itself is started again)
+  try { estimate = await Promise.race([storage.estimate(), new Promise(function (r) { setTimeout(r, 5000, null); })]); } catch (_e) { /* best-effort */ }
   try {
     persisted = (typeof storage.persisted === 'function')
       ? await storage.persisted()
