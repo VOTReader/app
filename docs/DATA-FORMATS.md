@@ -182,7 +182,7 @@ As its PDF prints it: the wording, the order of the notes and their quotation ma
 - `MATTHEW_NKJV`: the words each `cite` opens, under exactly that key, verse numbers as `"19. text 20. text"`. A passage of Matthew has
   the study's own words and ends in `(The Scriptures of Truth)`, in the key or, in a compound, in its part's label; all others are the NKJV.
 
-### Where a poem's lines begin (lines-<edition>.json)
+### Where a poem's lines and the paragraphs begin (lines-<edition>.json)
 
 A verse is one string, so its printed lines are kept beside it, never in it: `lines-nkjv.json` (with the restored-name
 NKJV's own places), `-web`, `-hnv`, `-asv`, `-bsb`, `-net`, `-lsv`. Places come only from the publisher's own page or file (the
@@ -196,6 +196,11 @@ Song of Solomon names who speaks (`<Friends>` in a verse's code): drawn above hi
 the code of a verse, "1TA18A25"); `tools/gen-verse-lines.test.js` fails when a verse's words change under its lines: run
 the generator again, or that verse's lines may begin at the wrong word. No CORPUS_VERSION bump: the texts are untouched.
 
+`paras` in the same file says which verses begin a paragraph, for Settings > Reading > Verses in paragraphs: "4 7-9v 10:45" is a
+paragraph at 4, verses 7 to 9 each on a line of their own (a poem's), and a paragraph inside 10, at its 45th character. The NKJV's, WEB's,
+HNV's, ASV's, BSB's and NET's come out of the same pages and files as their lines. The others' stand in `tools/bible-paragraphs.tsv`, whose
+head says where each was read; a star marks a borrowed one. In a Bible without `paras` each verse stands by itself.
+
 ### One translation more, or one less
 
 The app's translations are one list, `TRANSLATION_OPTIONS` in `index.html`, a line each. The sheet "Bible translation", Compare, the
@@ -204,7 +209,8 @@ downloads and their size, the credits on About, the service worker, the tools an
 - **One less:** delete its line, then `npx vitest run tools/translation-lines.test.js`. The test names every file that is left of it, and
   what was made from its words.
 - **One more:** put its text in `src/data/bible-<id>.js`, in the shape of the others and with the KJV's verse numbers, and add its line.
-  The same test names what is still missing, each with the command that makes it.
+  The same test names what is still missing, each with the command that makes it. Its paragraphs come from its publisher's file, or from
+  rows of its own in `tools/bible-paragraphs.tsv`; a Bible that marks none can have the LSV's, the starts most Bibles share.
 - **Both:** then `npm run build`. Nobody downloads anything again: a text that only came or went leaves CORPUS_VERSION as it is.
 - **A line:** `id`; `label`, its short name; `desc`, "Name of the translation — what it is"; `mb`, the size of its files. Where they apply:
   `base`, it holds only the verses that differ from that one; `ot: true`, it is only an Old Testament (a list is never that alone: the

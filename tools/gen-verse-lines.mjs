@@ -1,10 +1,11 @@
 // @ts-nocheck
 /* ═══════════════════════════════════════════════════════════════════════
-   tools/gen-verse-lines.mjs — where the lines of a poetic verse begin, as its publisher prints them (2026-12-24)
+   tools/gen-verse-lines.mjs — where the lines of a poetic verse begin, and where paragraphs do, as the publisher prints them
    ═══════════════════════════════════════════════════════════════════════
    The Bible's files hold every verse as one run of words, so the Psalms, the prophets and every song in the history
    books stood as paragraphs. The words stay as they are, byte for byte: this writes app/src/main/assets/lines-<edition>.json,
-   the places in each verse's own string where a printed line begins (read by src/ui/components/VerseLines.jsx).
+   the places in each verse's own string where a printed line begins (read by src/ui/components/VerseLines.jsx), and the verses
+   that begin a paragraph (read there too, for Settings > Reading > Verses in paragraphs).
 
    NOTHING IS GUESSED. A line is taken only from a page or file of the edition's own publisher:
      NKJV            the pages of BibleGateway, which print Thomas Nelson's lines and stanzas (that edition has no
@@ -18,6 +19,8 @@
    the verses, not in them, so no verse and no mark moves; the Reina-Valera's likewise. A verse whose words are not the source's is listed, not repaired.
    What stands on a row of its own in those four and the Reina-Valera (a Psalm's title in the verse, a letter of Psalm 119, the note at
    the end of a letter) is in tools/bible-rows.tsv, word for word, with where it was read.
+   The paragraphs of the NKJV, WEB, HNV, ASV, BSB and NET come out of the same pages and files as their lines; those of the others
+   stand in tools/bible-paragraphs.tsv, whose head says where each was read and which are borrowed.
 
    Usage:  node tools/gen-verse-lines.mjs --fetch DIR [web ...]   (the sources, at the sites' own pace: about an hour for all)
            node tools/gen-verse-lines.mjs --from DIR [web ...]    (write lines-*.json, and DIR/report.json)
@@ -27,6 +30,9 @@
    A chapter is one string, its verses parted by ';': the verse's number, then a letter for each line and where it
    begins, counted from the line before it. 'T' a Psalm's title, 'P' words that run on as prose, 'A' 'B' 'C' the levels of
    a poem, '+' a stanza's space before it, '<Friends>' who speaks from it on (the HNV's Song of Solomon). Psalm 23:1, "1TA18A29": a title, then lines at 18 and at 47.
+   `paras` has a chapter as the verses that do not run on from the one before, parted by spaces: "4 7-9v 10:45" says that 4 begins a
+   paragraph, 7, 8 and 9 stand on a line of their own (a poem's verses, a list's rows), and a paragraph begins inside 10, at 45.
+   That verse 1 begins one is understood.
    ═══════════════════════════════════════════════════════════════════════ */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,11 +65,10 @@ const KJV = { 'eng-kjv2006': EBIBLE + 'eng-kjv2006_usfm.zip' };
 const RVR = 'rvr1960';
 /** Where the page names who speaks in the Song of Solomon: five of the HNV's names stood inside its verses until c86. */
 const SAID = ['hnv'];
-/** The app's translations that are read in verses' lines: every one but the Hebrew and Greek. */
-export const EDITIONS = translationLines().map((o) => o.id).filter((c) => c !== 'orig');
+export const EDITIONS = translationLines().map((o) => o.id);
 /** The NKJV's file holds the restored-name NKJV's lines too: `restored`, the verses where they begin elsewhere. The KJV's likewise. */
 const RESTORED = Object.fromEntries(translationLines().filter((o) => o.base).map((o) => [o.id, o.base]));
-/** Those whose publisher marks no lines: their rows, if they have any, are told by tools/bible-rows.tsv. */
+/** Those whose publisher marks no lines: their rows, if they have any, are told by tools/bible-rows.tsv, their paragraphs by tools/bible-paragraphs.tsv. */
 const ROWS = EDITIONS.filter((c) => c !== 'nkjv' && !SOURCES[c] && !RESTORED[c]);
 export const fileOf = (code) => path.join(ASSETS, `lines-${RESTORED[code] || code}.json`);
 
@@ -106,7 +111,7 @@ function collector() {
       const v = ((verses[c] ||= {})[n] ||= []);
       const last = v[v.length - 1];
       if (!text.trim()) { if (last && !fresh) last.text += text; return; }
-      if (fresh || !last) { v.push({ kind, gap: gap && fresh, text, list, ...(who ? { who } : null) }); gap = false; fresh = false; who = ''; }
+      if (fresh || !last) { v.push({ kind, gap: gap && fresh, start: fresh, text, list, ...(who ? { who } : null) }); gap = false; fresh = false; who = ''; }
       else last.text += text;
     },
   };
@@ -253,14 +258,22 @@ export const mayStart = (text, i) => i === 0 || (i > 0 && i < text.length && /[\
  */
 export function place(pieces, text) {
   if (!pieces.some((p) => p.kind !== 'P' && !(p.list && pieces.length === 1))) return null;
+  const { at, lost } = lay(pieces, text);
+  return { lines: pieces.flatMap(({ kind, gap, who }, i) => (at[i] < 0 ? [] : [{ kind, gap, at: at[i], ...(who ? { who } : null) }])), lost };
+}
+
+/** The place of each piece in the app's text, -1 for one that is lost. */
+function lay(pieces, text) {
+  const places = [0], lost = [];
+  if (pieces.length === 1) return { at: places, lost };
   const app = wordsOf(text);
   const own = [], starts = [];
   for (const p of pieces) { starts.push(own.length); own.push(...wordsOf(p.text)); }
   const to = match(own, app);
-  const lines = [], lost = [];
+  let last = 0;
   pieces.forEach((p, i) => {
-    const who = p.who ? { who: p.who } : null;
-    if (i === 0) { lines.push({ kind: p.kind, gap: p.gap, at: 0, ...who }); return; }
+    if (i === 0) return;
+    places[i] = -1;
     let k = starts[i] - 1, j = starts[i];
     if (j >= own.length) { lost.push(p.text.trim()); return; }
     while (k >= 0 && to[k] < 0) k--;
@@ -273,10 +286,20 @@ export function place(pieces, text) {
       for (let w = Math.max(from, 1); w <= till; w++) if (/[,;:.!?…)—–][”’"')\]]*\s*$/.test(text.slice(app[w - 1].at, app[w].at))) stops.push(app[w].at);
       if (stops.length === 1) at = stops[0];
     }
-    if (at <= lines[lines.length - 1].at || !mayStart(text, at)) { lost.push(p.text.trim()); return; }
-    lines.push({ kind: p.kind, gap: p.gap, at, ...who });
+    if (at <= last || !mayStart(text, at)) { lost.push(p.text.trim()); return; }
+    places[i] = last = at;
   });
-  return { lines, lost };
+  return { at: places, lost };
+}
+
+/**
+ * How a verse begins, and where in it a paragraph does, prose after prose: '' a paragraph, 'v' a line of its own, a number the place. None: it runs on.
+ * @returns {(string | number)[]}
+ */
+export function startsOf(pieces, text) {
+  const [first] = pieces, { kind } = pieces.find((p) => p.kind !== 'T') || first, { at } = lay(pieces, text);
+  const begins = first.kind === 'T' || (kind === 'P' ? first.start : first.gap) ? [''] : kind === 'P' ? [] : ['v'];
+  return [...begins, ...pieces.flatMap((p, i) => (i && p.start && p.kind === 'P' && pieces[i - 1].kind === 'P' && at[i] > 0 ? [at[i]] : []))];
 }
 
 /** Are the source's words the app's, all of them, in order? */
@@ -300,31 +323,66 @@ export function parseChapter(s) {
   return out;
 }
 
-/** What the places were counted in: a hash of the strings of every verse in the file. */
-export function textHash(books, text) {
+/** A chapter's starts, verse -> startsOf, as the file holds them: "4 7-9v 10:45". */
+export function encodeStarts(verses) {
+  const out = [];
+  for (const [n, starts] of Object.entries(verses)) for (const s of starts) {
+    const last = out[out.length - 1];
+    if (typeof s === 'number') out.push({ said: `${n}:${s}` });
+    else if (+n > 1 && last && last.kind === s && last.to === n - 1) last.to = +n;
+    else if (+n > 1) out.push({ kind: s, from: +n, to: +n });
+  }
+  return out.map((o) => o.said || o.from + (o.to > o.from ? '-' + o.to : '') + o.kind).join(' ');
+}
+export function parseStarts(s) {
+  const out = {};
+  for (const [, from, to, line, at] of (s || '').matchAll(/(\d+)(?:-(\d+))?(v?)(?::(\d+))?(?= |$)/g)) for (let n = +from; n <= +(to || from); n++) (out[n] ||= []).push(at ? +at : line);
+  return out;
+}
+
+/** What the places were counted in: a hash of the strings of every verse that has one. */
+export function textHash(books, text, paras = {}) {
   const h = crypto.createHash('sha256');
-  for (const [b, chs] of Object.entries(books)) chs.forEach((s, i) => { for (const n of Object.keys(parseChapter(s))) h.update(`${b}:${i + 1}:${n}:${text[b]?.[i + 1]?.[n]}\n`); });
+  const all = (/** @type {any} */ of, /** @type {(s: string) => string[]} */ verses) => { for (const [b, chs] of Object.entries(of)) chs.forEach((s, i) => { for (const n of verses(s)) h.update(`${b}:${i + 1}:${n}:${text[b]?.[i + 1]?.[n]}\n`); }); };
+  all(books, (s) => Object.keys(parseChapter(s)));
+  all(paras, (s) => Object.entries(parseStarts(s)).filter(([, starts]) => starts.some(Number)).map(([n]) => n));
   return h.digest('hex').slice(0, 16);
 }
 
 /** The verses as a file holds them: book -> its chapters. */
-function booksOf(verses) {
+function booksOf(verses, chapter = (/** @type {any} */ vs) => Object.entries(vs).map(([n, lines]) => n + encode(lines)).join(';')) {
   const books = {};
   for (const [b, , chapters] of BIBLE_BOOKS) {
     const chs = [];
-    for (let c = 1; c <= chapters; c++) chs.push(Object.entries(verses[b]?.[c] || {}).map(([n, lines]) => n + encode(lines)).join(';'));
+    for (let c = 1; c <= chapters; c++) chs.push(chapter(verses[b]?.[c] || {}));
     while (chs.length && !chs[chs.length - 1]) chs.pop();
     if (chs.length) books[b] = chs;
   }
   return books;
 }
 
-function write(code, verses, text, source, restored = null) {
-  const books = booksOf(verses);
-  const body = JSON.stringify({ about: 'GENERATED by tools/gen-verse-lines.mjs: do not edit. Where the lines of a poetic verse begin in its own string, as ' + source + '.', text: textHash(books, text), books, ...restored }, null, 0)
+function write(code, { verses, starts, text }, source, restored = null) {
+  const books = booksOf(verses), paras = listed(code) || booksOf(starts, encodeStarts);
+  const body = JSON.stringify({ about: 'GENERATED by tools/gen-verse-lines.mjs: do not edit. Where the lines of a poetic verse begin in its own string, and the paragraphs, as ' + source + '.', text: textHash(books, text, paras), books, paras, ...restored }, null, 0)
     .replace(/"(\w[\w-]*)":\[/g, '\n"$1":[') + '\n';
   fs.writeFileSync(fileOf(code), body);
   return body.length;
+}
+
+/** An edition's paragraphs from tools/bible-paragraphs.tsv (a borrowed one has a star there), or null when it has none in it. */
+export function listed(code, list = fs.readFileSync(path.join(ROOT, 'tools/bible-paragraphs.tsv'), 'utf8')) {
+  const rows = list.split(/\r?\n/).map((l) => l.split('\t')).filter(([of]) => of === code);
+  return rows.length ? Object.fromEntries(rows.map(([, b, chapters]) => [b, chapters.replace(/\*/g, '').split(';')])) : null;
+}
+
+/** The paragraphs of a restored-name Bible's own verses, as the page finds them: a chapter of `restoredParas`, else the other's. */
+function restoredStarts(file, text) {
+  const out = {};
+  for (const [b, chs] of Object.entries(text)) for (const [c, vs] of Object.entries(chs)) {
+    const starts = parseStarts(file.restoredParas?.[b]?.[c - 1] || file.paras?.[b]?.[c - 1]);
+    for (const n of Object.keys(vs)) if (starts[n]) ((out[b] ||= {})[c] ||= {})[n] = starts[n];
+  }
+  return booksOf(out, encodeStarts);
 }
 
 /** A restored-name Bible's own verses, as the page finds their lines: `restored`, else the other's. */
@@ -339,7 +397,7 @@ function restoredLines(file, text) {
 
 /** Every way a file can be wrong about the text it stands beside. @returns {string[]} */
 export function problems(code, file = JSON.parse(fs.readFileSync(fileOf(code), 'utf8')), text = appText(code)) {
-  const out = [], json = RESTORED[code] ? { books: booksOf(restoredLines(file, text)), text: file.restoredText } : file;
+  const out = [], json = RESTORED[code] ? { books: booksOf(restoredLines(file, text)), paras: restoredStarts(file, text), text: file.restoredText } : file;
   for (const [b, chs] of Object.entries(json.books)) chs.forEach((s, i) => {
     for (const [n, lines] of Object.entries(parseChapter(s))) {
       const ref = `${code} ${b} ${i + 1}:${n}`, t = text[b]?.[i + 1]?.[n];
@@ -348,7 +406,16 @@ export function problems(code, file = JSON.parse(fs.readFileSync(fileOf(code), '
       lines.forEach((l, k) => { if (!mayStart(t, l.at) || (k && l.at <= lines[k - 1].at)) out.push(`${ref} has a line inside a word at ${l.at}`); });
     }
   });
-  if (json.text !== textHash(json.books, text)) out.push(`${code}: a verse's words changed since its lines were taken; run node tools/gen-verse-lines.mjs --from DIR`);
+  for (const [b, chs] of Object.entries(json.paras || {})) chs.forEach((s, i) => {
+    let was = 0;
+    for (const [n, starts] of Object.entries(parseStarts(s))) {
+      const t = text[b]?.[i + 1]?.[n];
+      if (!t || starts.some((at, k) => Number(at) && (!mayStart(t, at) || at <= Number(starts[k - 1] || 0)))) out.push(`${code} ${b} ${i + 1}:${n} has a paragraph where none can begin`);
+      was++;
+    }
+    if (s.split(' ').filter(Boolean).length && !was) out.push(`${code} ${b} ${i + 1}: "${s}" says nothing`);
+  });
+  if (json.text !== textHash(json.books, text, json.paras)) out.push(`${code}: a verse's words changed since its lines were taken; run node tools/gen-verse-lines.mjs --from DIR`);
   return out;
 }
 
@@ -435,7 +502,7 @@ export function sourcesOf(code, dir) {
 function layNet(books) {
   const c2 = books['2corinthians'][13], greet = c2[12][0].text.indexOf('All the saints greet you.');
   c2[14] = c2[13];
-  c2[13] = [{ ...c2[12][0], text: c2[12][0].text.slice(greet) }];
+  c2[13] = [{ ...c2[12][0], start: false, text: c2[12][0].text.slice(greet) }];
   c2[12][0].text = c2[12][0].text.slice(0, greet);
   const { 12: r12, 13: r13 } = books.revelation, stood = r12[17][0].text.indexOf('And the dragon stood on the sand');
   r13[1][0].text = r12[17][0].text.slice(stood).trim() + ' ' + r13[1][0].text;
@@ -461,13 +528,14 @@ function layLsv(books) {
 
 export function build(code, dir) {
   const text = appText(code), sources = sourcesOf(code, dir);
-  const verses = {}, rep = { code, checked: 0, inLines: 0, lines: 0, differ: [], lost: [], absent: [] };
+  const verses = {}, starts = {}, rep = { code, checked: 0, inLines: 0, lines: 0, differ: [], lost: [], absent: [] };
   for (const [b, , chapters] of BIBLE_BOOKS) for (let c = 1; c <= chapters; c++) for (const [n, t] of Object.entries(text[b]?.[c] || {})) {
     const ref = `${b} ${c}:${n}`, found = sources.map((s) => s[b]?.[c]?.[n]).filter(Boolean);
     if (!found.length) { rep.absent.push(ref); continue; }
     rep.checked++;
-    const tried = found.map((pieces) => ({ ...place(pieces, t), same: sameWords(pieces, t) }));
+    const tried = found.map((pieces) => ({ ...place(pieces, t), same: sameWords(pieces, t), pieces }));
     const p = tried.find((x) => x.same) || tried.find((x) => x.lost && !x.lost.length) || tried.find((x) => x.lines) || tried[0];
+    ((starts[b] ||= {})[c] ||= {})[n] = startsOf(p.pieces, t);
     if (!p.lines) continue;
     if (!SAID.includes(code)) for (const l of p.lines) delete l.who;
     if (!p.same) rep.differ.push(ref);
@@ -476,14 +544,15 @@ export function build(code, dir) {
     if (p.lost.length) rep.lost.push(ref + ' ' + p.lost.join(' / '));
     ((verses[b] ||= {})[c] ||= {})[n] = p.lines;
   }
-  return { verses, text, rep };
+  return { verses, starts, text, rep };
 }
 
-/** The restored-name NKJV: the NKJV's lines, found again in its own strings. */
-export function follow(base, baseText, own) {
-  const verses = {}, rep = { code: 'rnkjv', checked: 0, inLines: 0, lines: 0, differ: [], lost: [], absent: [] };
+/** The restored-name NKJV: the NKJV's lines and the paragraphs that begin inside its verses, found again in its own strings. */
+export function follow(base, baseText, own, baseStarts = {}) {
+  const verses = {}, starts = structuredClone(baseStarts), rep = { code: 'rnkjv', checked: 0, inLines: 0, lines: 0, differ: [], lost: [], absent: [] };
   for (const [b, chs] of Object.entries(own)) for (const [c, vs] of Object.entries(chs)) for (const [n, t] of Object.entries(vs)) {
-    const lines = base[b]?.[c]?.[n], was = baseText[b]?.[c]?.[n];
+    const lines = base[b]?.[c]?.[n], was = baseText[b]?.[c]?.[n], inside = (starts[b]?.[c]?.[n] || []).filter(Number);
+    if (inside.length) starts[b][c][n] = startsOf([0, ...inside].map((at, i) => ({ kind: 'P', start: !!i, text: was.slice(at, inside[i]) })), t).concat(starts[b][c][n].filter((s) => !Number(s))).sort((x, y) => Number(!!Number(x)) - Number(!!Number(y)) || x - y);
     if (!lines) continue;
     rep.checked++;
     const p = place(lines.map((l, i) => ({ kind: l.kind, gap: l.gap, text: was.slice(l.at, lines[i + 1] ? lines[i + 1].at : undefined) })), t);
@@ -492,7 +561,7 @@ export function follow(base, baseText, own) {
     if (p.lost.length) rep.lost.push(`${b} ${c}:${n} ${p.lost.join(' / ')}`);
     ((verses[b] ||= {})[c] ||= {})[n] = p.lines;
   }
-  return { verses, rep };
+  return { verses, starts, rep };
 }
 
 /** The titles of the KJV's Psalms, 1 to 150, '' for none: only from a file whose Psalms are the app's, word for word. */
@@ -539,10 +608,10 @@ export function rowsOf(code, text, list = fs.readFileSync(path.join(ROOT, 'tools
 /** Writes them; the titles the KJV's and the RVR's files hold stay as they are. */
 function writeRows() {
   for (const code of ROWS) {
-    const text = appText(code), books = booksOf(rowsOf(code, text)), had = fs.existsSync(fileOf(code)) ? JSON.parse(fs.readFileSync(fileOf(code), 'utf8')) : {};
+    const text = appText(code), books = booksOf(rowsOf(code, text)), paras = listed(code) || undefined, had = fs.existsSync(fileOf(code)) ? JSON.parse(fs.readFileSync(fileOf(code), 'utf8')) : {};
     const own = Object.keys(RESTORED).find((r) => RESTORED[r] === code), its = own && appText(own), restored = own && booksOf(rowsOf(own, its));
-    const file = { about: (had.titles ? had.about.replace(/ What stands on.*/, '') : 'GENERATED by tools/gen-verse-lines.mjs: do not edit.') + ' What stands on a row of its own in a verse, from tools/bible-rows.tsv.', text: textHash(books, text), books };
-    if (own) Object.assign(file, { restoredText: textHash(booksOf(restoredLines({ books, restored }, its)), its), restored });
+    const file = { about: (had.titles ? had.about.replace(/ What stands on.*/, '') : 'GENERATED by tools/gen-verse-lines.mjs: do not edit.') + ' What stands on a row of its own in a verse, from tools/bible-rows.tsv, and the paragraphs, from tools/bible-paragraphs.tsv.', text: textHash(books, text, paras), books, paras };
+    if (own) Object.assign(file, { restoredText: textHash(booksOf(restoredLines({ books, restored }, its)), its, restoredStarts({ paras }, its)), restored });
     if (had.titles) file.titles = had.titles;
     fs.writeFileSync(fileOf(code), JSON.stringify(file).replace(/"(\w[\w-]*)":(?=[[{])/g, '\n"$1":').replace(/(\n"titles":.*)$/s, (t) => t.replace(/","/g, '",\n"')) + '\n');
     console.log(`${code}: ${Object.values(books).flat().join(';').split(';').filter(Boolean).length} rows, ${fs.statSync(fileOf(code)).size} bytes`);
@@ -563,18 +632,20 @@ function main(dir, only) {
   const say = (rep, size) => { reports.push(rep); console.log(`${rep.code}: ${rep.inLines} verses in ${rep.lines} lines, ${rep.checked} compared, ${rep.differ.length} with other words, ${rep.lost.length} with a line not placed, ${rep.absent.length} not in the source, ${size} bytes`); };
   for (const code of Object.keys(SOURCES).filter((c) => EDITIONS.includes(c) && (!only.length || only.includes(c)))) {
     const e = build(code, dir);
-    say(e.rep, write(code, e.verses, e.text, `${Object.keys(SOURCES[code]).join(', ')} (${new URL(Object.values(SOURCES[code]).at(-1)).host}) marks them`));
+    say(e.rep, write(code, e, `${Object.keys(SOURCES[code]).join(', ')} (${new URL(Object.values(SOURCES[code]).at(-1)).host}) marks them`));
   }
   if (!only.length) theRest(dir, say);
   fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(reports, null, 1));
 }
 
 function theRest(dir, say) {
-  const nkjv = build('nkjv', dir), own = RESTORED.rnkjv ? appText('rnkjv') : {}, r = follow(nkjv.verses, nkjv.text, own), moved = {};
+  const nkjv = build('nkjv', dir), own = RESTORED.rnkjv ? appText('rnkjv') : {}, r = follow(nkjv.verses, nkjv.text, own, nkjv.starts), moved = {};
   for (const [b, chs] of Object.entries(r.verses)) for (const [c, vs] of Object.entries(chs)) for (const [n, lines] of Object.entries(vs)) {
     if (encode(lines) !== encode(nkjv.verses[b][c][n])) ((moved[b] ||= {})[c] ||= {})[n] = lines;
   }
-  const size = write('nkjv', nkjv.verses, nkjv.text, 'BibleGateway prints the New King James Version', { restoredText: textHash(booksOf(r.verses), own), restored: booksOf(moved) });
+  const paras = booksOf(nkjv.starts, encodeStarts);
+  const its = Object.fromEntries(Object.entries(booksOf(r.starts, encodeStarts)).map(([b, chs]) => [b, chs.map((s, i) => (s === paras[b][i] ? '' : s))]).filter(([, chs]) => chs.some(Boolean)));
+  const size = write('nkjv', nkjv, 'BibleGateway prints the New King James Version', { restoredText: textHash(booksOf(r.verses), own, restoredStarts({ paras, restoredParas: its }, own)), restored: booksOf(moved), restoredParas: its });
   say(nkjv.rep, size);
   say(r.rep, size);
   if (TITLED.kjv) writeTitles('kjv', kjvTitles(dir), Object.keys(KJV)[0] + ' (ebible.org)');

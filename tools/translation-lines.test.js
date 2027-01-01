@@ -68,10 +68,11 @@ function missing(lines, turnedIn = turned) {
         }
       }
     }
-    if (o.id !== 'orig') {
-      const poems = `lines-${o.base || o.id}.json`;
-      if (!existsSync(resolve(ASSETS, poems))) say(`no ${poems}: node tools/gen-verse-lines.mjs --rows`);
-      else if (!worker.includes(`  './${poems}',`)) say(`the service worker does not keep ${poems} yet: npm run build`);
+    const laid = `lines-${o.base || o.id}.json`;
+    if (!existsSync(resolve(ASSETS, laid))) say(`no ${laid}: node tools/gen-verse-lines.mjs --rows`);
+    else {
+      if (!worker.includes(`  './${laid}',`)) say(`the service worker does not keep ${laid} yet: npm run build`);
+      if (!JSON.parse(read(laid)).paras) say('its paragraphs are told nowhere: its rows in tools/bible-paragraphs.tsv (docs/DATA-FORMATS.md), then node tools/gen-verse-lines.mjs --rows');
     }
     if (!SUMS[o.id]) say('no sums of its text: node tools/bible-mends.mjs --sums');
   }
