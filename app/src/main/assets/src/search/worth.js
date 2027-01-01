@@ -60,18 +60,24 @@ const FILE = dataFile(setWorth);
 export const setWorthSource = FILE.source;
 export const worthReady = FILE.ready;
 
+/** A word's stem, with the last e that makes a short word another ("rape" and "rap", "care" and "car"). @param {string} w */
+const stem = (w) => { const k = lemma(w), e = MUTE.exec(w); return e && e[1] === k ? k + 'e' : k; };
+const MUTE = /^([^aeiou]*[aeiou][^aeiouwxy])(?:e[sd]?|ing)$/;
 /** A topic's name as it is looked up: its words without the small ones, each by its stem ("forgiving myself" is
  *  "forgive yourself"). @param {string} s */
-export function topicKey(s) {
+export const topicKey = (s) => topicWordsOf(s).map((w) => stem(w.replace(/ness$/, ''))).join(' ');
+/** ...and as it is typed, where names with one stem are of two things ("smoke" and "smoking"). @param {string} s */
+export const ownKey = (s) => '=' + topicWordsOf(s).join(' ');
+/** @param {string} s */
+function topicWordsOf(s) {
   const D = searchData();
-  return String(s || '').toLowerCase().replace(/['\u2018\u2019]/g, '').replace(/\b(?:my|one|him|her|our|them)sel(?:f|ves)\b/g, 'yourself').split(/[^a-z0-9]+/)
-    .filter((w) => w && !D.STOP_WORDS_TRIMMED.has(w)).map((w) => lemma(w.replace(/ness$/, ''))).join(' ');
+  return String(s || '').toLowerCase().replace(/['\u2018\u2019]/g, '').replace(/\b(?:my|one|him|her|our|them)sel(?:f|ves)\b/g, 'yourself').split(/[^a-z0-9]+/).filter((w) => w && !D.STOP_WORDS_TRIMMED.has(w));
 }
 
 /** The topic's verses, best first, as 'book:chapter:verse'. @param {string} topic @returns {string[]} */
 export function topicVerses(topic) {
-  const key = topicKey(topic);
-  return versesOf(TABLE && Object.prototype.hasOwnProperty.call(TABLE.topics, key) ? TABLE.topics[key] : '');
+  const key = [ownKey(topic), topicKey(topic)].find((k) => TABLE && Object.prototype.hasOwnProperty.call(TABLE.topics, k));
+  return versesOf(key && TABLE ? TABLE.topics[key] : '');
 }
 /** @param {string} list  as search-worth.json has them */
 export function versesOf(list) {
@@ -93,7 +99,7 @@ const NOT = /\b(?:(?:do|does|did|is|are|was|were|have|has|had|ca|wo|could|would|
 export function subjectKey(q) {
   /** @type {string[]} */ const out = [];
   for (const w of q.toLowerCase().replace(/['\u2018\u2019]/g, '').replace(/\bim\b/g, 'i am').replace(/\bwanna\b/g, 'want to').replace(NOT, 'not').split(/[^a-z0-9]+/)) {
-    const k = LIGHT.test(w) ? '' : AM.test(w) ? 'am' : lemma(w);
+    const k = LIGHT.test(w) ? '' : AM.test(w) ? 'am' : stem(w);
     if (k && k !== out[out.length - 1]) out.push(k);
   }
   return out.join(' ');

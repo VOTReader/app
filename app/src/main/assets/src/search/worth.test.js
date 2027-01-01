@@ -4,7 +4,7 @@ import SHIPPED from '../../search-worth.json';
 import './search-tables.fixture.js';
 import { byWorth, isTopicWord, keepTopic, setWorth, standing, topicKey, topicVerses, topicWords, worthOf } from './worth.js';
 
-const T = { worth: { genesis: ['0a'], matthew: ['z0'], psalms: ['55'] }, topics: { worry: '1.1.1 2.1.2', 'end tim': '0.1.2' } };
+const T = { worth: { genesis: ['0a'], matthew: ['z0'], psalms: ['55'] }, topics: { worry: '1.1.1 2.1.2', 'end time': '0.1.2' } };
 /** The run's state as the stages hand it on: five texts found by the words, a letter among the verses. */
 const run = (/** @type {any} */ over = {}) => {
   const verse = (bookId, chapterNum, verseNum) => ({ kind: 'verse', bookId, chapterNum, verseNum });
@@ -214,6 +214,13 @@ describe('the shipped table', () => {
     expect(topicVerses('constructor')).toEqual([]);
     expect(topicVerses('Tithing').slice(0, 2)).toContain('malachi:3:8');
     expect(topicVerses('worrying')).toContain('philippians:4:6');
+  });
+  it('two words a letter apart, and two things by one word, have each their own ("care" opened with the verses for "car")', () => {
+    setWorth(SHIPPED);
+    expect(topicVerses('care')[0]).toBe('1peter:5:7');
+    expect(topicVerses('cars')).not.toContain('1peter:5:7');
+    expect(topicVerses('rape').slice(0, 3)).toContain('deuteronomy:22:25');
+    expect(topicVerses('smoking')[0]).toBe('1corinthians:6:19');
   });
   it('counts the Bible\'s 31,102 verses, and every topic names verses in it', () => {
     const n = Object.values(SHIPPED.worth).flat().reduce((a, c) => a + c.length, 0);

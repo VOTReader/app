@@ -30,6 +30,9 @@ const OUT = path.join(ASSETS, 'search-worth.json');
 const CITED = 0.7;
 /** Verses kept for a topic; the most words in its name. */
 const MOST = 10;
+/** How many of its first verses tell whether two names are of one thing. With a mean share over THIN few people voted on it. */
+const HEAD = 8;
+const THIN = 3.6;
 const NAME_WORDS = 3;
 /** A passage from verse 1 this long is a chapter; how far past a passage's opening verse its best is looked for. */
 const CHAPTER = 14;
@@ -43,7 +46,7 @@ const g = /** @type {any} */ (globalThis);
 loadCorpus();
 vm.runInThisContext(fs.readFileSync(path.join(ASSETS, 'src/data/scripture-web-data.js'), 'utf8'));
 const { decodeGraph } = await import(pathToFileURL(path.join(ASSETS, 'src/utils/scripture-web/decode.js')).href);
-const { ofSelf, subjectKey, topicKey, WORTH_STEP } = await import(pathToFileURL(path.join(ASSETS, 'src/search/worth.js')).href);
+const { ofSelf, ownKey, subjectKey, topicKey, WORTH_STEP } = await import(pathToFileURL(path.join(ASSETS, 'src/search/worth.js')).href);
 const table = buildVerseTable(g.BOOKS);
 const G = decodeGraph(g.SCRIPTURE_WEB_DATA);
 if (G.total !== table.total) throw new Error(`the web counts ${G.total} verses, the Bible ${table.total}`);
@@ -79,6 +82,9 @@ for (const line of fs.readFileSync(VOTES, 'utf8').split('\n').slice(1)) {
   l?.push([osis, Number(score)]);
 }
 /** @type {Map<string, Map<number, number>>} */ const topics = new Map();
+/** @type {Map<string, Array<{ names: string[], words: Set<string>, mean: number, of: Map<number, number>, head: Set<number> }>>} */ const senses = new Map();
+/** The word a name ends on, in its plain form ("caring" care, "cars" car). @param {string} name */
+const plainWord = (name) => name.trim().split(' ').pop()?.replace(/(?:ing|ed)$/, '\n').replace(/((?:^|[^aeiou])[aeiou][^aeiouwxy])\n/, '$1e').replace(/(.)\1\n|\n/, '$1').replace(/s$/, '') || '';
 for (const [name, list] of lists) {
   const key = topicKey(name);
   if (!key || key.split(' ').length > NAME_WORDS) continue;
@@ -96,14 +102,38 @@ for (const [name, list] of lists) {
     for (const k of new Set([a, best])) if (!own.has(k)) own.set(k, 1 / shares / (i + 3));
   });
   for (const [k, pts] of own) of.set(k, (of.get(k) || 0) + pts);
+  // Names with no verse in common at their head are of two things ("rap" and "rape", "car" and "care", "smoke" and "smoking").
+  const head = new Set([...own].sort((x, y) => y[1] - x[1]).slice(0, HEAD).map(([k]) => k));
+  if (head.size < 3) continue;
+  const all = senses.get(key) || senses.set(key, []).get(key) || [];
+  const mine = all.filter((g) => [...head].some((k) => g.head.has(k)));
+  const g = { names: [name], words: new Set([plainWord(name)]), mean: shares / list.length, of: own, head };
+  for (const other of mine) {
+    all.splice(all.indexOf(other), 1);
+    g.names.push(...other.names);
+    g.mean = Math.min(g.mean, other.mean);
+    for (const w of other.words) g.words.add(w);
+    for (const [k, pts] of other.of) g.of.set(k, (g.of.get(k) || 0) + pts);
+    for (const k of other.head) g.head.add(k);
+  }
+  all.push(g);
 }
 /** @type {Record<string, string>} */ const out = {};
 const ids = Object.keys(worth);
 for (const key of [...topics.keys()].sort()) {
   const of = /** @type {Map<number, number>} */ (topics.get(key));
   if (!of.size) continue;
-  const best = [...of].sort((x, y) => y[1] - x[1] || worthOf(y[0]) - worthOf(x[0])).slice(0, MOST);
-  out[key] = best.map(([i]) => { const p = at[i]; return ids.indexOf(p.book).toString(36) + '.' + p.ch + '.' + p.v; }).join(' ');
+  const ranked = (/** @type {Map<number, number>} */ m) => [...m].sort((x, y) => y[1] - x[1] || worthOf(y[0]) - worthOf(x[0])).map(([i]) => i);
+  const said = (/** @type {number[]} */ l) => l.slice(0, MOST).map((i) => { const p = at[i]; return ids.indexOf(p.book).toString(36) + '.' + p.ch + '.' + p.v; }).join(' ');
+  const best = ranked(of);
+  out[key] = said(best);
+  // (each name of them has its own first, then those of the rest; one of the same word that few voted on goes with the others)
+  const apart = senses.get(key) || [];
+  for (const g of apart.length > 1 ? apart : []) {
+    if (g.mean > THIN && apart.some((o) => o !== g && [...o.words].some((w) => g.words.has(w)))) continue;
+    const list = said([...ranked(g.of), ...best.filter((i) => !g.of.has(i))]);
+    for (const name of g.names) { const k = ownKey(name); if (list !== out[key] && (k === '=' + name || !lists.has(k.slice(1)))) out[k] = list; }
+  }
 }
 
 const { E } = await engine();
