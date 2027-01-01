@@ -89,7 +89,7 @@ const SOUND_MIN = 3;
 /** How a word sounds: its consonants, and a dot for the vowels between two of them; '' for a word of too few. @param {string} w */
 export function sound(w) {
   let s = w.replace(/([^aeiouyl])le(?=s?$)/, '$1el').replace(/^(?:kn|gn|pn)/, 'n').replace(/^wr/, 'r').replace(/^p(?=[st])/, '').replace(/^x/, 's').replace(/^gh/, 'g').replace(/gh/g, '')
-    .replace(/ph/g, 'f').replace(/[cst]i(?=[ao])/g, 's').replace(/t?ch|cch|ck|q/g, 'k').replace(/x/g, 'ks').replace(/s?c(?=[eiy])/g, 's')
+    .replace(/ph/g, 'f').replace(/[cst]i(?=[ao]|en)/g, 's').replace(/t?ch|cch|ck|q/g, 'k').replace(/x/g, 'ks').replace(/s?c(?=[eiy])/g, 's')
     .replace(/c/g, 'k').replace(/z|sh/g, 's').replace(/th/g, 't').replace(/gg+/g, 'G').replace(/d?g(?=[eiy])/g, 'j').replace(/G/g, 'g').replace(/v/g, 'f');
   // an e not said ("caves"), the vowels a name ends on ("gethsemany"), an h inside it
   s = s.slice(0, 1) + s.slice(1).replace(/h/g, '').replace(/([^aeiouysj])e(?=s$)/, '$1').replace(/[aeiouyw]+$/, '');
@@ -116,8 +116,8 @@ export function nearestWord(word, docs, budget, accept, beside) {
   let bestCost = Infinity;
   const said = sound(word);
   for (const w in docs) {
-    // (a word with a beginning put to it is another: "repentant" is not unrepentant)
-    if (w === word || (w.length > word.length + 1 && w.endsWith(word)) || (accept && !accept(w))) continue;
+    // (a word with a beginning put to it is another: "repentant" is not unrepentant; and "gentials" are the Gentiles)
+    if (w === word || w === 'genitals' || (w.length > word.length + 1 && w.endsWith(word)) || (accept && !accept(w))) continue;
     const alike = !!said && sound(w) === said;
     if (!alike && budget < 2 && slipRank(word, w) === 4 && !(word[0] === w[0] && skeleton(word) === skeleton(w) && skeleton(w).length >= 3)) continue;
     // a word that sounds the same is nearer ("salomon" is Solomon, not salmon)

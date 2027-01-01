@@ -9,6 +9,7 @@ beforeAll(async () => {
   library({
     bible: {
       genesis: { 1: ['In the beginning God created the heavens and the earth.'], 3: ['You are dust, and the dust is real.'] },
+      exodus: { 5: { 2: 'And Pharaoh said, Who is the LORD?' } },
       '1samuel': { 7: ['So the ark was in Kirjath Jearim a long time.'], 28: { 7: 'There is a woman who is a medium at En Dor.' } },
       psalms: { 4: { 8: 'I will both lie down in peace, and sleep; You make me dwell in safety.' }, 23: ['The LORD is my shepherd; I shall not want.'], 90: ['By Your wrath we are terrified, and the wrath of the day.', 'So teach us, for Your wrath is great.'],
         136: { 20: 'And Og king of Bashan, for His mercy endures forever.' } },
@@ -36,6 +37,7 @@ it('of the words near it in the texts, the one meant', () => {
     ['wrold', { world: 5, would: 90 }, 'world'], ['erath', { earth: 700, wrath: 3000 }, 'earth'], ['sabath', { sabtah: 1, sabbath: 160 }, 'sabbath'], ['loak', { cloak: 30, look: 700 }, 'look'], ['agin', { gain: 60, again: 900 }, 'again'],
     ['whot', { who: 5000, what: 3000 }, 'what'], ['shepard', { shepherd: 3 }, 'shepherd'], ['barabas', { barnabas: 29, barabbas: 17 }, 'barabbas'], ['barrabas', { barnabas: 29, barabbas: 11 }, 'barabbas', 2],
     ['salomon', { salmon: 8, solomon: 250 }, 'solomon'], ['farisees', { foresees: 2, pharisees: 90 }, 'pharisees'], ['repentant', { unrepentant: 2, repentance: 122 }, 'repentance', 2], ['tiene', { then: 900 }, null],
+    ['pashent', { present: 160, patient: 20 }, 'patient'], ['gentials', { genitals: 1, gentiles: 130 }, 'gentiles', 2],
   ])) expect([typed, nearestWord(typed, held, slips)]).toEqual([typed, meant]);
   const near = { goats: 130, ghost: 90 }, beside = (/** @type {string} */ w) => (w === 'ghost' ? Math.log(91) : 0);
   expect([nearestWord('goast', near, 1), nearestWord('goast', near, 1, undefined, beside)]).toEqual(['goats', 'ghost']);   // ("holy goast")
@@ -47,6 +49,7 @@ describe('a slip', () => {
     'in the begining god creatd': ['begining: beginning, creatd: created', 'Genesis 1:1'],   // (though "begin" is a word of it)
     'slambour': ['slambour: slumber', 'Proverbs 6:9'], 'wat is truth': ['wat: what', 'John 18:38'], 'holy goast': ['goast: ghost', undefined], 'goast': ['goast: goats', undefined],
     'isreal': ['isreal: israel', 'Matthew 8:10'],   // (no "is real")
+    'faroh': ['faroh: pharaoh', 'Exodus 5:2'],
     'the lordis my shepherd': ['lordis: lord is', 'Psalms 23:1'], 'inthe beginning god': ['inthe: in the', 'Genesis 1:1'], 'kirjathjerim': ['kirjathjerim: kirjath jearim', '1 Samuel 7:1'], 'longtime': ['longtime: long time', '1 Samuel 7:1'],
     'chosen by godd': ['godd: god', '1 Peter 2:4'], 'the sun of god': ['sun: son', 'Matthew 27:54'],
   }))('%s', async (q, [changed, first]) => {

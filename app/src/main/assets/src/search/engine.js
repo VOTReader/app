@@ -626,7 +626,7 @@ function spaceLeftOut(word, around) {
 function searchCorrected(term, opts, keyword, accept, around, space = !accept) {
   const tokens = kjvEncode(term);
   if (tokens.length !== 1) return { res: searchUnit(term, { ...opts, fuzzy: FUZZY }, keyword), to: null };
-  const word = tokens[0];
+  let word = tokens[0];
   const parts = splitCompound(word);
   // A split into a little word is a guess, not a name typed whole: "isreal" is Israel a letter
   // swapped, not "is real" (search benchmark, 2026-10-05). The nearest word goes first then.
@@ -647,8 +647,13 @@ function searchCorrected(term, opts, keyword, accept, around, space = !accept) {
     return turned !== word && termExists(turned) ? { res: searchUnit(turned, opts, keyword), to: turned } : { res: [], to: null };
   }
   const budget = slipBudget(word);
-  const { docs, beside } = nearSlip(word, opts, budget, around);
-  const best = nearestWord(word, docs, budget, accept, beside);
+  const nearest = (/** @type {string} */ w) => { const near = nearSlip(w, opts, budget, around); return { docs: near.docs, beside: near.beside, best: nearestWord(w, near.docs, budget, accept, near.beside) }; };
+  let { docs, beside, best } = nearest(word);
+  // heard with an f, written with ph: "faroh" is no word's neighbor, and "farasees" was read as "foresees"
+  if (word.includes('f')) {
+    const ph = word.replace(/f/g, 'ph'), other = nearest(ph);
+    if (other.best && (!best || slipCost(word, other.best) < slipCost(word, best))) { word = ph; ({ docs, beside, best } = other); }
+  }
   const left = space ? spaceLeftOut(word, around) : null;
   if (left && (left.both || !best || !beside || !beside(best) || left.two.includes(best))) return { res: searchUnit(left.two.join(' '), { ...opts, prefix: false, combineWith: 'AND' }, keyword), to: left.two.join(' '), stands: true };
   // one slip from a word is that word, not two others run together ("pasover" is Passover, not "was over")
