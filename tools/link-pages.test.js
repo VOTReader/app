@@ -152,8 +152,8 @@ describe('the app’s other pages', () => {
     expect(of('john')).toMatchObject({ title: 'John', text: 'New Testament' });
     expect(of('purity')).toMatchObject({ title: 'Purity', text: 'Bible/Letter Study' });
     expect(of('matthew-study-bible')).toMatchObject({ title: 'Matthew', text: 'Matthew Study Bible' });
-    expect(of('listen-two')).toMatchObject({ title: 'Listen', text: 'Volume Two' });
-    expect(of('listen-study-purity')).toMatchObject({ title: 'Listen', text: 'Purity' });
+    expect(of('listen-two')).toMatchObject({ title: 'Volume Two', text: 'Listen' });
+    expect(of('listen-study-purity')).toMatchObject({ title: 'Purity', text: 'Listen' });
   });
   it('none of them has the name of a page for reading; the web’s own card and the songs’ stand in for theirs', () => {
     const own = new Set(made.map((p) => p.path));

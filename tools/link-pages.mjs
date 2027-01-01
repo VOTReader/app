@@ -102,12 +102,11 @@ function corpus() {
 /** The app's other pages, each as its tab is called (utils/tabs.js). @returns {LinkPage[]} */
 export function appPages() {
   const studies = new Map(readingOrder().flatMap((p) => p.kind === 'study' ? [[p.studyId, placeName(p).collection]] : []));
-  Object.assign(globalThis, corpus(), { window: globalThis, COL_BY_LETTER_SC, COL_BY_INDEX_SC, OT_BOOK_IDS: new Set(BIBLE_BOOKS.slice(0, 39).map(([id]) => id)), studyShortTitle: String,
+  Object.assign(globalThis, corpus(), { window: globalThis, COL_BY_KEY, COL_BY_LETTER_SC, COL_BY_INDEX_SC, OT_BOOK_IDS: new Set(BIBLE_BOOKS.slice(0, 39).map(([id]) => id)), studyShortTitle: String,
     _studies: () => [...studies].map(([slug, title]) => ({ slug, title })) });   // what the page has by those names
   return [...namedPages()].map(([path, nav]) => {
-    const { title, subtitle } = describeTab(nav), col = COL_BY_KEY.get(nav.audioColKey || '');
-    const study = nav.audioColKey && describeTab({ screen: 'bible-study-index', studyId: nav.audioColKey.replace('study:', '') });
-    return { path, ask: '?page=' + path, title, text: col ? col.label : study && study.resolved ? study.title : subtitle, image: path === 'garden' ? 'garden-cover.jpg' : '' };
+    const { title, subtitle } = describeTab(nav);
+    return { path, ask: '?page=' + path, title, text: subtitle, image: path === 'garden' ? 'garden-cover.jpg' : '' };
   });
 }
 
