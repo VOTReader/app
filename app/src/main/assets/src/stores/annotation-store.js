@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   AnnotationStore (+ HighlightStore alias)
+   AnnotationStore
    ══════════════════════════════════════════════════════════════════════
    Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore (loaded first).
@@ -43,8 +43,7 @@ import { findEntryContext } from '../data/scripture-resolution.js';
  */
 
 
-/* AnnotationStore — segment-level records. Aliased as HighlightStore for
-   back-compat with existing call sites. Every entry has a kind field
+/* Segment-level records. Every entry has a kind field
    ('highlight' | 'underline' | 'squiggle' | 'note') and a groupId (always present;
    single-segment annotations get a unique groupId == id at create time). */
 export const AnnotationStore = extendStore(
@@ -244,6 +243,3 @@ export const AnnotationStore = extendStore(
     }
   }
 );
-
-// Back-compat alias — existing references throughout the file still work.
-export const HighlightStore = AnnotationStore;

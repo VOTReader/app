@@ -17,7 +17,7 @@
 import '../styles/journal-styles.js';
 
 // ── Stores ──────────────────────────────────────────────────────────────
-import { hasAnyPendingStores, setStoreWriteFence, isStoreWriteFenced } from './cached-store.js';
+import { setStoreWriteFence, isStoreWriteFenced } from './cached-store.js';
 import { showToast, hideToast } from '../utils/toast.js';
 // Build identity (2026-08-11) — Settings' "App version" row asks the service
 // worker which build is actually serving the page, and the server what the
@@ -32,7 +32,7 @@ import { StateStore } from './state-store.js';
 import { HistoryStore } from './history-store.js';
 import { HomeOrderStore } from './home-order-store.js';
 import { LibraryOrderStore } from './library-order-store.js';
-import { AnnotationStore, HighlightStore } from './annotation-store.js';
+import { AnnotationStore } from './annotation-store.js';
 import { NoteStore } from './note-store.js';
 import { NoteDefaultStore } from './note-default-store.js';
 import { NotebookStore } from './notebook-store.js';
@@ -142,7 +142,6 @@ Object.assign(window, {
   // Platform bridge (W1.1)
   PlatformBridge,
   // Stores
-  hasAnyPendingStores,
   // v04-02: Clear All (bundle-d) fences every store write until it reloads.
   setStoreWriteFence,
   // mw13: the journal editor marks a draft durable only while writes are not fenced.
@@ -163,7 +162,7 @@ Object.assign(window, {
   HistoryStore,
   HomeOrderStore,
   LibraryOrderStore,
-  AnnotationStore, HighlightStore,
+  AnnotationStore,
   NoteStore, NoteDefaultStore, NotebookStore, RecentNavStore,
   hlId, LinkStore, persistLink, ReadingPlanStore,
   bkmId, BookmarkStore,

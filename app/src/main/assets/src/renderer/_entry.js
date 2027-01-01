@@ -7,7 +7,6 @@
 
 import { applyDOMLinks } from './dom-links.js';
 import {
-  snapRangeToWords,
   snapSelectionRange,
   HighlightableText,
   applyNoteIcons,
@@ -18,7 +17,6 @@ import {
 
 Object.assign(window, {
   applyDOMLinks,
-  snapRangeToWords,
   snapSelectionRange,
   HighlightableText,
   applyNoteIcons,
