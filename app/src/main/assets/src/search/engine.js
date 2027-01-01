@@ -2505,14 +2505,15 @@ const ENGINE = {
 const LINE_WORTH = 1.5;
 /**
  * The section of the Bible whose heading was typed whole ("the death of saul"), as the named passage it is: null for a heading of
- * one word, a subject's name, and a line a well-read verse says.
+ * one word, a subject's name (but one whose voted verses all stand under it), and a line a well-read verse says.
  * @param {string} query @param {string|null|undefined} bookId  the book searched in
  */
 function headedPassage(query, bookId) {
   const T = passagesNow(), key = passageKey(query);
-  if (!T || !key.includes(' ') || topicVerses(query).length || subjectOf(query)) return null;
+  if (!T || !key.includes(' ') || subjectOf(query)) return null;
   const bare = (/** @type {string} */ id) => id.replace('-plain', ''), secs = (T.named().get(key) || []).filter((s) => !bookId || bare(s.bookId) === bare(bookId));
-  if (!secs.length) return null;
+  const under = (/** @type {string} */ at) => { const [b, c, v] = at.split(':'); return secs.some((s) => bare(s.bookId) === bare(b) && s.ch === +c && s.v <= +v && +v <= s.ve); };
+  if (!secs.length || !topicVerses(query).every(under)) return null;
   const run = runHolders(joinApostropheS(kjvEncode(expandContractions(query))), 2);
   if (!run || [...run.keys()].some((id) => { const d = msIndex.getStoredFields(id); return d.kind === 'verse' && worthOf(d.bookId, d.chapterNum, d.verseNum) >= LINE_WORTH; })) return null;
   const s = secs[0], book = bare(s.bookId);

@@ -6,6 +6,7 @@ import { library, refs } from './small-library.fixture.js';
 import { VotSearchMini as E, dedupKey } from './engine.js';
 import { applyCorrections, parseTextQuery } from './query-parse.js';
 import { scopeWord, collectionNamed } from './scope-word.js';
+import { topicKey } from './worth.js';
 
 const LIBRARY = {
   bible: {
@@ -176,6 +177,12 @@ describe('a place or a command', () => {
     expect(refs(r).filter((ref) => ref !== '1 Samuel 31:4')).toEqual(['1 Chronicles 10:4', '2 Samuel 1:1']);
     expect((await E.search('the death of Saul', { scope: { bookId: '1chronicles' } })).parsed).toMatchObject({ bookId: '1chronicles', chapter: 10 });
     expect((await E.search('"the death of Saul"')).parsed.kind).toBe('text');
+    // (a subject readers voted verses for too: the heading's when they all stand under it)
+    for (const [votes, kind] of [['0.31.4', 'named-passage'], ['0.31.4 1.1.1', 'text']]) {
+      E.setWorth({ worth: { '1samuel': [''], '2samuel': [''] }, topics: { [topicKey('the death of saul')]: votes } });
+      expect([votes, (await E.search('the death of Saul')).parsed.kind]).toEqual([votes, kind]);
+    }
+    E.setWorth(null);
     await E.whenNamed();
     expect(E.suggest('the death of Sau').map((s) => s.hint)).toEqual(['1 Samuel 31:4', '1 Chronicles 10:4']);
     expect(E.suggest('the death of Saul').map((s) => s.hint)).toEqual(['1 Chronicles 10:4']);   // the other has its card
