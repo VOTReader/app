@@ -103,7 +103,7 @@ def spoken(word, code=''):
     letter = [(c[0], c[1:]) for c in re.findall('[א-ת][^א-ת]*', word)]
     while len(letter) > 1 and letter[-1] == ('א', ''):          # a last aleph is not heard
         letter.pop()
-    points = lambda m: next((POINT[c] for c in m if c in POINT), '')
+    points = lambda m: 'ayi' if '\u05b7' in m and '\u05b4' in m else next((POINT[c] for c in m if c in POINT), '')      # "Yerushalayim"
     holds = lambda x: x[0] == 'ו' and '\u05b0' not in x[1] and ('\u05b9' in x[1] or '\u05bc' in x[1] and not points(x[1]))      # a vav that is an o or u
     out, after, quiet, mute, long = '', False, False, False, False                  # `after`: a vowel stands right before
     for i, (c, m) in enumerate(letter):
@@ -631,12 +631,42 @@ def strongs_greek(cache):
     return out
 
 
-def strongs(cache, lang):
+GREEK = dict(zip('αβγδεζηθικλμνξοπρσςτυφχψω', 'a b g d e z ē th i k l m n x o p r s s t u ph ch ps ō'.split()))
+
+
+def root_said(lang, root, kjv, heard):
+    """How a root is said, in the letters its words are ("shem", for which Strong wrote "shame"). `heard`: a word as it stands in the
+    text -> its sound there."""
+    if lang == 'G':
+        out = ''
+        for c, marks in re.findall('([α-ωΑ-Ω])([^α-ωΑ-Ω]*)', unicodedata.normalize('NFD', root)):
+            low = GREEK[c.lower()]
+            if low == 'g' and out[-1:] == 'g':                  # "aggelos" is said "angelos"
+                out = out[:-1] + 'n'
+            elif '\u0314' in marks and low == 'r':
+                low = 'rh'
+            elif '\u0314' in marks:                             # "h" goes before both letters of "hou"
+                two = out if len(out) == 1 else ''
+                out, low = '', 'h' + two.lower() + low
+                c = two if two.isupper() else c
+            out += low.capitalize() if c.isupper() else low
+        return out
+    if re.sub('[^א-ת]', '', root) == 'יהוה':
+        return 'YHWH'                                           # its points are those of Adonai
+    said = re.sub('[א-ת][^ ־]*', lambda m: spoken(m[0]).replace('å', 'a'), root).replace('־', '-')
+    own, short = heard.get(bare(root), ''), lambda x: x.lower().replace('e', '')
+    if len(own) < len(said) and short(own) == short(said) and '\u05b0' in unicodedata.normalize('NFD', root):
+        said = own                                              # a sheva the text does not sound: "Ninveh"
+    return re.sub('(^|[ -])([a-z])', lambda m: m[1] + m[2].upper(), said) if re.match(r'[^a-z]*[A-Z](?![, ])', kjv) else said
+
+
+def strongs(cache, lang, heard):
     """{number: [the root, how it is said, Strong's entry, the words the King James gives it]}"""
     out = (strongs_hebrew if lang == 'H' else strongs_greek)(cache)
     with open(os.path.join(HERE, 'strongs-mends.tsv'), encoding='utf-8') as f:           # slips of the copy, one by one
         for no, was, now in (x.rstrip('\n').split('\t') for x in f if x[0] == lang):
             e = out[int(no[1:])]
+            e[:], was, now = [unicodedata.normalize('NFC', x) for x in e], unicodedata.normalize('NFC', was), unicodedata.normalize('NFC', now)
             if not any(was in x for x in e):
                 raise SystemExit(f'strongs-mends.tsv: {no} does not say "{was}"')
             e[:] = [x.replace(was, now, 1) for x in e]
@@ -656,6 +686,7 @@ def strongs(cache, lang):
         e[2] = text + ')' * depth
         e[2], e[3] = sentence(e[2]), e[3] and e[3] + '.'
         e[:] = [unicodedata.normalize('NFC', re.sub(r'\s+(?=[,;.)])|(?<=\()\s+|;(?=\s*;)', '', x)).replace('|', '/').replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>') for x in e]
+        e[1] = root_said(lang, e[0], e[3], heard)
     return out
 
 
@@ -707,6 +738,7 @@ def main(cache):
     edition, size, total = {}, 0, collections.Counter()
     said = {'H': collections.OrderedDict(), 'G': collections.OrderedDict()}       # grammar in words -> its number
     count = collections.Counter()                                                 # how often each of Strong's numbers stands
+    heard = {}                                                                    # a word as it stands -> its sound there
     for book in USFM:
         lang, bid = ('G' if book in USFM[39:] else 'H'), ids[book]
         rows, forms = [], collections.Counter()
@@ -720,6 +752,7 @@ def main(cache):
                     raise SystemExit(f'{bid} {c}:{v["n"]}: no words')
                 line, keys = '', []
                 for word, sound, english, n, code in verse:
+                    heard[word.strip('־')] = sound
                     line += word + ('' if word.endswith('־') else ' ')
                     keys.append('|'.join((word, sound, english, str(n or ''), str(said[lang].setdefault(spell(lang, code), len(said[lang]))))))
                     if n:
@@ -735,7 +768,7 @@ def main(cache):
     print(f'bible-orig.js: {js("bible-orig.js", "var BIBLE_ORIG = ", edition) / 1e6:.1f} MB')
     subprocess.run(['node', os.path.join(HERE, 'bible-mends.mjs'), 'orig'], check=True)      # the words marks were made on before
     for lang, name in (('H', 'strongs-hebrew.js'), ('G', 'strongs-greek.js')):
-        book = strongs(cache, lang)
+        book = strongs(cache, lang, heard)
         missing = sorted(n for g, n in count if g == lang and n not in book)
         entries = ['|'.join([*book.get(n, ['', '', '', '']), str(count[(lang, n)] or '')]).rstrip('|') for n in range(max(book) + 1)]
         n = js(name, f'(window.STRONGS=window.STRONGS||{{}}).{lang}=', {'g': list(said[lang]), 'e': '\n'.join(entries)})

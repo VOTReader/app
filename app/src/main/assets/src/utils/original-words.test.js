@@ -79,7 +79,7 @@ describe('a verse, word by word', () => {
     expect(n).toBe(1);
     expect(v.map((x) => x.sound)).toEqual(['bereshit', 'bara', 'Elohim', 'et', 'hashamayim', 've\'et', 'ha\'aretz']);
     expect(v.map((x) => x.english)).toEqual(['in beginning', 'he created', 'God', '', 'the heavens', 'and', 'the earth']);
-    expect(v[1]).toMatchObject({ no: 'H1254', root: 'בָּרָא', said: 'baw-raw\'', count: '55', grammar: 'Verb, Qal (simple), perfect, third person masculine singular.' });
+    expect(v[1]).toMatchObject({ no: 'H1254', root: 'בָּרָא', said: 'bara', count: '55', grammar: 'Verb, Qal (simple), perfect, third person masculine singular.' });
     expect(v[1].entry).toBe('A primitive root; (absolutely) to create; (qualified) to cut down (a wood), select, feed (as formative processes).');
   });
 
