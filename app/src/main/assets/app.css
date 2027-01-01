@@ -1750,8 +1750,7 @@
       .sg-row { display: flex; align-items: center; min-height: 88px; border: 1px solid var(--line); border-radius: var(--r-card); }
       .sg-row.is-current { border-color: var(--accent-ring); }
       .sg-row-main { flex: 1; min-width: 0; display: flex; align-items: center; align-self: stretch; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
-      .sg-row .sg-cv { align-self: flex-start; width: 86px; }
-      :root:not(.vot-large-text) .sg-row-main:has(.is-sung) > .sg-cv { align-self: stretch; aspect-ratio: auto; }   /* the line it sings makes the row taller than its cover */
+      .sg-row .sg-cv { align-self: stretch; aspect-ratio: auto; width: 86px; }   /* as high as its card, whatever lines stand beside it */
       .sg-row .sg-cv > .song-cover, .sg-row .sg-cv > .song-eq { border-radius: 11px 0 0 11px; }
       .sg-row .sg-edge { top: 0; bottom: 0; right: -6px; border-radius: 0; box-shadow: none; border-left: 1.5px solid var(--bg); }
       .sg-row .sg-edge + .sg-edge { right: -11px; }
@@ -1764,7 +1763,7 @@
       .sg-row-line.is-quiet { color: var(--text-3); }
       .sg-row > .ui-row-star { margin: 0 -10px 0 0; }
       .sg-row > .ui-row-menu { margin: 0 -3px 0 -6px; }
-      .vot-large-text .sg-row .sg-cv { width: 64px; }
+      .vot-large-text .sg-row .sg-cv { align-self: flex-start; aspect-ratio: 1; width: 64px; }
       /* "Righteousness" whole on a 360 px phone, at 300 % too */
       .vot-large-text .sg-row-title { font-size: min(var(--ts-headline), 8vw); }
       .vot-large-text .sg-row-line { font-size: min(var(--ts-meta), 7vw); }
@@ -1787,7 +1786,6 @@
       .sg-ways-row > .ui-tool.is-on { border-color: var(--accent-ring); color: var(--accent); }
       .sg-share { margin-right: calc(var(--gutter) - 8px); color: var(--accent); }
       .vot-large-text .sg-acts { flex-wrap: wrap; }
-      .sg-pick .ui-row[aria-current] :is(.ui-row-title, .ui-row-value) { color: var(--accent); }
       .sg-places .sg-cv.ui-row-lead { width: 48px; height: 48px; border: 0; background: none; }
       .sg-places .sg-cv > .song-cover { border-radius: 9px; }
       .sg-tick { position: absolute; z-index: 2; top: 7px; right: 7px; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid #ece6db; border-radius: 50%; background: rgba(0, 0, 0, .5); color: transparent; }

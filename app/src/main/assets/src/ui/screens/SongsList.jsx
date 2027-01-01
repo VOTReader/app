@@ -15,7 +15,7 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { EmptyState, ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { ActionSheet } from '../components/SelectField.jsx';
+import { SelectSheet } from '../components/SelectField.jsx';
 import { ListNone, ListSearch } from '../components/LibraryList.jsx';
 import { SongKeepAction, useSongKeep, useSongsOnline } from '../components/SongKeepParts.jsx';
 import { findSongs, songCountLabel, songNameIs } from '../components/SongParts.jsx';
@@ -50,14 +50,8 @@ const useNear = () => { const keep = useSongKeep(); return useSongsOnline() ? ''
  *   onPick: (k: string) => void, onClose: () => void }} props */
 function PickSheet({ title, options, value, onPick, onClose }) {
   return (
-    <ActionSheet open onClose={onClose} title={title} className="sg-pick">
-      <div className="ui-sheet-actions" role="group" aria-label={title}>
-        {options.map((o) => (
-          <ListRow key={o.k} noLead one title={o.name} value={o.n ? o.n.toLocaleString('en-US') : null} chevron={false} current={o.k === value}
-            onClick={() => { onClose(); if (o.k !== value) onPick(o.k); }} />
-        ))}
-      </div>
-    </ActionSheet>
+    <SelectSheet open portal onClose={onClose} title={title} value={value} onChange={(k) => { if (k !== value) onPick(k); }}
+      options={options.map((o) => ({ id: o.k, label: o.name, meta: o.n ? o.n.toLocaleString('en-US') : '' }))} />
   );
 }
 
