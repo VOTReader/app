@@ -400,7 +400,8 @@ export function InstallBanner() {
       const s = _readState(), at = Date.now();
       if (!live || _popupSeen || !shouldOffer(s, { flow, engaged: true, shownThisSession: false, now: at })) return;
       if (seemsInstalled(s, { now: at, related: _related, hasPrompt: hasInstallPrompt(), android: _isAndroid(), flow })) return;
-      if (_screenTaken()) { t = window.setTimeout(show, 2000); return; }
+      // On a first visit it waits for Home: it lay over the welcome, and would over the letter he begins with.
+      if (_screenTaken() || (isFirstRunSession() && !document.querySelector('.home-head'))) { t = window.setTimeout(show, 2000); return; }
       _popupSeen = true;
       _writeState(noteShown(s, at));
       setUp(true);
