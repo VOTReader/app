@@ -1,31 +1,21 @@
-/* ═══════════════════════════════════════════════════════════════════════
-AutoScrollControl (bundle-d)
-───────────────────────────────────────────────────────────────────────
-Auto scroll's pill. The reader draws one (ui/pager/ReaderPager.jsx), for whichever page is being read, portaled to <body>
-as the sheets are: a fixed element inside the strip of pages would move with it.
-
-- Changing the speed never interrupts reading, so ± sit on the pill.
-- After ~3s of steady motion the pill fades; any touch or key brings it back for as long again.
-- The page never turns without a visible reason: the text stops, the countdown appears, then the page changes.
-- The pause before the next page is set here too, in a second row that appears when asked.
-- The words/min shown is measured (measureWordsPerLine); where it cannot be, no number is shown.
-═══════════════════════════════════════════════════════════════════════ */
+/* The pill for hands-free reading, one for whichever page is being read (ui/pager/ReaderPager.jsx). In <body>, as a
+   fixed element inside the strip of pages would move with it.
+   - ± sit on the pill: a new speed never stops the reading.
+   - It fades after 3 s of steady motion; any touch or key brings it back.
+   - The page never changes without a sign: the text stops, a countdown, then the next page. That pause is set here too,
+   in a second row that comes only when asked.
+   - Words a minute are MEASURED on the page (measureWordsPerLine), or not shown. */
 
 import { useAutoScroll, clampLpm, clampEndDwell, measureLineHeight, wordsIn } from '../../hooks/use-autoscroll.js';
 import { onIdle } from '../../utils/on-idle.js';
 import { hearAll } from '../../utils/reader-hand.js';
 import { IconFrame } from './UiIcon.jsx';
 
-/**
- * Reading-transport configuration, provided by App (ReadingChromeProvider).
- * Screen wiring (the page being read) arrives as props instead —
- * config is app-wide, wiring is per-screen.
- */
+/** App-wide settings from App (ReadingChromeProvider); what belongs to the page comes as props. */
 export const AutoScrollContext = React.createContext(null);
 
 const DIM_AFTER_MS = 3000;
-// Same grain as the Settings slider, so the two writers agree on the values
-// that exist. Small enough to fine-tune, big enough that 0→15s is ~30 taps.
+// The same step as the slider in Settings.
 const DWELL_STEP_MS = 500;
 
 function fmtRemaining(ms) {
@@ -43,17 +33,13 @@ function fmtDwell(ms) {
 }
 
 /**
-* Words per line of the WAY the page goes: from the top of its text to the
-* end of it, the room between paragraphs, stanzas and verses included.
-*
-* Speed is stored in lines a minute, and a poem's lines are short where a letter's are long, so it is measured per page.
-* A verse's notes, opened under it, count whole, and a study's headings: most of their words have no key. Two things are
-* skipped: the note ICON, which the annotation engine also gives a data-hl-key (no words), and what is not laid out (no
-* height).
-* It forces a synchronous layout: only in idle time, never on the frame path.
-*
-* @returns {number} words per line, or 0 when nothing measurable is on screen
-*/
+ * Words per line of the WAY the page goes, from the top of its text to its end, the room between paragraphs included.
+ * Speed is kept in lines a minute, and a poem's lines are short where verses are dense. An opened note and a study's
+ * headings count whole; a note's sign
+ * (it has a data-hl-key too) and what has no height don't.
+ * It forces layout: only in idle time, never on a frame.
+ * @returns {number} words per line, or 0 when nothing measurable is on screen
+ */
 export function measureWordsPerLine(el) {
   let words = 0;
   let top = Infinity;
@@ -76,9 +62,8 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
   const enabled = !!cfg.enabled;
   const { state, running, advanceAt, start, stop, getProgress } = useAutoScroll(scrollRef, viewRef, { enabled, speedLpm, autoNext, endDwellMs, placeKey, canTurn });
 
-  // Marks the app as carrying the pill, so bottom-centre chrome that would
-  // collide (the first-run annotation tip) can stand down. Distinct from
-  // .autoscroll-running, which the controller toggles per motion.
+  // Tells the page that the pill is there, so what stands at the bottom can step aside. (.autoscroll-running is for the
+  // motion.)
   React.useEffect(() => {
     document.body.classList.toggle('autoscroll-on', enabled);
     return () => document.body.classList.remove('autoscroll-on');
@@ -96,10 +81,8 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
     return () => { clearTimeout(t); noHand(); };
   }, [running, state]);
 
-  // ── Readouts ─────────────────────────────────────────────────────────
-  // Remaining time while running; the end-dwell countdown while it runs.
-  // Both are cheap intervals rather than per-frame state (a 60 Hz setState
-  // would re-render the reading screen's whole subtree while it scrolls).
+  // The time left, and the countdown at the end. On a timer, not by the frame, or the whole screen would render 60
+  // times a second.
   const [remainingMs, setRemainingMs] = React.useState(0);
   React.useEffect(() => {
     if (state !== 'running') return undefined;
@@ -118,12 +101,8 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
     return () => clearInterval(id);
   }, [state, advanceAt]);
 
-  // ── Measured words/line ──────────────────────────────────────────────
-  // Once per page, again as it starts and stops (its text may come late), and
-  // when its lines break anew (the phone turned, another text size or font),
-  // after paint, off the frame path.
-  // requestIdleCallback also keeps the forced layout clear of the post-advance
-  // scroll restore, which runs its own frame loop for up to ~1.5s.
+  // Once a page, and again as it starts or stops or its lines break anew; in idle time, clear of the scroll being put
+  // back.
   const [wordsPerLine, setWordsPerLine] = React.useState(0);
   React.useEffect(() => {
     const el = scrollRef && scrollRef.current;
@@ -131,8 +110,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
     let off = () => {};
     const read = () => {
       off();
-      // onIdle, not a bare requestIdleCallback: WebKit has never shipped that
-      // API, so every iOS reader takes the timer path. utils/on-idle.js.
+      // WebKit has no requestIdleCallback (utils/on-idle.js)
       off = onIdle(() => setWordsPerLine(measureWordsPerLine(el)), { timeout: 1500, fallbackDelay: 0 });
     };
     read();
@@ -162,8 +140,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
   // only when the page yielded a measurement.
   const wpm = Math.round(wordsPerLine * speed);
 
-  // The dwell knob only exists when there is a dwell: with auto-continue off
-  // nothing ever waits, so the button would open a row that controls nothing.
+  // Only with auto-continue on: otherwise nothing waits.
   const dwellMs = clampEndDwell(endDwellMs);
   const canDwell = !!autoNext;
   /** One ± step. Disabled where the clamp would swallow it. */
@@ -176,8 +153,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
       aria-label={label}
     >{delta < 0 ? '−' : '+'}</button>
   );
-  // While the countdown is up, the ± sit inline beside it — so the second row
-  // would be a duplicate control (and a duplicate accessible name).
+  // During the countdown ± stand beside it, so the second row would be the same again.
   const showDwellRow = dwellOpen && canDwell && state !== 'enddwell';
 
   let body;
@@ -196,8 +172,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
       </React.Fragment>
     );
   } else {
-    // [27] words a minute once measured: a number people know. lines/min stays
-    // the stored unit (it survives text resizing) and shows only until then.
+    // Words a minute once measured; lines a minute, the unit kept, only until then.
     const pace = wpm > 0 ? 'About ' + wpm + ' words a minute' : speed + ' lines a minute';
     body = (
       <React.Fragment>
@@ -242,8 +217,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
             </IconFrame>
           </button>
         ) : null}
-        {/* The running countdown ('N min left') changes every minute, then every 5 s: it stays out of
-            the live region, which announces the pace and 'End of text'. */}
+        {/* The time left stays out of the live region, which says the pace and 'End of text'. */}
         <span className="ascroll-readout" role="status" aria-live={running && !told ? 'off' : 'polite'}>
           {told ? pace : state === 'ended' ? 'End of text' : running ? (fmtRemaining(remainingMs) || 'Reading') : pace}
         </span>

@@ -1,15 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   DownloadStrip — the Downloads screen's progress strip (downloads brief 2026-10-23, 3f; pictures 08-09)
-   ═══════════════════════════════════════════════════════════════════════
-   One line for the queue, by count and by bytes: "Downloading · 312 of 1,189 recordings" over "1.2 of 4.4 GB · about
-   3 h left" (dl-rework E: the bar moves by bytes, and a time left shows once a rate is known). Its waits keep their
-   own words: "Paused", "Waiting for Wi-Fi", "Waiting for storage space · Needs 340 MB more room" (the real shortfall),
-   "Trying again", "No connection" only when nothing else explains the wait, and "Didn't download yet · 5 will try
-   again" when only the store's will-try-again list is left. Pause all / Resume all; Cancel asks first.
-
-   It reads the store's queue calls (with overall, need, retryAll) where the store has
-   them, and the older pending() / waiting() where it does not, so it says what it can on every build.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The Downloads screen's progress: the queue by count and bytes, a time left once the speed is known, and each wait in
+   its own words ("Waiting for storage space · Needs 340 MB more room"); "No connection" only when nothing else explains
+   it. Cancel asks first. An older store without the queue calls is read by pending() and waiting(). */
 
 import { formatBytes, useOnline } from './OfflineAudioControls.jsx';
 import { UiButton } from './UiParts.jsx';
@@ -32,10 +23,10 @@ function _ofBytes(done, total) {
 }
 
 /**
- * What the strip says (the Library's Downloads row says line1 too), or null with nothing on its way or to try again.
+ * What it says (the Downloads row on Listen says line1 too), or null with nothing on its way or to try again.
  * @param {any} off @param {boolean} online
  * @returns {{ reason: string | null, line1: string, line2: string, cls: string, count: number, later: number,
- *   leftBytes: string, done: number, total: number, pct: number | null } | null}
+ * leftBytes: string, done: number, total: number, pct: number | null } | null}
  */
 export function stripModel(off, online) {
   const pending = typeof off.pending === 'function' ? off.pending() : { busy: 0, failed: [] };
@@ -104,10 +95,9 @@ export function stripModel(off, online) {
 }
 
 /**
- * W3b listen (listen.html au-dlrun): a card with the state as its eyebrow ("Downloading"), the set's name when one set is
- * on its way, the counts and bytes, its bar, and Pause | Cancel; Cancel asks first.
+ * The state, the set's name when one is on its way, the counts, the bar, and Pause | Cancel.
  * @param {{ off: any, name?: string, onMakeRoom?: () => void }} props onMakeRoom = show what is on the phone (the On
- *   this phone tab); name = the one set on its way ("Volume Two"), else ''
+ * this phone tab); name = the one set on its way ("Volume Two"), else ''
  */
 export function DownloadStrip({ off, name = '', onMakeRoom }) {
   const online = useOnline();

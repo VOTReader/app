@@ -1,12 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   BookmarksScreen — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Two pieces that began here are the whole app's: BookmarkPopover
-   (ui/sheets/BookmarkPopover.jsx) and the two hlKey derivations
-   (utils/bookmark-source.js). The screen asks for the derivations as free
-   globals at call time, through the two guards below. BookmarkRow and its action sheet have no
-   reader outside this file, so they ride with the screen.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The bookmarks. Their popover is ui/sheets/BookmarkPopover.jsx; where a key belongs is utils/bookmark-source.js, read
+   as globals at call time. */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useKeptName } from '../../hooks/use-kept-name.js';
@@ -22,15 +15,14 @@ import { sayPlaceGone } from '../../utils/place-gone.js';
 import { psalmName } from '../../utils/chapter-name.js';
 
 /**
- * A bookmark's name, said once (bug: the card repeated it): the reader's label, or the place's own name when the
- * label is that name or empty.
+ * A bookmark's name, said once: the reader's label, or the place's own where the label is empty or the same.
  * @param {any} bkm @param {string} source @returns {{ name: string, where: string }}
  */
 export function bookmarkWords(bkm, source) {
   var label = psalmName(bkm.label).trim();
   var same = !label || label.toLowerCase() === String(source || '').trim().toLowerCase();
-  // A Bible place says its testament only when its own name is the row's title: after "Psalm 23:1" it told a reader
-  // nothing and was cut off ("Old Testa…").
+  // A Bible place says its testament only when its own name is the title: after "Psalm 23:1" it says nothing and is cut
+  // off.
   var place = !same && /^bible:/.test(String(bkm.hlKey)) ? '' : srcPlace(bkm.hlKey);
   return { name: same ? (source || label || 'Bookmark') : label, where: dotLine([same ? '' : source, place, _bookmarkSourceNumber(bkm.hlKey)]) };
 }
@@ -52,8 +44,7 @@ export function BookmarkRow({ bkm, source = '', typed = '', onNavigate, onMenu }
   );
 }
 
-/* ── BookmarkRowActionSheet (mock v2 l-book-menu): Open, Rename, Delete bookmark in plain words; Rename and Delete
-   each open their own sheet (rule 13: no menu inside a menu). ── */
+/* Open, Rename, Delete bookmark; the last two open a sheet of their own. */
 export function BookmarkRowActionSheet({ bkm, onClose, onNavigate, onRename, onDelete }) {
   if (!bkm) return null;
   var source = _bookmarkSourceLabel(bkm.hlKey);
@@ -106,9 +97,7 @@ export function BookmarksScreen(props) {
   var closeRename = React.useCallback(function() { setRenaming(null); }, [setRenaming]);
   var closeDelete = React.useCallback(function() { setDeleting(null); }, [setDeleting]);
 
-  /* One list and one source label per bookmark per store version (sweep W69): a fresh list per
-     render kept the memo below from ever holding, and the search and every row each resolved the
-     label again (a corpus or journal lookup). */
+  /* One list and one label per bookmark for each version of the store. */
   var corpora = useMarkedCorpora();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store's version, and named again when the letters or the studies land (corpora)
   var allBookmarks = useMemo(function() { return BookmarkStore.all(); }, [bkmVer, corpora]);
@@ -127,7 +116,8 @@ export function BookmarksScreen(props) {
   });
   var displayBookmarks = made.shown;
 
-  /* It opens as the letter does from anywhere, where he left off; one made on a line, before 12-26, at that line (found by its words or its verse, there). */
+  /* Opens as the letter does from anywhere, where he left off; an old one made on a line, at that line (by its words or
+     its verse). */
   var navigateToBookmark = function(bkm, place) {
     var endpoint = bookmarkEndpoint(bkm, place || bookmarkPlace(bkm, searchQuery));
     if (!endpoint) { sayPlaceGone(); return; }

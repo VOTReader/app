@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   GardenView — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
 import { GardenPages } from '../components/GardenPages.jsx';
 import { SelectSheet } from '../components/SelectField.jsx';
@@ -24,10 +20,10 @@ const MAX_ZOOM = 5;
 const DOUBLE_TAP_MS = 300;
 const HOLD_MS = 500;   // a finger that rests longer is no tap
 const DOUBLE_TAP_ZOOM = 2.5;
-/** How long after a turn its page is said (Android drops words that come in the moment of the press). */
+/** How long after a turn its page is said: Android drops words that come with the press. */
 const SAY_MS = 400;
 
-/* A screen this wide has room for the book as it lies open: the photograph and the words beside it (app.css asks the same). */
+/* This wide, there is room for the book as it lies open: the photograph and the words beside it (the same in app.css). */
 const WIDE = '(min-aspect-ratio: 6/5)';
 const wideNow = () => typeof window.matchMedia === 'function' && window.matchMedia(WIDE).matches;
 const onWide = (/** @type {() => void} */ cb) => {
@@ -39,30 +35,33 @@ const onWide = (/** @type {() => void} */ cb) => {
 
 /** "Page 9", or "Pages 9 and 10". */
 const named = (/** @type {number[]} */ pages) => (pages.length > 1 ? 'Pages ' : 'Page ') + pages.join(' and ');
-/** The pages in view with this one: itself, or the opening it is in (the last page has none beside it). */
+/** The pages in view: this one, or the opening it is in (the last has none beside it). */
 const inView = (/** @type {number} */ page, /** @type {boolean} */ two) => {
   const left = two ? 2 * Math.ceil(page / 2) - 1 : page;
   return two && left < GARDEN_TOTAL ? [left, left + 1] : [left];
 };
 
-/** What a voice can tell of a page of words: its letter, and the words it begins with. @param {import('../../utils/garden.js').GardenLetter[]} letters @param {number} page */
+/**
+ * What a voice can tell of a page of words: its letter, and how it begins.
+ * @param {import('../../utils/garden.js').GardenLetter[]} letters @param {number} page
+ */
 const wordsOn = (letters, page) => letters.filter((l) => l.page === page).map((l) => `, ${l.title}: ${l.at}…`).join('');
 
-/** One place on the strip, a page or an opening: each picture's small copy until it is there, and a way to ask again when
- *  one did not come.
- *  @param {{ page: number, two: boolean, slot: number, tier: string, on: boolean, wait: boolean, letters: import('../../utils/garden.js').GardenLetter[], imgRef: any, onCame: (page: number, how: string) => void }} props
- *    page: the first one; on: the place being looked at; the others stand beside it, out of view and out of a screen reader's way
- *    wait: what is being looked at is still on its way, and has the line to itself: a place beside asks for nothing yet */
+/**
+ * One place on the strip, a page or an opening: the small copy until the picture is there, and a way to ask again.
+ * @param {{ page: number, two: boolean, slot: number, tier: string, on: boolean, wait: boolean, letters: import('../../utils/garden.js').GardenLetter[], imgRef: any, onCame: (page: number, how: string) => void }} props
+ * page: the first one; on: the place being looked at; the others stand beside it, out of view and out of a screen reader's way
+ * wait: what is being looked at is still on its way, and has the line to itself: a place beside asks for nothing yet
+ */
 const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, two, slot, tier, on, wait, letters, imgRef, onCame }) {
   const pages = inView(page, two);
   const [state, setState] = React.useState(/** @returns {string[]} */ () => pages.map((p) => (gardenIsCached(p, tier) ? 'shown' : 'loading')));
   const mark = (/** @type {number} */ i, /** @type {string} */ to) => setState((s) => s.map((x, j) => (j === i ? to : x)));
-  // UX: retry counter on the <img> key, so a retry REMOUNTS the img and the browser issues a fresh request for the same URL.
+  // In the <img>'s key: counted up, it is a new image, and the browser asks anew.
   const [ticks, setTicks] = React.useState(() => pages.map(() => 0));
   const failed = pages.filter((_, i) => state[i] === 'failed');
   const none = failed.length === pages.length;
-  // UX: Garden is the app's ONE network feature — a failed page must not dead-end. The retry first evicts the stale FAILED
-  // preload entry (gardenPreload no-ops while it lingers, so neither the crawl nor the look-ahead would ever fetch it again).
+  // First the failed entry goes out of the preload, which would else never ask for it again.
   const retry = () => {
     for (const p of failed) delete gardenImageCache[gardenCacheKey(p, tier)];
     setTicks((t) => t.map((n, i) => (state[i] === 'failed' ? n + 1 : n)));
@@ -74,7 +73,7 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, t
     if (on && !was.current && failed.length) retry();
     was.current = on;
   }, [on]); // eslint-disable-line react-hooks/exhaustive-deps -- arriving is what asks again, not failing
-  // And when the network is back, twice more if need be: a phone says "online" before the first name resolves.
+  // when the network is back, twice more: a phone says "online" a little too early
   const more = React.useRef(0);
   React.useEffect(() => {
     if (!failed.length) return undefined;
@@ -114,8 +113,10 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, t
   );
 });
 
-/** A row over the controls that leaves the Garden: to the letter a page is from, to what the reading order has next.
- *  @param {{ label: string, title: string, onClick: () => void }} props */
+/**
+ * A row over the controls that leaves the Garden: to the letter a page is from, or on in the reading order.
+ * @param {{ label: string, title: string, onClick: () => void }} props
+ */
 const GoesTo = ({ label, title, onClick }) => (
   <button type="button" className="garden-after" onClick={onClick}>
     <span className="garden-after-words"><small>{label}</small><span>{title}</span></span><UiIcon name="chev" size="sm" />
@@ -131,7 +132,7 @@ const GoesTo = ({ label, title, onClick }) => (
 export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, after = null }) {
   // No audio in the Garden (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
   useNoAudioHere();
-  // How the place being looked at is doing ('loading', 'shown', 'failed'), and the page it was said of.
+  // How the place looked at is doing ('loading', 'shown', 'failed'), and of which page that was said.
   const [came, setCame] = React.useState({ page: 0, how: 'loading' });
   const onCame = React.useCallback((/** @type {number} */ p, /** @type {string} */ how) => setCame((c) => (c.page === p && c.how === how ? c : { page: p, how })), []);
   const [pagesOpen, setPagesOpen] = React.useState(false);
@@ -145,9 +146,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
   const crawlRef = React.useRef(null);
   const pageRef = React.useRef(page);
   pageRef.current = page;
-  // The touch effect below attaches once (deps are stable callbacks), so it
-  // would capture a stale `page`/`onPageChange`. Mirror both into refs the
-  // swipe handler reads at gesture time. (Mirrors the crawl effect's pageRef.)
+  // The touch effect below attaches once, so it reads the page through refs.
   const onPageChangeRef = React.useRef(onPageChange);
   onPageChangeRef.current = onPageChange;
   const afterRef = React.useRef(after);
@@ -157,19 +156,19 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
   const imgElRef = React.useRef(null);
   const zoomState = React.useRef({ scale: 1, tx: 0, ty: 0 });
 
-  /* ── The page turn: the reading pages' own engine (ui/pager/page-engine.js) ──
-     The pictures stand side by side on a strip, one to a place, or an opening to a place on a wide screen (`two`); a place
-     is counted from 1 as a page is, and `at` is the one `page` is in. Place `base` is at the strip's start; the finger, the arrows and the keys all end
-     in the engine, which slides the strip and then says where the reader is (turned). A page the app itself goes to
-     (from the pages sheet, the remembered page) starts the strip anew at that picture. After the last picture stands the name of
-     what the reading order goes on to. */
+  /* ── The turn: the reading pages' engine (ui/pager/page-engine.js) ──
+     The pictures stand side by side on a strip, one to a place, or an opening to a place on a wide screen (`two`).
+     Places count from 1;
+     `at` is the one `page` is in, `base` the one at the strip's start. Finger, arrows and keys all end in the engine,
+     which then says where the reader is (turned). A page the app goes to itself starts the strip anew. After the last
+     stands what comes next. */
   const stripRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const two = React.useSyncExternalStore(onWide, wideNow);
   const at = two ? Math.ceil(page / 2) : page;
   const places = two ? Math.ceil(GARDEN_TOTAL / 2) : GARDEN_TOTAL;
   const [strip, setStrip] = React.useState({ base: at, two });
   const [run, setRun] = React.useState({ to: at, two });   // where a quick run of turns has got to, ahead of `at`
-  // Turned on its side, the screen counts its places anew: what was counted the other way is not read again.
+  // Turned on its side, the screen counts its places anew.
   const base = strip.two === two ? strip.base : at;
   const headed = run.two === two ? run.to : at;
   const last = places + (after ? 1 : 0);
@@ -226,12 +225,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
   }, [engine]);
   const gestureState = React.useRef({
     active: false, type: null,
-    // gap-garden-viewer-and-image-cache-5: true from the moment a 2nd finger
-    // lands until the LAST finger lifts. tapStartX/Y is only ever written by
-    // the single-finger touchstart branch, so once a pinch begins it goes
-    // stale; without this flag, lifting the fingers one at a time (instead of
-    // together) read as a tap at the FIRST finger's touch-down point. (The
-    // page turn never sees a pinch: the engine is let go when a 2nd finger lands.)
+    // From a second finger until the last one lifts: fingers lifted one by one must not count as a tap where the first
+    // went down.
     wasMultiTouch: false,
     startDist: 0, startScale: 1, startTx: 0, startTy: 0,
     midX: 0, midY: 0,
@@ -256,7 +251,10 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     el.style.transform = z.scale > 1 ? `translate(${z.tx}px, ${z.ty}px) scale(${z.scale})` : '';
   }, []);
 
-  /** Zoom, and what is under a point stays under it. @param {number} to @param {number} [x] from the middle of the picture's place @param {number} [y] */
+  /**
+   * Zooms, and what is under a point stays under it. @param {number} to @param {number} [x] from the middle of the
+   * picture's place @param {number} [y]
+   */
   const zoomTo = React.useCallback((to, x = 0, y = 0) => {
     const z = zoomState.current, scale = Math.max(1, Math.min(MAX_ZOOM, to));
     z.tx = x - (x - z.tx) * (scale / z.scale);
@@ -271,23 +269,17 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     return () => { PlatformBridge.setImmersiveMode(false); };
   }, []);
 
-  // ── Durable page memory (GardenPosStore) ─────────────────────────────
-  // RECORD: write-through every real page CHANGE to IDB immediately —
-  // the per-tab gardenPage rides the debounced vot-state flush, which an
-  // Android background kill can eat (no guaranteed pagehide). The mount
-  // value is deliberately NOT recorded: recording the default page 1 on
-  // mount would clobber the memory before the heal below can read it.
+  // ── Where he was (GardenPosStore) ──
+  // Each turn is written at once; vot-state's later write can be lost to a kill. Not the page it opens on: page 1 would
+  // wipe out the memory before the effect below has read it.
   const didRecordMountRef = React.useRef(false);
   React.useEffect(() => {
     if (!didRecordMountRef.current) { didRecordMountRef.current = true; return; }
     if (typeof GardenPosStore !== 'undefined') GardenPosStore.set(page);
   }, [page]);
 
-  // HEAL: a Garden that opens on the default page 1 (fresh tab, or tab
-  // state lost to a background kill) jumps to the remembered page once
-  // the store hydrates. A deliberate return to page 1 is remembered as
-  // lastPage 1, so the heal never fights intentional navigation; any
-  // page turn before hydration lands (pageRef !== 1) wins over the heal.
+  // Opened on page 1 (a new tab, or a lost one), it goes to the remembered page once the store is there, unless a page
+  // was turned meanwhile. Going back to page 1 is remembered as 1.
   React.useEffect(() => {
     if (typeof GardenPosStore === 'undefined') return;
     let unsub = null;
@@ -312,10 +304,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     zoomTo(1);
   }, [at, two, tier, zoomTo]);
 
-  // Priority preload: what is in view, and once that is there a per-tier look-ahead (no throttle). Asked for all at once,
-  // a page of 1.2 MB shared a slow line with ten others and took a minute to come (12-23).
-  // PERF-2: the ahead count scales DOWN for higher-res tiers so a burst of huge Ultra
-  // decodes can't spike memory; it's bounded so the priority window fits the LRU cap.
+  // What is in view first, and then a few ahead: all at once, one large page shared a slow line with ten others. Fewer
+  // ahead at the higher qualities, for the memory.
   React.useEffect(() => {
     const seen = inView(page, two);
     for (const p of seen) gardenPreload(p, tier);
@@ -324,12 +314,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     for (let i = end + 1; i <= Math.min(end + gardenTierLimits(tier).ahead, GARDEN_TOTAL); i++) gardenPreload(i, tier);
   }, [page, two, tier, wait]);
 
-  // Background sequential crawl: fills in all pages from 1 forward, throttled.
-  // Restarts when tier changes (because all existing cached pages are for a
-  // different tier now). Only the Android app has somewhere to keep them: in a
-  // browser it spent up to 180 MB of a reader's data for pages the browser asked
-  // for again anyway (12-23). The page in view and the few after it (above) load
-  // everywhere; far pages then load when they are come to.
+  // Then all pages from 1 on, slowly; again when the quality changes. Only in the Android app, which has somewhere to
+  // keep them: in a browser it cost up to 180 MB for pages it then asked for again.
   React.useEffect(() => {
     if (!gardenMayCrawl(PlatformBridge.isAndroid)) return;
 
@@ -339,9 +325,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     const crawlNext = () => {
       if (cancelled) return;
       if (waitRef.current) { crawlRef.current = setTimeout(crawlNext, GARDEN_CRAWL_DELAY); return; }   // the page in view first
-      // PF5: the done-marker is the gardenCrawled Set (survives LRU eviction of the
-      // decoded bitmap), NOT the live-image cache — otherwise an evicted page would
-      // be re-crawled forever, and the live refs would never be freed.
+      // Done by the gardenCrawled Set, not by the images in memory: one dropped from there would be fetched for ever.
       while (crawlPage <= GARDEN_TOTAL && gardenCrawled.has(gardenCacheKey(crawlPage, tier))) crawlPage++;
       if (crawlPage > GARDEN_TOTAL) return;
 
@@ -371,7 +355,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
   letterRef.current = letter;
   const goNext = () => { engine.turn('next'); };
   const goPrev = () => { engine.turn('prev'); };
-  // The arrow keys turn the page here too (the reading pages' are hooks/use-desktop-keyboard.js), but not under an open sheet.
+  // The arrow keys turn the page, but not under an open sheet.
   React.useEffect(() => {
     if (pagesOpen || sizing) return undefined;
     const onKey = (/** @type {KeyboardEvent} */ e) => {
@@ -386,10 +370,10 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
   }, [engine, pagesOpen, sizing]);
 
   const closePages = React.useCallback(() => setPagesOpen(false), []);
-  // Full screen (mock g-page): the bars step aside for the picture; a tap on it does the same, and brings them back.
+  // Full screen: the bars go, by the button or a tap on the picture, and come back the same way.
   const [bare, setBare] = React.useState(false);
-  // The button that was pressed goes with its bar: the one that takes it back has the focus then, and the other way about.
-  // A tap on the picture pressed no button, and moves no focus (it drew a ring round the one in the corner).
+  // The pressed button goes with its bar, so the one that takes it back gets the focus. A tap on the picture moves
+  // none.
   const byTap = React.useRef(false);
   const fullRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   const unbareRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
@@ -401,26 +385,25 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     byTap.current = false;
     if (to) to.focus({ preventScroll: true });
   }, [bare]);
-  // Chrome on a phone spends the first Back on leaving full screen: it does what Back means here, and closes what is open
-  // first. Only there: an iPad leaves full screen by a swipe down as well, and a computer says itself what its Esc does.
+  // Chrome on a phone spends the first Back on leaving full screen: then it does what Back means here. Only there: an
+  // iPad leaves it by a swipe too, and a computer says what its Esc does.
   useFullscreenExit(() => {
     if (!/Android/.test(navigator.userAgent)) return;
     const top = typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen() ? modalRegistry.peek() : null;
     if (top) top.dismiss('back'); else if (bare) setBare(false); else onBack();
   });
-  // Every other Back, and Escape, went out from under the hidden bars: they bring them back first too.
+  // Every other Back, and Escape, brings the bars back first.
   useInnerBack(bare ? () => setBare(false) : null, 0);
 
-  // A turned page is said ("Page 8 of 209, I AM GOD": the letter its words are from is all of it a voice can tell), a beat
-  // after the press, when the voice has done with the button, and gone again so it is no stop of its own. Not while the
-  // page pill has the focus: that says it by its name.
+  // A turned page is said ("Page 8 of 209, I AM GOD"), a little after the press, and is gone again. Not while the page
+  // pill has the focus: that says it itself.
   const pillRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   const [said, setSaid] = React.useState('');
   const saidPage = React.useRef(page);
   React.useLayoutEffect(() => {
     if (saidPage.current === page) return undefined;
     saidPage.current = page;
-    // Previous on the first page and Next on the last go out under the reader's finger: the pill has the focus then.
+    // Previous on the first page and Next on the last go: the pill gets the focus.
     const on = document.activeElement;
     if (on instanceof HTMLButtonElement && on.disabled && pillRef.current) pillRef.current.focus({ preventScroll: true });
     setSaid('');
@@ -429,14 +412,12 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     return () => { clearTimeout(say); clearTimeout(unsay); };
   }, [page, two]);
 
-  // Pinch-zoom, pan, double-tap, and wheel zoom — all via CSS transform.
-  // Replaces the old WebView zoom (setZoomEnabled/resetZoom bridge calls)
-  // which couldn't reliably reset scale on page navigation.
+  // Pinch, pan, double-tap and wheel, all by a CSS transform.
   React.useEffect(() => {
     const area = imgAreaRef.current;
     if (!area) return;
     let tapped = 0;   // a tap that may yet be the first of two
-    /** A finger's, or two fingers', place from the middle of the area. @param {{ clientX: number, clientY: number }} a @returns {[number, number]} */
+    /** From the middle of the area. @param {{ clientX: number, clientY: number }} a @returns {[number, number]} */
     const fromMiddle = (a, b = a) => {
       const rect = area.getBoundingClientRect();
       return [(a.clientX + b.clientX) / 2 - rect.left - rect.width / 2, (a.clientY + b.clientY) / 2 - rect.top - rect.height / 2];
@@ -454,10 +435,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       const g = gestureState.current;
       clearTimeout(tapped);
       g.tapStartTime = Date.now();
-      // gap-garden-viewer-and-image-cache-5: latch for the life of the whole
-      // gesture (cleared only once every finger has lifted, in onTouchEnd)
-      // so a pinch that degrades finger-by-finger can never be mistaken for
-      // a plain tap/swipe on its final lift.
+      // until every finger has lifted, or the last one of a pinch would count as a tap
       if (e.touches.length >= 2) { g.wasMultiTouch = true; engine.cancel(null); }
       if (e.touches.length === 2) {
         e.preventDefault();
@@ -535,22 +513,14 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
           }
         }
       } else if (e.touches.length === 1) {
-        // A pinch degrading to one remaining finger. Re-anchor tapStartX/Y to
-        // the SURVIVING touch (gap-garden-viewer-and-image-cache-5) so that if
-        // this finger is the one that ends up lifting last, "moved" measures
-        // its own travel — not the distance from the other finger's original
-        // touch-down point.
+        // One finger of a pinch is left: counted from ITS place, or "moved" would measure from the other one's.
         g.tapStartX = e.touches[0].clientX;
         g.tapStartY = e.touches[0].clientY;
         if (z.scale > 1) panFrom(g, e.touches[0]);
       }
     };
 
-    // A cancelled gesture (OS interrupt, system gesture, etc.) is NOT a
-    // completed tap/swipe/pinch — it must only reset state, never evaluate
-    // one (gap-garden-viewer-and-image-cache-5; touchend used to double as
-    // the touchcancel handler and would run the full swipe/double-tap check
-    // against whatever gesture data happened to be in flight).
+    // A cancelled gesture is no tap, swipe or pinch: it only resets.
     const onTouchCancel = (e) => {
       engine.cancel(e);
       const g = gestureState.current;
@@ -559,7 +529,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       g.wasMultiTouch = false;
     };
 
-    // 15 % a notch, and by its part of one: a touch pad sends dozens of small turns (a pinch there comes as a wheel with Ctrl).
+    // 15 % a notch, and by its part of one: a touch pad sends dozens of small turns (a pinch there is a wheel with
+    // Ctrl).
     const onWheel = (/** @type {WheelEvent} */ e) => {
       e.preventDefault();
       zoomTo(zoomState.current.scale * 1.15 ** (e.deltaY * (e.deltaMode ? 33 : 1) / (e.ctrlKey ? -10 : -100)), ...fromMiddle(e));
@@ -600,9 +571,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
   const zoomBy = (/** @type {number} */ f) => zoomTo(zoomState.current.scale * f);
 
   return (
-    /* NOT LibraryNav (documented exception): this is the one screen that bypasses
-       ScreenLayout entirely: its own immersive bars over a black page (WS6, mock g-page:
-       a titled bar with full screen; the page pill, previous and next, − and + below). */
+    /* The one screen without ScreenLayout: bars of its own over a black page. */
     <div className={"garden-fullscreen" + (bare ? " is-bare" : "")}>
       <div className="garden-top-bar">
         <button className="garden-back-btn" onClick={onBack} title="Back" aria-label="Back">

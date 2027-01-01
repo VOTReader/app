@@ -1,9 +1,6 @@
-/* page-motion — the arithmetic of a page turn: how a page settles, and where a released finger sends it. Pure.
-
-   ONE CURVE for every turn. p(s) = 1 - (1-s)^3 (1 + a s) goes from 0 to 1 and arrives with no speed left, and its first
-   slope is 3 - a: so it can be given the finger's own speed. A flick is carried on at the speed the finger had and brought
-   to rest; a tap has no finger, so it gets a brisk start of its own. Asked mid-slide where the page is and how fast it moves
-   (at), the next tap or finger goes on from there. */
+/* The arithmetic of a page turn. Pure. ONE CURVE: p(s) = 1 - (1-s)^3 (1 + a s) arrives with no speed left, and its
+   first slope is 3 - a, so it can have the finger's own speed; a tap has a brisk start of its own. `at` says mid-slide
+   where the page is and how fast, for the next tap or finger. */
 
 /** A tap's slide, and the longest any settle takes (ms). */
 export const TURN_MS = 280;
@@ -57,12 +54,12 @@ export function fingerSpeed(seen, liftAt) {
 }
 
 /**
- * Where a released page goes: 1 the next page, -1 the previous, 0 the one it was on (or was heading for when it was caught).
- * A flick turns the page from a tenth of the width; a finger moving back never does; a quick one that went over half the
- * width turns it, also where it caught a page still sliding in and has come to a stop; else the page that fills most of the screen wins.
+ * 1 the next page, -1 the previous, 0 the one it was on (or going to when caught). A flick turns from a tenth of the
+ * width; a finger moving back never does; a quick one over half the width turns; else the page that fills most of the
+ * screen wins.
  * @param {{ drag: number, off: number, v: number, width: number, ms?: number, rest?: number }} o
- *   drag: how far the finger went; off: how far the strip stands from that page's rest (negative: toward the next); v: the finger's speed;
- *   ms: how long it was down; rest: how long it had not moved as it lifted (held still, it looks at the page: that is no swipe)
+ * drag: how far the finger went; off: how far the strip stands from that page's rest (negative: toward the next); v: the finger's speed;
+ * ms: how long it was down; rest: how long it had not moved as it lifted (held still, it looks at the page: that is no swipe)
  */
 export function releaseTo({ drag, off, v, width, ms = Infinity, rest = 0 }) {
   if (!width || !drag) return 0;

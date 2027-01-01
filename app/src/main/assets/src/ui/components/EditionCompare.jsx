@@ -1,18 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   EditionCompare: a reference in every other edition (n166)
-   ═══════════════════════════════════════════════════════════════════════
-   Under a note card's verse, once its "Compare" is pressed, and in the
-   sheet of a verse chosen on the page (VerseSheet, `nkjv`: with the NKJV
-   among them, since no verse stands above it, or one in the study's words): the same reference in every
-   other edition on this device, the reader's own first, each under its short
-   name (those with the same words, letter for letter, under one), then every
-   edition that is not here yet, by its whole name: a tap brings that one and
-   its words stand where its name did (12-23: until then the only way to see
-   the King James beside the NKJV was to download all of them, 67 MB). What is
-   brought stays on the device, as the worker keeps every edition it fetches.
-   The text is never cut, a row never moves while it is open, and nothing is
-   fetched unasked.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A reference in every other edition, under a note card's verse and in the sheet of a chosen verse (VerseSheet; `nkjv`:
+   the NKJV among them): his own first, those with the very same words under one name, then every edition not here yet,
+   by its whole name; a tap brings that one, and it stays on the device. The text is never cut, a row never moves while
+   it is open, nothing is fetched unasked. */
 
 import { gapSpan, translationLabel, translationName, translationLang } from '../../data/translations.js';
 import { OfflineEditions, editionCodes, editionsSize } from '../../utils/offline-editions.js';
@@ -24,8 +13,11 @@ import { bibleReady, compareEditions, compareParts, readCompare } from '../../ut
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
 
-/** Verses one after another, numbered when the passage has more than one; one the edition leaves out, or a run the Septuagint has not, says so in its place, which no copy takes (passage-copy.js).
- *  @param {{ verses: import('../../utils/edition-compare.js').CompareText[0]['verses'], place?: string }} props  place: what their keys begin with (VerseLines.jsx quotesKept) */
+/**
+ * Numbered when there is more than one. A verse the edition leaves out says so in its place, and no copy takes that
+ * (passage-copy.js).
+ * @param {{ verses: import('../../utils/edition-compare.js').CompareText[0]['verses'], place?: string }} props  place: what their keys begin with (VerseLines.jsx quotesKept)
+ */
 export function VerseWords({ verses, place }) {
   return (
     <>
@@ -59,15 +51,18 @@ function CompareVerses({ code, text }) {
 }
 
 /**
- * order: the rows, those on the device when it opened first; away: how many of them stand first
+ * order: the rows, those here when it opened first; away: how many of them stand first
  * asked: the editions tapped to be brought
  * @typedef {{ cite: string | null, phase: 'loading' | 'ready', order: string[], away: number, missing: string[], asked: string[], rows: Record<string, CompareText | null | undefined>, none: boolean }} Seen
  */
 /** @type {Seen} */
 const NOTHING = { cite: null, phase: 'loading', order: [], away: 0, missing: [], asked: [], rows: {}, none: false };
 
-/** All of them at once, for reading with no signal: Settings' own "Download all" (OfflineEditions), its progress told here.
- *  Nothing where the browser keeps nothing. @param {{ missing: string[] }} props */
+/**
+ * All at once, for reading with no signal: Settings' own "Download all" (OfflineEditions). Nothing where the browser
+ * keeps nothing.
+ * @param {{ missing: string[] }} props
+ */
 function CompareAll({ missing }) {
   const { phase, done, total } = OfflineEditions.getState();
   if (phase === 'downloading') return <p className="sc-compare-note" role="status">{'Downloading ' + Math.min(done + 1, total) + ' of ' + total + '…'}</p>;
@@ -82,8 +77,10 @@ function CompareAll({ missing }) {
   );
 }
 
-/** The translations are those in the reader's list; one that changed meanwhile is a comparison begun anew.
- *  @param {{ cite: string | null | undefined, nkjv?: boolean }} props */
+/**
+ * By the reader's list; when that changes, a comparison begun anew.
+ * @param {{ cite: string | null | undefined, nkjv?: boolean }} props
+ */
 export function EditionCompare(props) {
   useStoreVersion(OfflineEditions);
   return <Compared key={editionCodes().join()} {...props} />;
@@ -124,8 +121,8 @@ function Compared({ cite, nkjv = false }) {
   }, [cite, held, nkjv, bible]);
   const state = seen.cite === cite ? seen : NOTHING;
 
-  // The name he pressed goes as its words come, and a voice and a keyboard were left on nothing: "Reading…", and never the
-  // verse (TalkBack on the S22, 12-23). They stand on the row then; on the name again, when it could not be opened.
+  // The name pressed goes as its words come, so the focus goes to the row, or back to the name if it couldn't be
+  // opened.
   const boxRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const pressed = React.useRef('');
   React.useEffect(() => {

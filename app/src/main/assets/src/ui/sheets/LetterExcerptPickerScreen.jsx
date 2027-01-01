@@ -1,11 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   LetterExcerptPickerScreen — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The words of a letter a link goes to. Opened from a search it stands at the passage found, its sentence chosen
-   (refineRequest.place: { text, terms, query }, LinkPicker.jsx pick). What is chosen is this screen's own state (selInfo),
-   drawn as the reader will draw it when the link opens, and never a native selection made for him: that would take the
-   caret out of Find. He may drag other words, tap a paragraph, or go from place to place with Find.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The words of a letter a link goes to. From a search it opens at the passage found, its sentence chosen
+   (refineRequest.place, LinkPicker.jsx pick). What is chosen is this screen's own state (selInfo), never a native
+   selection made for him:
+   that would take the
+   caret out of Find. */
 
 import { UiIcon } from '../components/UiIcon.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
@@ -25,24 +22,15 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   const bodyRef = React.useRef(null);
   const [selInfo, setSelInfo] = React.useState(/** @type {any} */ (null)); // { blockKey, start, end, text, byHand (a native selection), his (he chose it) }
 
-  // Resolve entry data via the centralized context lookup, which already
-  // covers volume letters (with prefaces), Timothy/Flock/Rebuke, WTLB One/Two,
-  // The Blessed, Holy Days, AND Bible Study chapters (non-Matthew).
-  // Asked by the target's own key, which says the kind and, for an Introduction, the book (words-3): by the bare id Part Two's and
-  // The Blessed's showed Part One's words, and three entries of Words To Live By a letter to the Little Flock.
+  // By the target's own key, which says the kind and, for an Introduction, the book: a bare id can name two entries.
   const entry = React.useMemo(() => {
     const [kind, id] = target.key.split(':');
     return findEntryContext(id, kind)?.entry || null;
   }, [target.key]);
 
-  // The entry's pickable blocks, each drawn in the READER's own text
-  // (utils/excerpt-pieces.js): the offsets a selection measures here are the
-  // ones dom-links.js counts through the reader's DOM to place the link's icon.
-  // Each block's `key` is the bare data-index LetterView/WtlbEntryView end
-  // their hlKey in, so a stored "letter:id:N:start-end" target prefix-matches
-  // the rendered block. A Format B entry renders its references the way its
-  // route does (footnote numbers for Holy Days, "(Ref)" cites for WTLB, The
-  // Blessed and Answers).
+  // Each block drawn in the READER's text (utils/excerpt-pieces.js), so the offsets measured here are those
+  // dom-links.js counts on the page.
+  // `key` is the data-index their hlKey ends in; a Format B entry draws its references as its own page does.
   const collectionLabel = target.collection || item.collection;
   const blocks = React.useMemo(() => {
     const col = typeof COLLECTIONS !== 'undefined' && collectionLabel
@@ -52,9 +40,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   // Each block as it is read, for what search and Find come to
   const reads = React.useMemo(() => blocks.map((b) => readPlaces(b.pieces)), [blocks]);
 
-  // Full-screen picker over the still-mounted app — same dialog treatment as
-  // the sheets: contain Tab, restore focus on close (Escape already routes
-  // through AppShellSheets).
+  // a full-screen picker over the app: Tab stays in, the focus goes back on closing
   const trapRef = useFocusTrap(true);
 
   /** What a range of the letter is as a link's words, whoever made it. @param {Range} range */
@@ -117,12 +103,8 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens
   }, []);
 
-  // Find-in-letter — long letters made locating the passage to excerpt a
-  // scroll hunt. Typing counts the places; ‹ › go through them, each brought
-  // above the middle, its words marked and its sentence chosen. What was searched
-  // stands in it where the letter says it as typed. Words he chose himself are
-  // his until he steps. Nothing is hidden or
-  // filtered — the full letter stays selectable.
+  // Find in the letter: typing counts the places, ‹ › go through them, each brought above the middle, its words marked
+  // and its sentence chosen. Words he chose himself stay until he steps. Nothing is hidden.
   const [findQ, setFindQ] = React.useState(() => (landed && placesOf(reads, place.query).length ? place.query : ''));
   const findTrim = findQ.trim();
   const findMatches = React.useMemo(() => placesOf(reads, findQ), [reads, findQ]);
@@ -143,8 +125,8 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
     if (sel && !sel.isCollapsed && sel.removeAllRanges) sel.removeAllRanges();
     goTo(findMatches, (findIdx + dir + findMatches.length) % findMatches.length, findQ, false);
   };
-  // The words found, and round them the words chosen (their whole paragraph
-  // where the browser cannot mark words: Safari before 17.2).
+  // The words found, and round them the words chosen (the whole paragraph where the browser can't mark words: Safari
+  // before 17.2).
   React.useEffect(() => {
     const words = findHit && canHighlight() ? rangeOf(findHit) : null;
     if (!words) return undefined;
@@ -213,18 +195,14 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   const subtitleText = item.collection || (target.type === 'blessed' ? 'The Blessed' :
                        target.type === 'holy-days' ? 'Holy Days' : '');
   const hasSelection = !!selInfo;
-  // Noun for the "whole X" affordance — this picker covers letters (the Holy Days hold letters too), WTLB /
-  // Blessed entries, and non-Matthew study chapters.
+  // The noun for "the whole …".
   const entryNoun = target.type === 'study-letter' ? 'chapter' : target.volKey === 'answers' ? 'topic'
     : target.type === 'letter' || target.type === 'holy-days' ? 'letter' : 'entry';
-  // How to choose stands here, as in the verse picker: a box above the text that changed with the chosen words moved
-  // the text under the finger choosing them (Safari holds no page still for that).
+  // The help stands here: above the text it would change with the chosen words and move the text under his finger.
   const contextLine = (!returnTargetInsteadOfLink && sourceLabel ? 'Linking from ' + sourceLabel + '. ' : '')
     + 'Choose words in one paragraph, or '
     + (returnTargetInsteadOfLink ? 'add' : 'link') + ' the whole ' + entryNoun + '.';
-  // Footer: the words chosen, and beside them the whole letter/entry; with nothing chosen that is the one button
-  // (an explicit, honest label instead of the old hidden
-  // "tap ✓ with nothing selected" behaviour).
+  // The words chosen, and beside them the whole letter; with nothing chosen that is the one button.
   const verb = returnTargetInsteadOfLink ? 'Add ' : 'Link ', whole = verb + 'the whole ' + entryNoun;
 
   return (
@@ -236,8 +214,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
         <button type="button" className="bar-text-action rd-vpick-cancel" onClick={() => onClose(null)}>Cancel</button>
       </div>
       <div className="picker-breadcrumb">{contextLine}</div>
-      {/* Find sits OUTSIDE the scrolling body: ‹ › scroll the letter to each
-          hit, and inside the body the row scrolled away with the first one. */}
+      {/* Outside the part that scrolls, or ‹ › would carry it away. */}
       <div className="ui-field rd-field picker-find picker-find-bar">
         <UiIcon name="search" size="sm" />
         <input

@@ -1,19 +1,6 @@
-/*
-   AudioCollectionScreen -- every recording of ONE source, in reading order.
-
-   Two shapes of source share this screen: a VOT letter collection (resolved
-   through the COLLECTIONS registry globals) and a recorded Bible edition
-   (resolved through BIBLE_AUDIO_EDITIONS + its manifest), whose rows are its
-   BOOKS and whose chapters disclose beneath them. Only rows that
-   actually have a recording are listed; the footer says plainly how many
-   still await one, because a silent gap reads as a bug.
-
-   A tap on a row starts the WHOLE source at that letter -- the forward-only
-   album queue playCollection builds -- so listening continues past the end
-   of the letter that was chosen. Where a letter has more than one complete
-   reading, the row discloses the voices and each one starts the same queue
-   on that rendition.
-*/
+/* Every recording of ONE source in reading order: a collection of letters (COLLECTIONS) or a recorded Bible
+   (BIBLE_AUDIO_EDITIONS), whose rows are its books. Only what has a recording is listed, and the foot says how many
+   still wait for one. A tap on a row starts the WHOLE source there, so listening goes on past its end. */
 import { OfflineCollectionMark, OfflineNote, rowOnPhone, useOfflineAudio, useOnline } from '../components/OfflineAudioControls.jsx';
 import { CollectionDownload } from '../components/CollectionDownload.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
@@ -42,8 +29,7 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { collectionOf, openingOf, pagesIn } from '../../utils/collection-pages.js';
 
-/* AudioPlayer, the AudioShelf rows and position hook, CoverageBadge and the audio tables are read as free
-   globals at call time (tests put stand-ins there): one player, one shelf, one copy of each table. */
+/* The player, the shelf's rows and the tables are read as globals at call time. */
 
 /** 'bible-*' volKeys are recorded Bible editions, not letter collections. */
 /** Chapters a book shows before "Show all N chapters". */
@@ -61,9 +47,7 @@ function isBibleVol(volKey) {
 }
 
 /**
- * 'study:<studyId>' names ONE Bible/Letter Study (the Studies screen, 2026-09-22):
- * its chapters are the items, and the player knows them as volKey 'study'
- * ("study:<chapterId>" in the manifest). Null for any other source.
+ * 'study:<studyId>' names ONE study: the player knows its chapters as volKey 'study'. Null for any other source.
  * @param {string} volKey
  * @returns {string | null}
  */
@@ -72,10 +56,8 @@ function studyIdOf(volKey) {
 }
 
 /**
- * The source's display label plus its caller-ordered items (preface first
- * where one exists). An unknown volKey resolves to an empty source rather
- * than throwing — a stale tab must render a way back, not a blank screen.
- *
+ * The source's name and its items in order. An unknown volKey gives an empty one: an old tab must still show a way
+ * back.
  * @param {string} volKey
  * @returns {{ label: string, items: Array<any>, col: any, preface?: any }}
  */
@@ -103,8 +85,10 @@ function resolveSource(volKey) {
 /** Letters, a study's chapters or parts, or entries (utils/item-noun.js, shared with History and Continue). */
 export { itemNoun };
 
-/** A reading's whole length from the lengths baked into the build (U04.1), or 0 while any part is unknown.
- *  @param {any[]} tracks @returns {number} */
+/**
+ * A reading's whole length, or 0 while any part's is unknown.
+ * @param {any[]} tracks @returns {number}
+ */
 export function tracksSeconds(tracks) {
   let total = 0;
   for (const t of tracks || []) { const s = secondsOf(t && t.url); if (!(s > 0)) return 0; total += s; }
@@ -130,12 +114,10 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   React.useEffect(() => { void lengthsReady(); }, []);
 
   const bible = isBibleVol(volKey);
-  // A study's recordings are 'study:<chapterId>' to the player, whatever study
-  // this screen shows; every other source is its own player volKey.
+  // The player knows a study's recordings as 'study:<chapterId>'.
   const study = studyIdOf(volKey);
   const srcKey = study ? 'study' : volKey;
-  // Letter audio needs the lazy VOT corpus (registry + manifest); the Bible
-  // editions ride bundle-a and must never wait on it.
+  // The letters' recordings need the letters' file; the Bibles must not wait for it.
   useLazyCorpus('vot', !bible);
   // A study also needs its own lazy file, the studies registry.
   useStudies(!!study);
@@ -145,10 +127,10 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   // The Save star on every row (X-hidden-decisions: "Save a recording" was hidden in the player's menu).
   const library = audioLibraryStore();
   useStoreVersion(library);
-  // Downloads to the phone (item 8): the store where downloads are possible (the Android app, or a browser: cf1), else null; and the signal.
+  // The downloads where they are possible, else null; and the signal.
   const offline = useOfflineAudio();
   const online = useOnline();
-  // The Old / New Testament switch (au-books): the half the playing book is in, or the one Continue goes on with, else the Old.
+  // Old or New Testament: the half the playing book is in, or the one Continue goes on with, else the Old.
   const [start] = React.useState(() => {
     const st = AudioPlayer.getState();
     const store = audioLibraryStore();
@@ -156,9 +138,8 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
     const id = now && typeof now.key === 'string' && now.key.indexOf(volKey + ':') === 0 ? now.key.slice(volKey.length + 1) : '';
     return id && bookHalf(id) === 'nt' ? 'nt' : 'ot';
   });
-  // The half he chose, the one book whose chapters are open (never uninvited among other books: Psalms alone has 150 rows), and the book whose
-  // chapters past the first seven are shown ("Show all N chapters", au-chapters). Kept with the tab, so a book opened to
-  // read comes Back to its row; the chosen half until the listening has moved to the other one.
+  // The half he chose, the one book that is open, and the book shown past its first seven chapters. Kept with the tab,
+  // so Back finds the row; the half until the listening has moved to the other one.
   const [kept, setKept] = useListView('audio-library-collection', { of: '', start: '', half: '', book: /** @type {string | null} */ (null), all: /** @type {string | null} */ (null) });
   const mine = kept.of === volKey;
   const half = mine && kept.start === start && kept.half ? kept.half : start;
@@ -172,14 +153,10 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
 
   const missing = items.length - playable.length;
   const sections = useSyncedSections(bible || study ? null : AudioPlayer.sectionsFor(volKey));
-  // Per ROW, through the one rule every Listening Library surface uses: a
-  // collection that declares a letter screen, or any Bible edition (whose
-  // tracks open the book's chapter in the reader). The screen-level `!bible`
-  // gate withheld the icon from Bible rows that hasTextDestination resolves.
+  // By row, by the one rule of every Listen screen: a collection with a page for its letters, or any Bible edition.
   const canOpenText = typeof onOpenText === 'function';
-  // A partly recorded study names what a listener will skip (Codex critique 4,
-  // 2026-09-23: Lamb's '14 of 16' left the two unnamed), each name opening its
-  // text; past three names it only counts them.
+  // What a listener will skip in a study recorded in part: by name, each opening its text, or past three only the
+  // count.
   const textOnly = study && playable.length ? items.filter((item) => item && item.id && playable.indexOf(item) < 0) : [];
 
   const state = AudioPlayer.getState();
@@ -216,16 +193,13 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
     ? AudioPlayer.playbackTracks(srcKey, item, label)
     : ((AudioPlayer.renditionsFor(srcKey, item, label)[0] || { tracks: [] }).tracks));
 
-  // What sounds with no signal, by the player's own rule: a reading of it is on the phone, in another voice or as the
-  // recording a newer one has replaced too. The list asked for its own reading of today, and said "Not on this phone" of the rest.
+  // What sounds with no signal, by the player's own rule: any reading of it on the phone counts.
   const canPlay = (/** @type {any} */ item) => AudioPlayer.playableNow(srcKey, item.id);
-  // With no signal in the phone app, Play all plays only what is on the phone (the player passes over the rest), so
-  // the button says so instead of promising the whole collection (Codex critique of the built screens, 2026-09-24).
+  // With no signal Play all plays only what is on the phone, and the button says so.
   const onPhone = playable.filter(canPlay).length;
   const playAllLabel = !onPhone || onPhone >= playable.length ? 'Play all'
     : onPhone > 1 ? 'Play the ' + onPhone + deviceCopy(' on this phone') : deviceCopy('Play the one on this phone');
-  // RC.3: offline with none of it on the phone, the hero says that rather than 'All 29 letters have recordings'
-  // over rows that each say 'Not on this phone'. RC.4: and the gold button leads to saving them, not to a toast.
+  // None of it here: that is said, and the gold button leads to saving them.
   const noneHere = !bible && playable.length > 0 && !onPhone;
   const saveFirst = noneHere && !!offline && typeof window.__openDownloads === 'function';
   // U04.1: the whole collection's length beside its count, once every reading's length is known.
@@ -233,8 +207,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   if (online && !bible) {
     for (const item of playable) { const s = tracksSeconds(ownTracks(item)); if (!s) { totalSec = 0; break; } totalSec += s; }
   }
-  // One voice reads most of a volume: it is named once up here, and a row names its reader only when it is another
-  // one ("Text-to-speech" stood on all 29 rows and broke their line on a narrow phone).
+  // The voice that reads most of a volume is named once up here, and a row names only another one.
   const readingOf = (/** @type {any} */ item, all = AudioPlayer.renditionsFor(srcKey, item, label)) => {
     const own = ownTracks(item)[0];
     return (own && all.find((/** @type {any} */ r) => r.tracks[0] && r.tracks[0].url === own.url)) || all[0] || null;
@@ -249,8 +222,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   const split = !!(halves && halves.ot && halves.nt);
   const shownItems = split ? playable.filter((item) => bookHalf(item.id) === half) : playable;
 
-  // The gold button goes on where the listening in this volume has come to; Play all from the top is what a volume
-  // not begun offers, or one heard to its end (its first row still plays it all again).
+  // The gold button goes on where the listening in this volume is; Play all is for one not begun, or heard to its end.
   const here = (/** @type {any} */ track) => (track && items.find((item) => srcKey + ':' + item?.id === track.key)) || null;
   const inPlayer = here(current);
   const place = inPlayer ? null : library?.place?.(srcKey);
@@ -268,7 +240,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
     else AudioPlayer.playCollection({ volKey: srcKey, items, collectionLabel: label, startId: item.id });
   };
 
-  // The collection's one Download (au-dlcoll): each row's reading in the voice the sheet picks, '' = the reader's Letter voice.
+  // Each row's reading in the voice the sheet picks; '' = the reader's Letter voice.
   const unitsFor = (/** @type {string} */ voice) => playable.map((item) => {
     const own = ownTracks(item);
     const pick = voice ? AudioPlayer.renditionsFor(srcKey, item, label).find((/** @type {any} */ r) => r.reader === voice) : null;
@@ -318,8 +290,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                   else AudioPlayer.playCollection({ volKey: srcKey, items, collectionLabel: label });
                 }}>{goOn ? goOnLabel : playAllLabel}</UiButton>
             )}
-            {/* The one Download for the whole collection (Corbin 11-11): no single letter has one. A Bible edition
-                downloads from Downloads, by edition, testament or book. */}
+            {/* One Download for the whole collection (the owner's choice: none on a letter). A Bible downloads from Downloads. */}
             {offline && !bible && !saveFirst ? <CollectionDownload label={label} unitsFor={unitsFor} readers={readers} onOpenDownloads={openDownloads} /> : null}
             {offline && bible && typeof window.__openDownloads === 'function'
               ? <UiButton icon="dl" onClick={() => openDownloads('choose')}>Download</UiButton> : null}
@@ -349,8 +320,8 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const key = srcKey + ':' + item.id;
               const renditions = AudioPlayer.renditionsFor(srcKey, item, label);
               const primary = renditions[0] || null;
-              // The reading the row's own Play plays (the Letter Voice where that reader recorded it, ra5): the row
-              // names ITS reader and length, not the manifest primary's.
+              // What the row's own Play plays (the Letter voice, where that reader recorded it): the row names ITS
+              // reader and length.
               const plays = ownTracks(item);
               const reading = readingOf(item, renditions);
               const isCurrent = !!(current && current.key === key);
@@ -361,13 +332,12 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const secs = reading ? tracksSeconds(reading.tracks) : 0;
               // A Bible book's "parts" ARE its chapters; its length in hours and minutes, never "215:01" (X lengths).
               const length = secs ? (bible ? queueTime(secs) : formatClock(secs)) : null;
-              // One thing a row: begun, it says what is left; read, or heard to its end, it has the check. Both in one line
-              // said done and not done at once.
+              // One thing a row: what is left of one begun, or the check of one done.
               const left = reading ? renditionRemainingLabel(reading.tracks) : '';
               const read = !bible && (!left || left === 'Finished') && !!isItemRead && isItemRead(item.id);
               const remaining = read ? '' : left;
-              // Begun, a row says what is left of it and not its length too ("7:24 · 6:48 left" ran onto a second line); a
-              // Bible book's rest is one chapter's, so its length stays.
+              // Begun, its length goes, as both would take a second line; a Bible book keeps it, for what is left there
+              // is one chapter's.
               const meta = [parts > 1 ? parts + (bible ? ' chapters' : ' parts') : null, reader === mostly || only ? null : reader, reading && reading.note, remaining && parts === 1 ? null : length].filter(Boolean).join(' · ');
               // A Bible book whose read-along ships before every chapter is aligned says how far it goes (Corbin 10-23).
               const partly = bible ? bibleBookPartialDetail(volKey, item.id) : null;
@@ -389,17 +359,15 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const starred = !!(library && starTrack && typeof library.isSaved === 'function' && library.isSaved(starTrack));
               const name = item.title || label;
               const toggleStar = () => { if (starTrack) toggleSavedRecording(library, starTrack); };
-              // The menu (au-rowmenu): Open the letter first (walk #17: it sat fifth), Play next, Add to the end of Up
-              // next, Save; a letter read by more than one voice offers the others here, a Bible book its chapters.
+              // The menu: Open the letter, Play next, Add to the end of Up next, Save; other voices of a letter, a
+              // book's chapters.
               const queued = unavailable ? [] : queueMenuItems({ tracks: plays, name });
               sheets[item.id] = {
                 title: name,
                 sub: [label, !bible && item.num ? Noun + ' ' + item.num : null, reader, length].filter(Boolean).join(' · '),
                 actions: [
                   ...(opensText ? [{ id: 'open', icon: 'book', label: 'Open the ' + noun, onSelect: openText }] : []),
-                  // Walk #30 (hub 11-28, under Corbin's 11-11 "no individual download button on every letter"): no
-                  // button on the row; the menu opens the one Downloads screen at this collection with the letter, or the
-                  // book of the Bible, ticked.
+                  // No download button on the row (the owner's choice): the menu opens Downloads with this one ticked.
                   ...(offline && !(held && held.state === 'saved') && typeof window.__openDownloads === 'function'
                     ? [{ id: 'download', icon: 'dl', label: 'Download this ' + noun + '…',
                       onSelect: () => window.__openDownloads({ tab: 'choose', focus: volKey, pick: volKey + ':' + item.id }, label) }] : []),

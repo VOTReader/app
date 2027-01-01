@@ -1,25 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AnswersTopic — an Answers topic page (Cluster D, esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   AOGCG final design f07-f11, O3, O4: the hero (eyebrow, title, meta line,
-   contents line), the site's own sections and excerpts, inline links and
-   media, the foot in the page's own order, the running head, the Contents
-   sheet and its desktop rail (AnswersContents.jsx), the note sheet.
-   WtlbEntryView draws it for volKey 'answers' and keeps what every Format B
-   entry has: the scripture sheet, the landings, read-along and find.
-
-   Paragraphs render once (StaticSubtree: the annotation engine paints into
-   them), plain first and decorated when ANSWERS_META lands; their key holds
-   which, so the decorated element replaces the plain one whole. Every
-   decoration is the paragraph's own characters (utils/answers-topic.js, D3).
-   Taps inside them are read by one delegated handler from data-ans
-   attributes, so a frozen subtree never holds a stale callback.
-
-   The running head only READS the scroller (IntersectionObserver plus a
-   passive scroll listener, in rAF): scrollTop keeps its five writers. A
-   Contents jump is the reader-initiated scrollIntoView the A–Z and the
-   search landing already make (WtlbEntryView jumpToPara).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A topic of Answers: the head, the site's own sections and links, the foot, the running head, the Contents
+   (AnswersContents.jsx) and the note sheet. WtlbEntryView draws it for volKey 'answers' and keeps the rest: the
+   scripture sheet, landings, read-along, find. Each paragraph renders once (StaticSubtree: the marks are painted into
+   it), plain at first and drawn anew when
+   ANSWERS_META
+   lands; its key says which. What is added never changes its characters (utils/answers-topic.js). Taps inside go
+   through one handler by data-ans attributes, as a frozen part would keep an old callback. The running head only READS
+   the scroller. */
 
 import { AnsIcon, AnsRow, Chev, LeadTitle, slashBreaks } from './AnswersParts.jsx';
 import { FoldRow, TocRows, AnswersContentsSheet } from './AnswersContents.jsx';
@@ -54,10 +40,13 @@ import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
 /** The pictures' own sizes, so a figure holds its place before it decodes. */
 const IMG_WH = { 'answers-chart-chronology.jpg': [2000, 1545], 'answers-holidays-vs-holy-days.jpg': [1440, 1376], 'answers-banner.jpg': [1200, 304] };
 
-/** Between the bar's buttons (px): with less, the running head hangs under the bar, a strip across the page; with it, it is a button in the bar. */
+/**
+ * With less room than this between the bar's buttons, in px, the running head hangs under the bar; with it, it is a
+ * button in it.
+ */
 const HEAD_ROOM = 120;
 
-/** How much of the page's top the running head covers: its own height where it hangs under the bar (a phone), none in the bar. */
+/** How much of the page's top it covers: its height where it hangs under the bar, else nothing. */
 export function answersHeadCover() {
   const rh = typeof document !== 'undefined' ? /** @type {HTMLElement | null} */ (document.querySelector('.ans-runhead.is-under')) : null;
   return rh && getComputedStyle(rh).display !== 'none' ? rh.offsetHeight : 0;
@@ -70,8 +59,7 @@ const OUT = { target: '_blank', rel: 'noopener noreferrer' };
 /** Runs that are one plain tag: [element, class]. */
 const TAGS = { b: ['strong'], i: ['em'], u: ['u', 'ans-u'], small: ['small'], big: ['span', 'ans-h2'], sr: ['span', 'sr-only'], lead: ['span', 'ans-lead'] };
 
-/** Where a link glyph leads, for a screen reader: two may stand side by side. A topic, a study and a page of the site are
- *  named by their id or address ("The State of the Dead and The Fate of the Wicked: …"). */
+/** Where a link's glyph leads, for a screen reader: two may stand side by side. */
 function bareName(X) {
   const page = String(X.anchor || (X.url || '').split('/').slice(3).join('/').replace(/^index\.php5?\?title=/, '')).replace(/_/g, ' ');
   return X.title || X.query || page || String(X.id).replace(/-/g, ' ');
@@ -93,12 +81,11 @@ function renderNodes(nodes, pi, kb, place) {
     const tag = TAGS[n.t];
     if (tag) return React.createElement(tag[0], { key, className: tag[1] }, kids);
     if (n.t === 'br') return <br key={key} />;
-    // held: a cite or a sign (they alone carry data) and the mark after it, or the word a sign stands behind
+    // held together: a cite or a sign and the mark after it, or the word before it
     if (n.t === 'hold') return <span key={key} className={'cite-hold' + (/** @type {any} */ (n.k[0]).d ? (n.k[1] && /** @type {any} */ (n.k[1]).t !== 'bare' ? ' has-stop' : '') : ' has-word')}>{kids}</span>;
     if (n.t === 'ext') return <AnsIcon key={key} name="ext" className="ans-ext" />;
-    // A cite's and a link's words sit in span.ans-tb, drawn above every target's 14px band (app.css): where two
-    // bands overlap (links on adjacent lines, the names of an "Also see:" line) a tap on a link's own words is
-    // still that link's. The span wraps the words only: the paragraph's text is unchanged (D3).
+    // A link's words sit in span.ans-tb, above the 14 px tap bands (app.css): where two bands overlap, a tap on a
+    // link's own words is still that link's.
     if (n.t === 'cite') return <a key={key} className="wtlb-cite" href="#" aria-haspopup="dialog" data-ans="cite" data-p={pi} data-n={d.n} data-ref={d.ref}><span className="ans-tb">{kids}</span></a>;
     if (n.t === 'sup') return <sup key={key} className="ans-note-ref" role="button" tabIndex={0} aria-haspopup="dialog" data-ans="note" data-p={pi} data-at={d.N.at}>{kids}</sup>;
     const bare = n.t === 'bare';
@@ -112,9 +99,11 @@ function renderNodes(nodes, pi, kb, place) {
   });
 }
 
-/** A centred poem line by line, each a block of its own (app.css .entry-line) as in the Letters and Words To Live By, so that one that
- *  wraps is told from the next. The <br> stays, last in its line: marks, copying and find read the same words and breaks.
- *  @param {import('../../utils/answers-topic.js').AnsNode[]} nodes @param {number} pi */
+/**
+ * A centred poem, each line a block of its own, so one that wraps is told from the next. The <br> stays: marks, copying
+ * and find count on it.
+ * @param {import('../../utils/answers-topic.js').AnsNode[]} nodes @param {number} pi
+ */
 function renderLines(nodes, pi) {
   /** @type {any[][]} */ const lines = [[]];
   for (const n of nodes) { lines[lines.length - 1].push(n); if (typeof n !== 'string' && n.t === 'br') lines.push([]); }
@@ -130,7 +119,7 @@ const mediaInner = (m) => (
   </>
 );
 
-/** A topic row's link words with the title's lead muted ("[Regarding] The Holy Spirit"); no new text. */
+/** The title's lead muted ("[Regarding] The Holy Spirit"); no new text. */
 function leadLinkNodes(nodes, title) {
   const { lead } = answersLeadSplit(title);
   const a = lead ? nodes.find((x) => typeof x !== 'string' && x.t === 'a') : null;
@@ -164,8 +153,7 @@ function trimRange(raw, from) {
 }
 
 /**
- * One keyed paragraph, decorated as its plan says (answersParaPlan). Memoised: a landing's pulse
- * (on, then off 4 s later) re-renders the one paragraph it names, not every paragraph's plan.
+ * One paragraph, drawn as its plan says (answersParaPlan). Memoised: a landing's pulse renders only the one it names.
  */
 const Para = React.memo(/**
  * @param {{ entry: any, meta: any, metaAll: any, byId: Map<string, any>, i: number, landed: boolean, first: boolean,
@@ -186,7 +174,7 @@ const Para = React.memo(/**
       return (
         <p className={'letter-para ans-src' + pulse} {...hl}>{S(
           <a href="#" data-ans="src" data-p={i} aria-label={w + ' ' + named.title + (named.collection ? ', ' + named.collection : '') + '. Opens the letter.'}>
-            {/* the site's fuller name is drawn beside the stored title, which stays in the text (a mark's offsets count it) */}
+            {/* the site's fuller name beside the stored title, which stays in the text: the marks count it */}
             <span className="sr-only">~ [From </span><span className="ans-src-t" data-w={w}>{site ? <span className="ans-src-s" data-w={site.title}><span className="sr-only">{plan.title}</span></span> : plan.title}</span>
             <span className="sr-only"> ~ </span><span className={named.collection ? 'ans-src-c' : 'sr-only'}>{plan.collection}</span><span className="sr-only">]</span><Chev />
           </a>)}
@@ -222,7 +210,7 @@ const Para = React.memo(/**
       const r = trimRange(raw, plan.restAt);
       const lead = <><span className="sr-only">• </span><span className="ans-lead"><em>{plan.lead}</em></span>{r.lead}</>;
       const real = pm ? pm.links.filter((l) => l.kind !== 'contents') : [];
-      // several names ("A"; "B"; "C"): each its own inline link, as in running text; the line is not one target
+      // several names: each a link of its own
       if (real.length > 1) {
         return <p className={'letter-para ans-alsosee is-multi' + pulse} {...hl}>{S(<>{lead}<span>{renderNodes(answersInline(raw, pm, { from: r.from, to: r.to }), i, 'a')}</span>{r.tail}</>)}</p>;
       }
@@ -294,7 +282,7 @@ const Para = React.memo(/**
       const poem = p.align === 'center' && raw.indexOf('\n') >= 0;
       const al = p.align === 'center' ? ' is-center' + (poem ? ' letter-poetry' : '') : p.align === 'justify' ? ' is-justify' : p.align === 'right' ? ' is-right' : '';
       const ind = pm && pm.marks && pm.marks.indent ? /** @type {any} */ ({ '--in': pm.marks.indent }) : undefined;   // set in on the site (app.css .is-in)
-      // A closing with more of the passage after it (not its "~ [From ...]" line): clear space (mw-close).
+      // A closing with more of the passage after it: clear space.
       const mid = i + 1 < entry.paragraphs.length && endsOnClosing(raw) && answersParaPlan(entry, meta, i + 1).kind === 'p' ? ' letter-closing-mid' : '';
       return (
         <>
@@ -307,7 +295,7 @@ const Para = React.memo(/**
   }
 });
 
-/** Whether paragraph i closes a passage (a source line, an ornament, a heading): the next one starts one. */
+/** Whether paragraph i closes a passage (a source line, an ornament, a heading). */
 function closesPassage(entry, meta, i) {
   const k = answersParaPlan(entry, meta, i).kind;
   return k === 'src' || k === 'src-ns' || k === 'orn' || k === 'sh';
@@ -328,8 +316,7 @@ function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h
       <header className="ans-hero" ref={heroRef}>
         {eb ? <HeroPlace onOpen={eb.shelf ? () => onEyebrow(eb.shelf) : null}>{eb.text}</HeroPlace> : null}
         {h1 || <h1 className={'ans-display' + (answersLongTitle(entry) ? ' is-long' : '')}>{entry.title}</h1>}
-        {/* no line once the sidecars are in without this topic's row, or could not load. 0125 D: one quiet line,
-            "22 min · 7 parts", that opens the parts (the row of part chips is gone; the bar's parts button stays). */}
+        {/* No line once the sidecars are in without this topic, or couldn't load. */}
         {meta ? (n >= 2
           ? <button type="button" className="ans-meta ans-contents-line" aria-haspopup="dialog" onClick={onContents}>{line}<span className="ans-sep">{SEP}</span><span className="ans-more">Contents</span><Chev dir="down" /></button>
           : <p className="ans-meta">{line}</p>) : pending ? <p className="ans-meta"><em>Loading the contents…</em></p> : null}
@@ -341,7 +328,7 @@ function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h
 /* ── The page ──────────────────────────────────────────────────────── */
 
 const FOLD_KEY = 'vot-answers-fold';
-/** A folded topic's open sections, or null when it is not folded (1: folded before they were kept). @returns {Set<number> | null} */
+/** A folded topic's open sections, or null when it isn't folded (1: an older save). @returns {Set<number> | null} */
 function readFold(id) {
   try { const v = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}')[id]; return v ? new Set(Array.isArray(v) ? v : []) : null; } catch (_e) { return null; }
 }
@@ -375,18 +362,17 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const [sheet, setSheet] = React.useState(/** @type {any} */ (null));
   const [cur, setCur] = React.useState(0);
   const [shown, setShown] = React.useState(false);
-  // null: every section stands open; else the ones he opened in the folded page, kept with it: Back from a letter closed
-  // the section he had been reading, and the place he left with it.
+  // null: every section stands open; else those he opened. Kept with the page, so Back finds the section he was
+  // reading.
   const [fold, putFold] = React.useState(() => readFold(entry.id));
   const foldOn = !!fold, openSecs = fold || NONE_OPEN;
   const barRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const railBarRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const pinRef = React.useRef(0);
-  const landRef = React.useRef(0);   // until when the page is on the app's own way to a landing (`vot:landing`), as MiniTitleBand has it
+  const landRef = React.useRef(0);   // until when the app itself is moving the page to a landing (`vot:landing`)
   const landedRef = React.useRef(-1);   // the paragraph it led to
   const ledRef = React.useRef(/** @type {Element | null} */ (null));   // and that paragraph as it was drawn then
-  // The two-frame wait landAfterClose takes: cancelled if the topic unmounts first, so no
-  // jump or state update lands after it (leak hunt 2026-11-01).
+  // The two frames landAfterClose waits, cancelled if the topic goes first.
   const landFrameRef = React.useRef(0);
   React.useEffect(() => () => { if (landFrameRef.current) cancelAnimationFrame(landFrameRef.current); }, []);
   const sheetRef = React.useRef(sheet);
@@ -411,11 +397,9 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const tcRow = rows.find((r) => r.trumpet);
   const tcAt = tcRow ? tcRow.at : entry.paragraphs.length;
 
-  // X-hidden 69 (WA6): "Share as a card" in the topic's ⋯ menu, beside "Find in this topic" when that is there.
-  // The card holds the passage the reader is in: from the section on view on, the first passage whose words fit a card
-  // whole, else its first paragraph that does (a card holds 80 words), else that passage as it is (the sheet then
-  // asks for a shorter one); its words as the page shows them, its source and date its own (answersCardFor).
-  // Other words go through the selection's card door.
+  // "Share as a card" in the ⋯ menu: the passage he is in. From its section on, the first passage whose words fit a
+  // card whole (80 words), else its first paragraph that does, else that passage, and the sheet asks for a shorter one
+  // (answersCardFor).
   const cardRef = React.useRef(() => {});
   cardRef.current = () => {
     const item = answersIndexOf(entries || [entry]).find((t) => t.entry === entry);
@@ -427,8 +411,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     const shownOf = (/** @type {any} */ q) => answersShownText(afterDateHead(entry.paragraphs[q.index].text));
     const text = (/** @type {any[]} */ qs) => qs.map(shownOf).join('\n');
     const fits = (/** @type {string} */ w) => { const n = answersCardWords(w); return n > 0 && n <= ANSWERS_CARD_MAX_WORDS; };
-    // FA: the card starts at the passage's first real sentence, past its header lines ("Words To Live By / The Word
-    // of Truth", a dated head, an ornament): a line with no sentence end in it is a header
+    // It starts at the first real sentence: a line without a sentence's end is a header.
     const real = (/** @type {any} */ q) => { const t = shownOf(q); return !!t && t !== '✦' && !answersLinkOnly(t) && /[.!?…]/.test(t); };
     const body = (/** @type {any[]} */ qs) => { const i = qs.findIndex(real); return i > 0 ? qs.slice(i) : qs; };
     let pick = null;
@@ -441,8 +424,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     : [{ key: 'answers-card', label: 'Share as a card', icon: /** @type {'share'} */ ('share'), onSelect: () => cardRef.current() }]), [inert, ready]);
   usePageMenu(cardMenu);
 
-  // Fold on or off moves every paragraph into or out of its section's div.ans-fold, so React mounts
-  // them anew and the marks painted inside them go with the old ones: say so, and the pass re-paints.
+  // Folding moves every paragraph into or out of its div.ans-fold, so React mounts them anew and their marks are gone:
+  // said here, and they are painted again.
   const foldedRef = React.useRef(folded);
   React.useEffect(() => {
     if (foldedRef.current === folded) return;
@@ -450,13 +433,13 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (!inert && ready) markedWordsDrawn();
   }, [folded, inert, ready]);
 
-  // The running head hangs over the page from its layout, as soon as the text is there: a landing measures the page by it (Safari: a link landed first, behind it).
+  // The running head is over the page as soon as the text is there: a landing measures by it.
   React.useLayoutEffect(() => {
     if (!inert && ready && mainRef.current) setLayoutEl(mainRef.current.closest('.screen-layout'));
   }, [entry.id, ready, inert, mainRef]);
 
-  /* The running head: shown once the hero has gone; its section and bar follow the page. Under the bar it covers a line or
-     two of the page, so there it steps aside while the page is read down, as the letters' own band does (MiniTitleBand). */
+  /* The running head: shown once the top of the page has gone. Under the bar it covers a line or two, so it steps aside
+     while the page is read down (as MiniTitleBand does). */
   React.useEffect(() => {
     if (inert || !ready) return undefined;
     const root = mainRef.current;
@@ -483,9 +466,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       if (!sheetRef.current && pinRef.current <= Date.now()) head();
     }) : null;
     if (io1 && heroRef.current) io1.observe(heroRef.current);
-    // The current section: the last heading whose top has reached the head's lower edge (48 under the
-    // scroller's top), or a heading's height below it: a heading just under the head names its section. The headings' places are read once and again when the column changes size, so a
-    // jump of any length names the right section (an observer only hears the headings it crossed).
+    // The section: the last heading that has reached the head's lower edge, or is a heading's height below it. The
+    // places are read once, and again when the column changes size, so a jump of any length names the right one.
     const heads = Array.from(root.querySelectorAll('[data-ans-sec]'));
     /** @type {{ k: number, y: number }[] | null} */
     let tops = null;
@@ -544,12 +526,12 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mainRef is a stable ref; the body's shape (meta, fold) re-observes
   }, [entry.id, ready, inert, meta, folded, openSecs]);
 
-  // The line he reads stays where it is; where its section folds away, the section's name stands there, under the head.
+  // The line he reads stays where it is; if its section folds away, the section's name stands there.
   const setFold = (/** @type {boolean} */ on) => {
     const now = on ? new Set() : null, root = mainRef.current, sc = root && root.closest('.screen-scroll');
     const top = sc ? sc.getBoundingClientRect().top : 0;
     const name = () => root.querySelector('[data-ans-sec="' + cur + '"]');
-    // in a section: its name has reached the head (as `section` above counts it), the end of the text has not
+    // in a section: its name has reached the head, the end of the text hasn't
     const goes = on && !!sc && !!rows[cur] && !rows[cur].trumpet && !!name() && name().getBoundingClientRect().top < top + 88
       && root.querySelector('.ans-reading').getBoundingClientRect().bottom > top;
     landedRef.current = -1;
@@ -572,12 +554,12 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     rows.forEach((r, j) => { if (r.at <= at) k = j; });
     if (k >= 0 && !openSecs.has(k)) toggleSec(k, true);
   };
-  // a saved mark, a shared passage or a link to a section lands in it as well: folded away, the page stayed at its top
+  // A landing in a folded section opens it.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once a landing (the sidecar may fold the page after it); he can close the section again
   React.useLayoutEffect(() => { unfoldFor(landedPara); }, [landedPara, folded]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the same, for a landing by a paragraph's key
   React.useLayoutEffect(() => { unfoldFor(landedRef.current); }, [folded]);
-  // The details, and the Fold switch, draw the text anew: the line beside those words stays with them.
+  // The details and the Fold switch draw the text anew: the line beside them stays where it was.
   React.useLayoutEffect(() => {
     const was = ledRef.current, root = mainRef.current;
     if (!was || !root || was.isConnected) return;
@@ -622,7 +604,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (L.kind === 'topic') {
       const own = L.id === entry.id, k = own && L.anchor ? rows.findIndex((r) => r.anchor === L.anchor) : -1;
       if (k >= 0) jumpRow(k);
-      // a sign on the page's own name leads to its top, as on the website: it opened the page over itself, and nothing moved
+      // A sign on the page's own name leads to its top, not to itself again.
       else if (own) act.jump(0, { pulse: false, el: heroRef.current });
       else nav.openTopic(L.id, L.anchor || null);
     } else if (L.kind === 'letter') {
@@ -670,7 +652,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     } else if (kind === 'fig') setSheet({ kind: 'chart', chart: { src: el.getAttribute('data-src'), title: el.getAttribute('data-title') }, from: el });
   };
 
-  /* The body: plain first, decorated once the sidecar is in. Memoised: the head's state never re-renders it. */
+  /* Plain first, decorated once the sidecar is in. Memoised: the head never renders it again. */
   const body = React.useMemo(() => {
     if (!ready) return null;
     const ps = entry.paragraphs;
@@ -704,7 +686,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       const p = partAt.has(i) ? /** @type {number} */ (partAt.get(i)) : 0;
       if (p > 0) {
         flush();
-        // the False Doctrines index's parts are a few lines each: a foot under every one of the 46 was more foot than page
+        // the False Doctrines index has 46 parts of a few lines: no foot under each
         if (entry.id !== ANSWERS_FD_INDEX_ID) out.push(<p key={'pf' + i} className="ans-part-foot">{'Part ' + p + ' of ' + parts.length + SEP + parts[p - 1].r.title}</p>);
       }
       if (k != null && folded) flush();
@@ -726,7 +708,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       into.push(para);
     }
     flush();
-    // text-plain D12 (Corbin 2026-11-26: "Go and do the star"): no ✦ of the app's own after the last line; the foot's 40px holds the space.
+    // No ✦ of the app's own after the last line (the owner's choice).
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.paragraphs is corpus data; entry.id names it
   }, [entry.id, meta, ready, landedPara, folded, openSecs, rows, byId]);
@@ -766,10 +748,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   </span>,
   btn ? <AnsIcon name="down" /> : null, <span className="ans-runhead-bar" ref={barRef} />), layoutEl) : null;
 
-  /* ANS1: the running head sits in the bar between its own buttons, measured, not assumed (four icons at the right
-     was the old guess): its sides are the back button's right edge and the first right-hand button's left edge. On a
-     phone, with Home there too, that left room for "Bap…" of Baptism: under 200 px it hangs below the bar instead, the
-     page's name over the section's, as the letters and the chapters name themselves (MiniTitleBand). */
+  /* The running head stands between the bar's own buttons, measured. With less than 200 px there it hangs below the
+     bar, the page's name over the section's. */
   React.useLayoutEffect(() => {
     const rh = runRef.current;
     const nav = layoutEl ? layoutEl.querySelector('.top-nav') : null;
@@ -795,17 +775,15 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     return () => window.removeEventListener('resize', fit);
   }, [layoutEl, shown, ready, btn]);
 
-  /* ans4: a section name cut by letters read 'Answer…'.
-     The visible name (the section, or the page's own name under two sections) goes on one line at 18 px (16 under the bar) when it fits,
-     else two lines at 16 px, else at 14 px; past that it ends on a whole word + '…', never inside a word. The button's aria-label keeps
-     the whole name. The text is set here, not by React, so the fit owns it. */
+  /* On one line when it fits, else two, smaller, smaller still; then cut at a whole word. The aria-label has the whole
+     name. Set here, not by React, as the fit owns it. */
   const runName = btn ? curRow.title : short;
   React.useLayoutEffect(() => {
     const rh = runRef.current, el = runNameRef.current;
     if (!rh || !el) return undefined;
     const fitName = () => {
       const box = /** @type {HTMLElement} */ (el.closest('.ans-runhead-s') || el);   // the block that wraps (the name span is inline)
-      // (a line's letters reach below its 17 px: by 1 px in Chrome, 2 in Safari, where every long name was cut to 'The…')
+      // letters reach below their line, by 1 px in Chrome and 2 in Safari
       const over = () => box.scrollHeight > box.clientHeight + 6 || box.scrollWidth > box.clientWidth + 1;
       rh.classList.remove('is-two', 'is-small');
       el.textContent = runName;
@@ -888,10 +866,7 @@ function FoldBtn({ n, open, onClick }) {
   );
 }
 
-/**
- * O3: a note's own words (refs live), then "Show in the page ›". A marker inside it replaces the
- * content and adds "‹ Back to note 1" (sheets never stack).
- */
+/** A note's own words, then "Show in the page ›". A marker in it replaces them and adds "‹ Back to note 1". */
 function NoteSheet({ entry, meta, state, onTap, onClose, onBack, onShow }) {
   const N = state.N;
   const raw = String((entry.paragraphs[N.note] && entry.paragraphs[N.note].text) || '');
@@ -911,8 +886,10 @@ function NoteSheet({ entry, meta, state, onTap, onClose, onBack, onShow }) {
 
 /* ── Foot (f09) ─────────────────────────────────────────────────────── */
 
-/** A navigation row with a kicker over its title ("Next in 6. Thus Says The Lord...").
- *  @param {{ kicker?: any, title: any, sub?: any, onClick?: () => void, href?: string }} props */
+/**
+ * A row with a small line over its title ("Next in 6. Thus Says The Lord...").
+ * @param {{ kicker?: any, title: any, sub?: any, onClick?: () => void, href?: string }} props
+ */
 function KRow({ kicker, title, sub, onClick, href }) {
   const body = (
     <>
@@ -934,8 +911,8 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
   const ends = usePageEnds();
   const [all, setAll] = React.useState(false);
   React.useEffect(() => { setAll(false); }, [entry.id]);
-  // In a plan the page is one of the day's: what comes next there ends it, and no door to the rest of Answers stands on it
-  // (as over the title, HeroPlace.jsx); a topic opened from it is a side trip, as one from its text is.
+  // In a plan the page is one of the day's: what comes next there ends it, with no way to the rest of Answers. A topic
+  // opened from it is a side trip.
   const inPlan = inListNow();
   const goTopic = (/** @type {string} */ id) => (inPlan ? nav.openTopic(id, null) : nav.go(id));
   const topicSub = (id) => {
@@ -947,7 +924,7 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
     const e = byId.get(id);
     return e ? <AnsRow key={key} title={<LeadTitle title={e.title} />} sub={topicSub(id)} onClick={() => nav.openTopic(id, null)} /> : null;
   };
-  // a section link names its page; a whole topic under the site's name for it gives its size, as every topic; a letter link its collection
+  // a section link names its page; a whole topic gives its size; a letter link its collection
   const moreRow = (r, key) => {
     const e = r.id ? byId.get(r.id) : null;
     const sub = e && !r.anchor ? topicSub(r.id) : e ? 'In ' + (r.id === ANSWERS_FD_INDEX_ID ? 'the ' + ANSWERS_FD_INDEX_SHORT : answersShortTitle(e.title)) : ((r.letter && r.letter.collection) || 'Letter');
@@ -1010,11 +987,11 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
       const rows = [];
       // WA2 (a-end): "Keep reading", the next topic as a card, then worded Previous topic | All answers
       const step = [];
-      // What is before and after the topic is the reading order's, as on every page (the site's own order, topic by topic).
+      // Before and after: the site's own order, topic by topic.
       const topicAt = (/** @type {any} */ end) => (end && end.place.kind === 'letter' && end.place.col === 'answers' && byId.get(end.place.id)) || null;
       const nx = topicAt(ends.next), pv = topicAt(ends.prev), pr = (sn && sn.end && sn.proceed) || null;
       if (nx && !(pr && nx.id === pr.id)) rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(nx.id)} onClick={ends.next.onClick} />);
-      // in a plan the end of the day may come next, or a letter: its own words, as on the card that ends every other page
+      // in a plan the end of the day, or a letter, may come next
       else if (ends.next && !nx) rows.push(<KRow key="n" kicker={ends.next.label} title={ends.next.title} onClick={ends.next.onClick} />);
       if (ends.prev) step.push(<button key="p" type="button" className="ans-tile-btn" aria-label={(pv ? 'Previous topic: ' : 'Previous: ') + ends.prev.title} onClick={ends.prev.onClick}><AnsIcon name="left" />{pv ? 'Previous topic' : 'Previous page'}</button>);
       if (pr) {

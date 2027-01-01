@@ -1,28 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AppShellSheets — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The 12 annotation / link / journal / bookmark sheets and popovers that
-   sit at the BOTTOM of App's return JSX — extracted from app.jsx
-   (Phase 2 P9e). All are always mounted at the App-shell level so they
-   sit ABOVE every screen route.
-
-     - SelectionToolbar       — text-selection action menu (always on)
-     - AnnotationActionChip   — tap-existing-annotation menu (annChip)
-     - LinkSidebar            — view links pointing here (linkSidebarKey)
-     - LinkPicker             — pick a link target (linkPickerSource)
-     - VersePickerScreen      — refine link target to a verse range
-     - LetterExcerptPicker    — refine link target to a letter excerpt
-     - NoteSheet              — read / edit a note group (noteSheetTarget)
-     - NotebookPickerSheet    — assign a note to a notebook
-     - MultiNotePopover       — disambiguate when a refKey has 2+ notes
-     - BookmarkPopover        — tap-existing-bookmark menu
-     - BookmarkCreateSheet    — a bookmark's name, from Edit
-
-   Same closure-prop pattern as AppShellOverlays: explicit prop interface
-   threading every dependency. Free-variable refs (BookmarkStore, bkmId,
-   _bookmarkSourceEndpoint, _bookmarkSourceLabel) resolve from window at
-   call time.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The sheets and popovers for marks, links, notes, notebooks and bookmarks, always mounted here so they stand above
+   every screen. Like
+   AppShellOverlays it takes all it needs as props. */
 
 import { _bookmarkSourceEndpoint, _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
 import { WhatsNewSheet } from './WhatsNewSheet.jsx';
@@ -49,10 +27,7 @@ export function AppShellSheets({
   bookmarkPopoverPayload, setBookmarkPopoverPayload,
   bookmarkCreatePending, setBookmarkCreatePending,
 }) {
-  // W1.5(a.2) — Escape-key dispatch registrations for the conditionally-
-  // rendered sheets here. SelectionToolbar is always-mounted with internal
-  // visibility state (registers itself from inside its body, NOT here);
-  // these 11 are gated externally by their App-level state slots.
+  // Back and Escape for the sheets App opens by its state. SelectionToolbar registers itself.
   useModalRegistry({
     id: 'annotation-action-chip',
     dismiss: () => setAnnChip(null),
@@ -65,8 +40,7 @@ export function AppShellSheets({
   });
   useModalRegistry({
     id: 'verse-picker-screen',
-    // VersePickerScreen's onClose(result) expects a result arg; pass null
-    // to indicate cancellation (matches the back-button code path).
+    // null: cancelled
     dismiss: () => setLinkRefineRequest(null),
     active: !!(linkRefineRequest && linkRefineRequest.kind === 'verse' && linkPickerSource),
   });
@@ -75,10 +49,7 @@ export function AppShellSheets({
     dismiss: () => setLinkRefineRequest(null),
     active: !!(linkRefineRequest && linkRefineRequest.kind === 'excerpt' && linkPickerSource),
   });
-  // (NoteSheet + NotebookPickerSheet register THEMSELVES with the modal
-  // registry — their dismissal is stateful (unsaved-edit discard confirms),
-  // so Escape/Android-back must route through the component's own
-  // requestClose, not a bare state-null here. 2026-07-12.)
+  // NoteSheet and NotebookPickerSheet register themselves: closing them may have to ask first.
   useModalRegistry({
     id: 'multi-note-popover',
     dismiss: () => setMultiNotePayload(null),
@@ -95,11 +66,8 @@ export function AppShellSheets({
     active: !!bookmarkCreatePending,
   });
 
-  // v15-01: the boundary below comes back. A crash closes every open sheet (the
-  // one that threw among them) and bumps the boundary's resetKey, so the
-  // selection toolbar returns and the next sheet opens; before, all of them stayed
-  // gone until the app restarted. Three crashes inside ten seconds leave it down:
-  // a sheet that throws on every render would otherwise loop.
+  // A crash closes every open sheet and brings the boundary back, so the toolbar returns. Three within ten seconds
+  // leave it down, or a sheet that throws at every render would loop.
   const [sheetsEpoch, setSheetsEpoch] = React.useState(0);
   const sheetCrashesRef = React.useRef(/** @type {number[]} */ ([]));
   const recoverSheets = function() {
@@ -124,13 +92,7 @@ export function AppShellSheets({
   const RefinePicker = refine === 'verse' ? VersePickerScreen : refine === 'excerpt' ? LetterExcerptPickerScreen : null;
 
   return (
-    // ERR3: a crash in any sheet/popover is caught HERE (fallback={null} → it
-    // vanishes + logs) instead of escaping to the root boundary and nuking the
-    // app. ERR3-ACK: the vanish is no longer SILENT — onCatch acknowledges the
-    // close with a toast so a mid-task crash doesn't leave the user wondering
-    // where the panel went. showToast resolves from window at call time
-    // (bundle-b assigns it); the try/catch keeps the ack from ever throwing
-    // inside an error boundary.
+    // A crash in any sheet ends here, not at the root, and says so with a toast.
     <ErrorBoundary fallback={null} resetKey={sheetsEpoch} onCatch={function() {
       try { recoverSheets(); } catch (_e) { /* recovery must never throw inside a boundary */ }
       try {
@@ -165,11 +127,7 @@ export function AppShellSheets({
         <LinkSidebar
           hlKey={linkSidebarKey}
           onClose={closeLinkSidebar}
-          // Name the passage the links hang off, so the destination's pill
-          // reads "‹ Back to John 3:16" instead of the bare "Back to previous"
-          // fallback. _bookmarkSourceLabel is the app's one hlKey→label
-          // resolver (bare-name bundle-d global, typeof-guarded like every
-          // other use of it here).
+          // The passage the links hang off, so the way back reads "Back to John 3:16".
           onNavigate={(endpoint, meta) => navigateToLink(endpoint, meta || {
             sourceLetterTitle: _bookmarkSourceLabel(linkSidebarKey), lit: true,
           })}
@@ -186,9 +144,7 @@ export function AppShellSheets({
           lastCreatedLink={lastLinkCreated} onLinkCreated={setLastLinkCreated}
           mode={linkPickerMode}
           onPickTarget={linkPickerMode ? (target, item) => {
-            // Card mode short-circuits here — the LinkPicker hands the target
-            // back without a refine step. Excerpt mode never lands here; it
-            // routes through the refine screens which do their own pick.
+            // Card mode ends here, without choosing words; excerpt mode comes back from the pickers.
             if (linkPickerOnPickRef.current) linkPickerOnPickRef.current(target, item);
             closeLinkPicker();
           } : null}
@@ -201,8 +157,7 @@ export function AppShellSheets({
           sourceStart={linkPickerSource.start} sourceEnd={linkPickerSource.end}
           sourceText={linkPickerSource.text}
           returnTargetInsteadOfLink={!!linkPickerMode}
-          // Link mode: confirm passes new link object; back passes null.
-          // Picker mode: confirm passes refined target → hand to onPick + close.
+          // Link mode: the new link, or null for Back. Picker mode: the target goes to onPick.
           onClose={(result) => {
             if (linkPickerMode) {
               if (result && linkPickerOnPickRef.current) linkPickerOnPickRef.current(result);
@@ -216,11 +171,7 @@ export function AppShellSheets({
       )}
       {noteSheetTarget && (
         <NoteSheet
-          // key forces a remount whenever the target group OR the edit-mode
-          // intent changes — otherwise the internal `useState(startInEditMode ?
-          // 'edit' : 'read')` captures the first prop value and never updates,
-          // so opening a fresh note in edit mode after reading another note
-          // would silently land in read mode.
+          // A new key for another note or for editing, as the sheet reads startInEditMode only when it mounts.
           key={noteSheetTarget.groupId + ':' + (noteSheetTarget.startInEditMode ? 'edit' : 'read')}
           groupId={noteSheetTarget.groupId}
           startInEditMode={noteSheetTarget.startInEditMode}

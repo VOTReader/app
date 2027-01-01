@@ -1,22 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   PlayerSheets — the full player's small sheets (player brief 3b/3c, pl-l2;
-   pictures 10-13 in $SWARM/calls/player-mockups/). Cluster D, beside
-   AudioManagerSheet, which opens one at a time from its bottom row:
-
-     SpeedSheet    the presets and the 1 % stepper (AudioSpeedControl)
-     SleepSheet    15/30/45/60 min, end of this recording, end of the queue,
-                   Custom, Off; the head counts down
-     VoiceSheet    the readers (or Bible editions) of this recording in the one
-                   voice sheet (VoicePicker); a tap switches, keeping Up next
-     UpNextSheet   the whole queue: the playing row pinned with its own
-                   Play/Pause and Next, played rows folded under "Earlier (N)",
-                   the upcoming rows to drag or swipe away (with Undo), Clear
-                   upcoming (with Undo), lengths and the time left
-
-   Each is a bottom sheet over the player in the app's select-sheet grammar:
-   the modal registry (Escape, Android Back), a focus trap, the handle. Like
-   the player, a sheet is only a controller over the one AudioPlayer.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The full player's small sheets, which AudioManagerSheet opens one at a time:
+   SpeedSheet the presets and the 1 % stepper (AudioSpeedControl)
+   SleepSheet 15, 30, 45, 60 min, the end of this recording or of the queue, a time of one's own, Off
+   VoiceSheet this recording's readers or Bible editions (VoicePicker)
+   UpNextSheet the whole queue: playing, played ("Earlier (N)"), and what comes, to drag or take out, with Undo
+   Like the player, each is only a controller of the one AudioPlayer. */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
@@ -50,7 +37,6 @@ function countdown(seconds) {
 }
 
 /**
- * One sheet over the player.
  * @param {{ id: string, title: string, sub?: string, aside?: any, onClose: () => void, className?: string, children: any }} props
  */
 export function PlayerSheet({ id, title, sub, aside, onClose, className = '', children }) {
@@ -83,7 +69,10 @@ export function PlayerSheet({ id, title, sub, aside, onClose, className = '', ch
   );
 }
 
-/** `rate` is the reading speed, also while a song plays (it stays at 1×), so a tap shows (fix list 14). @param {{ rate: number, onClose: () => void }} props */
+/**
+ * `rate` is the reading speed, also while a song plays (at 1×), so that a tap shows. @param {{ rate: number, onClose:
+ * () => void }} props
+ */
 export function SpeedSheet({ rate, onClose }) {
   return (
     <PlayerSheet id="np-speed" title="Speed" aside={<AudioSpeedReadout rate={rate} />} onClose={onClose} className="np-speed-sheet">
@@ -93,7 +82,7 @@ export function SpeedSheet({ rate, onClose }) {
   );
 }
 
-/** The end time of the countdown Your own's Start armed (fix list 15); a chip's countdown has another. */
+/** When the time set by "Your own" ends; a chip's has another. */
 let _ownSleepEndsAt = 0;
 
 /** Custom sleep: the stepper's bounds and step, in minutes (setSleepTimer takes 1-120). */
@@ -115,19 +104,16 @@ export function SleepSheet({ state, noun, onClose }) {
   }, [state.sleepEndsAt]);
   const left = AudioPlayer.getSleepRemainingSeconds();
   const preset = [15, 30, 45, 60];
-  // A countdown armed at a length no chip names is the listener's own one, and so is one Your own's Start armed at a
-  // length a chip also names (fix list 15: Start at 15 lit the 15 min chip). Kept by its end time, so it outlives the sheet.
+  // Armed at a length no chip has, or by "Your own" at one a chip has too: it is the listener's own. Kept by its end,
+  // so it outlives the sheet.
   const customArmed = !!state.sleepEndsAt && (preset.indexOf(state.sleepMinutes) < 0 || state.sleepEndsAt === _ownSleepEndsAt);
   const [custom, setCustom] = React.useState(customArmed ? state.sleepMinutes : 20);
   const off = !state.sleepEndsAt && !state.sleepAtTrackEnd && !state.sleepAtQueueEnd;
   const status = state.sleepAtTrackEnd ? 'Stops after this ' + noun
     : state.sleepAtQueueEnd ? 'Stops when Up next ends'
       : left > 0 ? 'Stops in ' + countdown(left) : '';
-  // listen item 3: while off the head line stays empty (the lit wide Off button already says it); a screen reader
-  // is still told Off.
-  // lw-check-7: the countdown above ticks every second, and as a live region TalkBack spoke each tick over the
-  // recording. The eye keeps the ticking line (aria-hidden); a screen reader is told in whole minutes, and only
-  // when the timer itself changes (armed, changed, cleared), so the words hold while it runs.
+  // Off needs no line for the eye, but a screen reader is told. It hears whole minutes, and only when the timer
+  // changes: every tick would be read over the recording.
   const timerKey = [state.sleepEndsAt, state.sleepAtTrackEnd, state.sleepAtQueueEnd, off].join('|');
   const said = React.useRef(/** @type {{ key: string, text: string } | null} */ (null));
   if (!said.current || said.current.key !== timerKey) {
@@ -135,8 +121,7 @@ export function SleepSheet({ state, noun, onClose }) {
     const opening = !said.current && off;   // the lit Off button says it: nothing is spoken as the sheet opens
     said.current = { key: timerKey, text: opening ? '' : left > 0 && !state.sleepAtTrackEnd && !state.sleepAtQueueEnd ? 'Stops in ' + mins + (mins === 1 ? ' minute' : ' minutes') : off ? 'Off' : status };
   }
-  // The custom length is told only when a step changes it (a live region already holding "20 min" was spoken as
-  // the sheet opened).
+  // Said only when a step changes it, not as the sheet opens.
   const [customSaid, setCustomSaid] = React.useState('');
   /** @param {number} m */
   const stepCustom = (m) => { setCustom(m); setCustomSaid(m + ' min'); };
@@ -144,8 +129,7 @@ export function SleepSheet({ state, noun, onClose }) {
   const chip = (key, label, on, act) => (
     <button key={key} type="button" className={on ? 'is-active ' : ''} role="switch" aria-checked={on} onClick={act}>{label}</button>
   );
-  // listen.html au-sleep: four lengths, the two ends, your own time as a row of its own (no Custom chip to open
-  // first), Off as one wide button.
+  // Four lengths, the two ends, a time of one's own in a row, Off as one wide button.
   return (
     <PlayerSheet
       id="np-sleep" title="Sleep timer" onClose={onClose} className="np-sleep-sheet"
@@ -180,21 +164,18 @@ export function SleepSheet({ state, noun, onClose }) {
 }
 
 /**
- * The player's door to the one voice sheet (listen item 1, VoicePicker): this recording's readers (or a Bible
- * chapter's editions) as the sheet's rows, the reader rows in the registry's order, and a tap switches, as at every
- * other door ("Use this voice" is gone). The one ask that stays: on a queue the listener made, a switch that cannot be
- * made in place rebuilds the queue and drops their changes to it, so that one asks first (Cancel goes back to the
- * voices). A switch goes on from the same words, and the note under the rows says so before the tap.
+ * The player's way to the one voice sheet. A tap switches, going on from the same words. Only on a queue the listener
+ * made, where the switch would rebuild it and lose his changes, it asks first.
  * @param {{ voices: { kind: 'reader'|'edition', ready?: () => void, chips: Array<{ id: string, label: string, note?: string, active: boolean, select: () => boolean | void, swap: () => boolean | 'refused' }> },
- *   needsConfirm: boolean, single: boolean, onClose: () => void }} props single: nothing comes after it
+ * needsConfirm: boolean, single: boolean, onClose: () => void }} props single: nothing comes after it
  */
 export function VoiceSheet({ voices, needsConfirm, single, onClose }) {
   const edition = voices.kind === 'edition';
   const active = voices.chips.find((c) => c.active);
   const [asking, setAsking] = React.useState('');
-  // The timings a switch goes on by are fetched while the listener chooses, so the tap finds them here.
+  // The timings a switch needs are fetched while he chooses.
   React.useEffect(() => { if (voices.ready) voices.ready(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
-  // A tap that opens the ask must not let the sheet's own close (SelectSheet closes after every pick) close the player's.
+  // The tap that opens the question closes its own sheet (SelectSheet), and must not close the player's.
   const held = React.useRef(false);
   const chips = edition ? voices.chips : voices.chips.slice().sort((a, b) => voiceRank(a.id) - voiceRank(b.id));
   const options = chips.map((c) => ({
@@ -205,10 +186,9 @@ export function VoiceSheet({ voices, needsConfirm, single, onClose }) {
   /** @param {string} id */
   const pick = (id) => {
     const chip = voices.chips.find((c) => c.id === id);
-    // The voice already playing switches nothing: a rebuild would start the letter again from its top (sweep v003).
+    // the voice already playing: a rebuild would start the letter again
     if (!chip || chip.active) return;
-    // The switch is made in place, from the same words. When it cannot be, a plain queue rebuilds to itself, and one
-    // the listener made asks first: the rebuild would drop their edits.
+    // Made in place, from the same words. Otherwise the queue is rebuilt, and one he changed asks first.
     if (chip.swap()) return;
     if (!needsConfirm) { chip.select(); return; }
     held.current = true;
@@ -218,7 +198,7 @@ export function VoiceSheet({ voices, needsConfirm, single, onClose }) {
     if (held.current) { held.current = false; return; }
     onClose();
   };
-  // Read afresh each render: a voice that started some other way while the ask is up has nothing left to ask (sweep v003).
+  // read anew: a voice that started some other way meanwhile leaves nothing to ask
   const askChip = asking ? voices.chips.find((c) => c.id === asking && !c.active) : null;
   if (askChip) {
     return (
@@ -235,19 +215,10 @@ export function VoiceSheet({ voices, needsConfirm, single, onClose }) {
   );
 }
 
-/* ── Up next (brief 3c, picture 10) ──────────────────────────────────────
-   The queue as a picker (owner directive 2026-08-09): the WHOLE queue, so a
-   played chapter can be picked again. A whole Bible edition queues 1,189
-   chapters, and 1,189 rows of DOM is a real cost for a sheet that opens on a
-   phone, so a long queue renders a WINDOW of upcoming rows with "Show more"
-   expanders; the played rows fold under "Earlier (N)".
-   Editing (pl-l2 L3): a row's grip drags it up or down (arrow keys on the grip
-   move it one place, Delete removes it); a sideways swipe removes it, a red
-   strip under it saying so; every removal and Clear upcoming says what went
-   with an Undo for 5 s. Every upcoming row has a visible × that removes it
-   the same way (listen.html au-upnext); screen readers keep a Move earlier /
-   Move later button per row. Rows carry their length ("Volume One · 6:12"), a
-   Bible chapter its title, the head the time left in the queue. */
+/* ── Up next ──
+   The WHOLE queue, so a played chapter can be picked again. A Bible has 1,189, so a long queue draws a window with
+   "Show more", and the played rows fold. A row's grip drags it (arrow keys move it, Delete takes it out); a sideways
+   swipe or its × takes it out; each removal has an Undo for 5 s. A screen reader has Move earlier and Move later. */
 
 /** Above this many rows the window applies; below it the queue renders whole. */
 const QUEUE_WINDOW_MIN = 80;
@@ -267,15 +238,19 @@ export function queueTime(seconds) {
   return h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
 }
 
-/** A recording's length in seconds: a song's from its catalog, a reading's from the table of lengths. @param {any} track @returns {number | null} */
+/**
+ * In seconds: a song's from its catalog, a reading's from the table of lengths. @param {any} track @returns {number |
+ * null}
+ */
 function trackSeconds(track) {
   const id = songIdOfKey(track.key);
   return (id && Number((songById(id) || {}).d)) || secondsOf(track.url);
 }
 
 /**
- * A row's two lines: a song "I AM" over its songwriter and length, as every song row reads (its sounds and its volume
- * filled the row, with no length); "Christmas, part 2" over "Volume One · 7:08"; a chapter "Genesis 3" over "The Fall · 4:40".
+ * A row's two lines: a song over its songwriter and length; "Christmas, part 2" over "Volume One · 7:08"; "Genesis 3"
+ * over "The Fall ·
+ * 4:40".
  * @param {any} track @param {boolean} [twin] a song beside one of the same name: how it sounds tells them apart
  * @returns {{ title: string, sub: string }}
  */
@@ -291,9 +266,8 @@ export function queueRowWords(track, twin = false) {
 }
 
 /**
- * How many rows a grip drag of dy px passes (negative: upward). A title takes one to three lines (look-6), so the rows
- * differ in height: a row is passed once the drag is past its middle, counted by each passed row's own height (the
- * old count divided by the dragged row's height, which is wrong next to a taller or shorter row).
+ * How many rows a drag of dy px passes (up is negative): one is passed once the drag is past its middle, each by its
+ * own height, as titles take one to three lines.
  * @param {number} dy
  * @param {number[]} above  the heights of the rows above, nearest first
  * @param {number[]} below  the heights of the rows below, nearest first
@@ -312,7 +286,7 @@ export function rowsPassed(dy, above, below) {
   return dy < 0 ? -n : n;
 }
 
-/** The heights of a row's sibling rows in one direction, nearest first. @param {Element | null} li @param {-1|1} dir */
+/** The heights of the rows on one side, nearest first. @param {Element | null} li @param {-1|1} dir */
 function rowHeights(li, dir) {
   const out = [];
   for (let s = li && (dir > 0 ? li.nextElementSibling : li.previousElementSibling); s; s = dir > 0 ? s.nextElementSibling : s.previousElementSibling) {
@@ -322,14 +296,14 @@ function rowHeights(li, dir) {
 }
 
 /**
- * One upcoming (or played) row; `fixed` in a queue the player has not rebuilt yet, which can be played from, not edited.
+ * One row; `fixed` in a queue the player hasn't rebuilt yet: to play from, not to edit.
  * @param {{ track: any, index: number, qi: number, count: number, played: boolean, fixed: boolean, twin: boolean, nowSub?: string, onRemove: (index: number) => void,
- *   onMove: (index: number, to: number, by: string) => void }} props
+ * onMove: (index: number, to: number, by: string) => void }} props
  */
 function QueueRow({ track, index, qi, count, played, fixed, twin, nowSub, onRemove, onMove }) {
-  // On a phone the grip is a finger's: a double tap on it did nothing, and the two Move buttons do its work.
+  // On a phone the grip is for a finger only; the two Move buttons do its work.
   const keys = deviceWord() === 'computer';
-  // The collection the playing one is from is said once, on it; a row repeats only what differs (au-upnext: "3:19").
+  // The playing one names its collection; a row only what differs.
   const words = queueRowWords(nowSub && track.sub === nowSub && !chapterTitleOf(track) ? { ...track, sub: '' } : track, twin);
   const ref = React.useRef(/** @type {HTMLLIElement | null} */ (null));
   const drag = React.useRef(/** @type {null | { x: number, y: number, mode: 'grip' | 'swipe', id: number }} */ (null));
@@ -397,7 +371,7 @@ function QueueRow({ track, index, qi, count, played, fixed, twin, nowSub, onRemo
               <button type="button" className="sr-only" tabIndex={keys ? -1 : 0} disabled={!canMoveUp} onClick={() => onMove(index, index - 1, '.sr-only')} aria-label={'Move ' + words.title + ' earlier'} />
               <button type="button" className="sr-only" tabIndex={keys ? -1 : 0} disabled={!canMoveDown} onClick={() => onMove(index, index + 1, '.sr-only + .sr-only')} aria-label={'Move ' + words.title + ' later'} />
             </span>
-            {/* listen.html au-upnext: × takes one out, the same removal (and Undo) as the swipe. Its press starts no swipe. */}
+            {/* As the swipe does, with Undo. Its press starts no swipe. */}
             <button type="button" className="ui-row-menu np-row-x" aria-label={'Remove ' + words.title + ' from Up next'} title="Remove"
               onPointerDown={(e) => e.stopPropagation()} onClick={() => onRemove(index)}>
               <UiIcon name="x" />
@@ -410,8 +384,7 @@ function QueueRow({ track, index, qi, count, played, fixed, twin, nowSub, onRemo
 }
 
 /**
- * Where a recording stands, "6 of 67": in its own collection as that numbers it, else (a compilation, a corpus not
- * here yet) in the queue. '' for a song, for one alone and for a preface, which has no number.
+ * "6 of 67": in its own collection, else in the queue. '' for a song, for one alone and for a preface.
  * @param {any} track @param {any[]} queue @param {number} qi @returns {string}
  */
 export function placeWord(track, queue, qi) {
@@ -421,10 +394,8 @@ export function placeWord(track, queue, qi) {
 }
 
 /**
- * What comes after the playing recording, for the Up next tile and its sheet: "12 left". On the last of a volume, a book
- * or a study it is where the player goes on by itself, "then The Lord's Rebuke": "31 left" stood there beside "66 of 66"
- * (12-25). A list the listener made keeps its count. `short`: the tile's three narrow lines hold "The Lamb of God" and
- * "Holy Days" whole.
+ * What comes after the playing one: "12 left", or on the last of a volume, a book or a study where the player goes on,
+ * "then The Lord's Rebuke". A list he made keeps its count. `short`: three narrow lines must hold "The Lamb of God".
  * @param {any} state @param {any[]} queue @param {number} qi @param {boolean} [short] @returns {string}
  */
 export function upNextLeft(state, queue, qi, short) {
@@ -441,8 +412,8 @@ export function upNextLeft(state, queue, qi, short) {
 const isBible = (t) => String((t && t.key) || '').startsWith('bible-');
 
 /**
- * The queue and the place in it. After a restart the player holds one recording until the first Play rebuilds the
- * rest, so until then the queue is read for the eye alone (AudioPlayer.peekRestored): `known` says it is here.
+ * The queue and the place in it. After a restart the player holds one recording until the first Play, so until then the
+ * rest is only read (AudioPlayer.peekRestored): `known`.
  * @param {any} state
  * @param {boolean} open whether anything shows it: a bar nobody opened loads no corpus
  * @returns {{ queue: any[], qi: number, known: boolean }}
@@ -467,8 +438,7 @@ export function UpNextSheet({ state, onClose }) {
   const [earlier, setEarlier] = React.useState(false);
   const [laterPages, setLaterPages] = React.useState(0);
   const [earlierPages, setEarlierPages] = React.useState(0);
-  // What an expander did, announced politely. Rendered EMPTY and always present: a live region created together
-  // with its content announces nothing.
+  // What an expander did, for a screen reader. Always there, or its first words wouldn't be heard.
   const [note, setNote] = React.useState('');
   /** The last removal or Clear, with its way back, for UNDO_MS. */
   const [undo, setUndo] = React.useState(/** @type {{ text: string, ms: number, act: () => void } | null} */ (null));
@@ -477,8 +447,8 @@ export function UpNextSheet({ state, onClose }) {
     const timer = setTimeout(() => setUndo(null), undo.ms);
     return () => clearTimeout(timer);
   }, [undo]);
-  // A row is keyed by its place, so a row that moves or goes takes the pressed button with it, and the focus fell to
-  // nothing: one arrow key, one move, and the list was lost. `stand` says where it goes on, once the rows are drawn.
+  // Rows are keyed by place, so one that moves takes the focus with it: `stand` says where it goes on, once they are
+  // drawn.
   const list = React.useRef(/** @type {HTMLOListElement | null} */ (null));
   const stand = React.useRef(/** @type {{ at: number, on: string } | null} */ (null));
   React.useLayoutEffect(() => {
@@ -493,7 +463,7 @@ export function UpNextSheet({ state, onClose }) {
   });
   // Said a beat after the list has changed: Android drops the words that come in the same moment.
   const tell = (/** @type {string} */ words) => { setTimeout(() => setNote(words), TOAST_SAY_MS); };
-  // The lengths are their own lazy table: asked for when the sheet opens, the rows re-render when it lands.
+  // The lengths are a lazy table, asked for as the sheet opens.
   useStoreVersion(lengthsStore);
   React.useEffect(() => { void lengthsReady(); }, []);
   if (!current) return null;
@@ -501,8 +471,7 @@ export function UpNextSheet({ state, onClose }) {
   const upcoming = queue.length - (qi + 1);
   const place = placeWord(current, queue, qi);
   const playing = state.status === 'playing' || state.status === 'loading';
-  // Time left in the queue, at the speed each plays: the playing one's rest and every upcoming row's length, when all
-  // of them are known.
+  // The time left at the speed each plays, when all lengths are known.
   const pace = readingPace();
   let left = Math.max(0, (Number(state.duration) || trackSeconds(current) || 0) - (Number(state.time) || 0)) / (state.rate || 1);
   for (let i = qi + 1; i < queue.length && left >= 0; i++) { const s = trackSeconds(queue[i]); left = s ? left + s / (songIdOfKey(queue[i].key) ? 1 : pace) : -1; }
@@ -578,7 +547,7 @@ export function UpNextSheet({ state, onClose }) {
           setNote('Showing ' + (Math.min(queue.length, to + QUEUE_PAGE) - qi - 1) + ' of ' + upcoming + ' upcoming recordings.');
         }}>{'Show ' + Math.min(QUEUE_PAGE, queue.length - to) + ' later'}</button>
       ) : null}
-      {/* At the foot, under what it clears, a thumb's width from nothing (walk #53: it sat beside the sheet's ×). */}
+      {/* at the foot, away from the sheet's × */}
       {upcoming > 0 && !restoring ? (
         <div className="np-upnext-foot"><button type="button" className="ui-link np-sheet-link" onClick={clear}>Clear Up next</button></div>
       ) : null}

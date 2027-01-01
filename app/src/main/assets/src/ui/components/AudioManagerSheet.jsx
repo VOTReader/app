@@ -1,25 +1,10 @@
-/*
-   AudioManagerSheet — the full Now Playing screen (player brief 3b, pl-l2;
-   pictures 05-09 in $SWARM/calls/player-mockups/). It replaced the desk
-   sheet: the bar's tap opens it full screen (a right-side panel on a wide
-   window), ⌄ or a drag down on its head closes it.
-
-     head        ⌄ · "VOLUME ONE · 3 OF 30" · the Save star (listen.html au-player)
-     body        a reading: the title in the reading serif, "Read by …",
-                 the words being read, "Open the letter ›"; a WTLB compilation names the
-                 letter under the clock and "Entry 12 of 25 in this recording".
-                 A song has a page of its own here: SongPlayer.jsx
-     dock        pinned to the thumb zone, never scrolled away (fixes 27a, U04.3):
-                 the scrubber (a compilation's letters as ticks), the transport
-                 (reading: prev · −10 · play · +10 · next, the step Settings sets; song: shuffle · prev ·
-                 play · next · repeat) and the bottom row, each tool with its value
-                 (Speed · Sleep · Voice · Up next), each of which opens a small sheet
-                 (PlayerSheets.jsx). A song's are in its ⋯.
-
-   This is deliberately a controller, never a second player: all transport,
-   queue edits, persistence, Media Session integration, and audio arbitration
-   remain in utils/audio-player.js. The screen only renders that public state.
-*/
+/* The full player: the bar's tap opens it full screen (a panel at the right on a wide window); ⌄ or a drag down on its
+   head closes it.
+   head ⌄ · "VOLUME ONE · 3 OF 30" · the Save star
+   body a reading: its title, "Read by …", the words being read, "Open the letter ›"; a compilation names the letter
+   under the clock. A song has a page of its own: SongPlayer.jsx dock always at the thumb: the scrubber, the transport,
+   and the bottom row (Speed · Sleep · Voice · Up next), each tool with its value and its small sheet (PlayerSheets.jsx)
+   Only a controller: all playing, queueing and saving is in utils/audio-player.js. */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { IconFrame, UiIcon } from './UiIcon.jsx';
@@ -47,9 +32,7 @@ function libraryStore() {
 }
 
 /**
- * Split a track key ("volKey:letterId") into its two halves, or null when the
- * track carries none (range compilations).
- *
+ * A track's key ("volKey:letterId") in its halves, or null when it has none (a compilation).
  * @param {any} track
  * @returns {{ volKey: string, id: string } | null}
  */
@@ -61,10 +44,7 @@ function splitTrackKey(track) {
 }
 
 /**
- * The chapter a Bible track is playing. Every per-chapter edition labels its
- * parts "Chapter N", which is the authoritative answer; a whole-book recording
- * carries no part label at all, and chapter 1 IS its start.
- *
+ * The chapter a Bible track is playing, by its label "Chapter N"; a whole-book recording has none and starts at 1.
  * @param {any} track
  * @returns {number}
  */
@@ -74,14 +54,7 @@ function chapterOfTrack(track) {
 }
 
 /**
- * The voices this recording can be heard in, or null when there is only one
- * (no row is kinder than a row with a single, un-pressable chip).
- *
- * Two shapes, one rule — CHOOSING A VOICE RESTARTS THE RECORDING. Position is
- * deliberately not carried across: two readers do not reach the same words at
- * the same second, so a "seamless" switch would drop the listener into the
- * middle of a sentence they never heard.
- *
+ * The voices this recording can be heard in; null when there is only one.
  * @param {any} current - the playing track
  * select() rebuilds the queue from the corpus (a plain queue rebuilds to itself) and says whether an edition started:
  * false when the phone refuses it offline. swap() makes the switch in place on a queue the listener made, keeping its
@@ -95,10 +68,8 @@ function voiceChoices(current) {
 
   if (split.volKey === STUDY_BIBLE_VOL) return null;   // the Study Bible's text has this one recording
   if (split.volKey.lastIndexOf('bible-', 0) === 0) {
-    // Only editions the registry OFFERS that actually ship this book — a chip
-    // for a recording that does not exist would tap through to silence, and one
-    // for an edition whose assets are not on the release taps into a 404. The Study
-    // Bible's own recording reads his text, so it is no voice of the Bible's Matthew.
+    // Only editions that are offered AND have this book, or the chip would lead to silence. Not the Study Bible's own:
+    // it reads another text.
     const editions = Object.entries(BIBLE_AUDIO_EDITIONS)
       .filter(([, edition]) => edition.volKey !== STUDY_BIBLE_VOL && bibleAudioOffered(edition) && AudioPlayer.hasAudio(edition.volKey, split.id));
     if (editions.length < 2) return null;
@@ -120,16 +91,14 @@ function voiceChoices(current) {
           // A plain queue whose edition the phone refuses offline starts nothing (playBibleBook says so): not saved.
           const started = AudioPlayer.playBibleBook({ volKey: edition.volKey, bookId: split.id, chapterNum, label: edition.label, noResume: true });
           if (!started) return false;
-          // Every other Listen pill in the app reads settings.bibleAudio, so a
-          // voice chosen here has to become THE voice — otherwise the next
-          // chapter tapped in the reader would snap back to the old edition.
+          // The voice chosen here becomes THE voice (settings.bibleAudio), or the next chapter would go back to the old
+          // one.
           keep(id);
           return true;
         },
         swap: () => {
           const switched = AudioPlayer.switchVoiceInPlace({ volKey: edition.volKey, label: edition.label });
-          // 'refused' (offline, the phone does not have this edition): the notice has shown and nothing changed, so
-          // the choice is not saved. Only a switch that was made saves it. The result passes through unchanged.
+          // Saved only when the switch was made; 'refused' (offline, not on this phone) has shown its notice.
           if (switched === true) keep(id);
           return switched;
         },
@@ -150,8 +119,8 @@ function voiceChoices(current) {
       note: rendition.note,
       active: rendition.reader === current.readerCode,
       select: () => {
-        // When the switch cannot be made in place (swap): the s4 album machinery, the chosen letter from its top in
-        // the chosen voice with the rest of the collection behind it; the lone letter where the letters are not loaded.
+        // When the switch can't be made in place: the letter from its top in the chosen voice, the rest of the
+        // collection behind it; the letter alone while the letters aren't loaded.
         const items = pagesIn(collectionOf(split.volKey));
         if (items.some((item) => item && item.id === split.id)) {
           AudioPlayer.playCollection({
@@ -174,7 +143,9 @@ function voiceChoices(current) {
 function DownIcon() { return <IconFrame w="2" round><path d="M5 9l7 7 7-7" /></IconFrame>; }
 function PrevItemIcon() { return <IconFrame w="1.7" round><path d="M17 5L9 12l8 7z" /><path d="M6.5 5v14" /></IconFrame>; }
 function NextItemIcon() { return <IconFrame w="1.7" round><path d="M7 5l8 7-8 7z" /><path d="M17.5 5v14" /></IconFrame>; }
-/** A curved arrow round the skip step ("10"): back (dir -1) or forward (dir 1). @param {{ dir: number, sec: number }} props */
+/**
+ * A curved arrow round the skip step: back (dir -1) or forward (dir 1). @param {{ dir: number, sec: number }} props
+ */
 function SkipIcon({ dir, sec }) {
   return (
     <IconFrame w="1.6" round>
@@ -189,7 +160,7 @@ function MoonIcon() { return <IconFrame w="1.7" round><path d="M19 14.5A7.5 7.5 
 function ListIcon() { return <IconFrame w="1.7" round><path d="M5 7h14M5 12h14M5 17h9" /></IconFrame>; }
 
 /**
- * What the kicker counts this recording as: "Letter 3 of 30", "Chapter 3 of 50", "Recording 2 of 6".
+ * What the top line counts: "Letter 3 of 30", "Chapter 3 of 50", "Recording 2 of 6".
  * @param {any} track @returns {string}
  */
 function placeNoun(track) {
@@ -207,7 +178,7 @@ function sleepNoun(track, isSong) {
 }
 
 /**
- * The bottom row's one button: an icon (or the speed) in a box, its word under it.
+ * One button of the bottom row: an icon or the speed, its word under it.
  * @param {{ label: string, word: string, value?: string, onClick: () => void, children: any, on?: boolean, disabled?: boolean, className?: string }} props
  */
 function Tool({ label, word, value = '', onClick, children, on = false, disabled = false, className = '' }) {
@@ -228,7 +199,7 @@ function Tool({ label, word, value = '', onClick, children, on = false, disabled
 }
 
 /**
- * The scrubber with elapsed time and the time it still takes at the speed it plays; a compilation's letters are ticks along it.
+ * The time gone and the time it still takes at this speed; a compilation's letters are ticks along it.
  * @param {{ state: any, marks: Array<{ key: string, start: number, title: string | null }> | null, children?: any }} props children: what stands between the two times
  */
 function Scrubber({ state, marks, children }) {
@@ -236,8 +207,7 @@ function Scrubber({ state, marks, children }) {
   const time = Math.max(0, Number(state.time) || 0);
   // The clock stays hidden until the length is known (brief 3g): no "0:00 / 0:00" while it loads.
   const known = duration > 0;
-  // On its way and not sounding yet: said here as the bar behind this screen says it (12-25). A stall mid-recording keeps
-  // the clock, and what waits for a connection has a line of its own.
+  // Not sounding yet: said as the bar says it. A stall in the middle keeps the clock.
   const track = (state.queue || [])[state.qi];
   const starting = state.status === 'loading' && !state.waiting && time < 1;
   const late = useStillLoading(starting, (track && track.url) || '');
@@ -263,12 +233,12 @@ function Scrubber({ state, marks, children }) {
 /**
  * @param {{ open: boolean, state: import('../../utils/audio-player.js').AudioPlayerState, onClose: () => void }} props
  */
-/** Why the recording did not start, as the bar under it says it (h1104-19: a lost signal is not "not on this phone").
-    @param {string} failed  the engine's state.failed: load | signal | offline */
 /**
- * The Voice tile's value: the reader's name alone. The tile is a fixed width and "Read by Benjamin" was cut to
- * "Read by Benj…" (look-6, 11-26); the tile's word already says Voice, and its label keeps the whole name.
- * A Bible edition by its letters alone ("KJV"): the player's top line names the reader.
+ * Why it didn't start, as the bar says it.
+ * @param {string} failed  the engine's state.failed: load | signal | offline
+ */
+/**
+ * The reader's name alone, or a Bible's letters ("KJV"): the tile is narrow. Its label has the whole name.
  * @param {string | null | undefined} label  a reader label ("Read by Benjamin", "Text-to-speech", "KJV · Biblical Restoration")
  * @returns {string}
  */
@@ -283,9 +253,7 @@ export function sheetFailLine(failed) {
 }
 
 export function AudioManagerSheet({ open, state, onClose }) {
-  // A screen that will render nothing (no current track) must not claim the modal registry or the close-sheet
-  // bridge: an invisible topmost modal would swallow Escape/back. Hooks stay unconditional; only `active` and the
-  // bridge effect gate on actually having something to show.
+  // With nothing to show it must not register as a sheet: an unseen one on top would swallow Back.
   const hasCurrent = !!(Array.isArray(state.queue) && state.queue[state.qi]);
   const renders = open && hasCurrent;
   const trapRef = useFocusTrap(renders);
@@ -295,8 +263,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   React.useEffect(() => { if (!open) setSheet(''); }, [open]);
   const closeSheet = React.useCallback(() => setSheet(''), []);
 
-  // AudioLibraryStore belongs to bundle-b. Resolve it at render time instead of importing that bundle's source here,
-  // which would duplicate its singleton when esbuild builds bundle-d.
+  // AudioLibraryStore is bundle-b's: read at render, as an import would make a second copy of it here.
   const library = libraryStore();
   useStoreVersion(library);
 
@@ -318,9 +285,8 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const songId = songIdOfKey(current.key);
   const song = songId ? songById(songId) : null;
   const voices = songId ? null : voiceChoices(current);
-  // After a restart the queue's shape is not known until it has been read again (useWholeQueue): the screen says
-  // nothing of it till then (2026-08-10).
-  // A queue of one turns prev into a Restart rather than a dead control.
+  // After a restart nothing is said of the queue until it has been read again (useWholeQueue). In a queue of one,
+  // Previous is a Restart.
   const single = known && queue.length < 2;
   const skipSec = AudioPlayer.skipSeconds();
   // A WTLB compilation: the letter under the clock is the title, its place among the file's letters under it.
@@ -331,8 +297,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const heading = liveTitle || current.title;
   const kickerAt = placeWord(current, queue, qi);
   const kickerFrom = current.sub || (kickerAt ? '' : 'The Volumes of Truth');
-  // Suppressed when it would only echo the title: a per-chapter Bible track is titled "Genesis 2" and labelled
-  // "Chapter 2" (2026-08-10). The label itself is untouched; see displayPartLabel.
+  // not when it only repeats the title ("Genesis 2", "Chapter 2": displayPartLabel)
   const part = liveTitle ? current.title : displayPartLabel(current.title, current.partLabel);
   const byline = [
     entry >= 0 && marks ? 'Entry ' + (entry + 1) + ' of ' + marks.length + ' in this recording' : null,
@@ -341,9 +306,8 @@ export function AudioManagerSheet({ open, state, onClose }) {
   ].filter(Boolean).join(' · ');
   const canRead = hasTextDestination(current) && typeof window !== 'undefined' && typeof window.__openAudioText === 'function';
   const openReading = () => { toTheVoice(); window.__openAudioText(current); onClose(); };
-  // A queue the listener made (source mode 'custom': reordered, pruned, a lone saved recording, a plan's portion)
-  // switches voice IN PLACE and keeps its shape (switchVoiceInPlace); only when that cannot be done does the rebuild,
-  // which would drop it, ask first (owner directive 2026-08-10). Plain queues rebuild to themselves.
+  // A queue he made switches voice IN PLACE (switchVoiceInPlace); only when that can't be done does it ask, as the
+  // rebuild would drop it.
   const needsVoiceConfirm = state.sourceMode === 'custom';
   const sleepOn = !!(state.sleepEndsAt || state.sleepAtTrackEnd || state.sleepAtQueueEnd);
   const sleepLeft = AudioPlayer.getSleepRemainingSeconds();
@@ -441,7 +405,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
               <button type="button" className="audio-manager-round np-skip" onClick={() => AudioPlayer.skip(-skipSec)} aria-label={'Back ' + skipSec + ' seconds'}><SkipIcon dir={-1} sec={skipSec} /></button>
               {play}
               <button type="button" className="audio-manager-round np-skip" onClick={() => AudioPlayer.skip(skipSec)} aria-label={'Forward ' + skipSec + ' seconds'}><SkipIcon dir={1} sec={skipSec} /></button>
-              {/* Live until the queue is known: the placeholder's length says nothing about the queue the tap rebuilds (sweep v021). */}
+              {/* live until the queue is known: the placeholder's length says nothing */}
               <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={known && upcoming < 1} aria-label="Next recording"><NextItemIcon /></button>
             </div>
           <div className="np-tools">

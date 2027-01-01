@@ -1,14 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   bundle-d: every screen, sheet and component, the player, the search, App
-   ═══════════════════════════════════════════════════════════════════════
-   The esbuild entry of dist/bundle-d.js, the last to load; index.html then
-   mounts App. A module that wants something imports it. On window go only the
-   names something still reads bare: a file of the other bundles, a screen whose
-   tests put their own there (tools/bridge-skip.json says which and why),
-   index.html, the Android shell (BRIDGES.md), a tool in the page.
-
-   Nothing in here may read a bare name while it loads, only when it is called.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* bundle-d: every screen, sheet and component, the player, the search, App. The last to load; index.html then mounts
+   App.
+   A module that wants something imports it. On window go only the names something still reads bare: another bundle's
+   file, a screen whose tests put their own there (tools/bridge-skip.json says which and why), index.html, the Android
+   shell (BRIDGES.md), a tool in the page.
+   Nothing here may read a bare name while it loads, only when it is called. */
 
 // ── Utilities ───────────────────────────────────────────────────────────
 import { relativeDate } from '../utils/dates.js';
@@ -145,16 +140,10 @@ import { SelectionToolbar } from './sheets/SelectionToolbar.jsx';
 import { AnnotationActionChip } from './sheets/AnnotationActionChip.jsx';
 import { BookmarkCreateSheet } from './sheets/BookmarkCreateSheet.jsx';
 
-// ── The screens you go TO ──────────────────────────────────────────────
-// Do not split these off again: from 2026-07 to 2026-10 they were four lazy
-// bundles (e-h; "lz1" folded them in, 2026-10-13). That bought
-// about 0.06 s per Android cold start and cost a shipped "Loading..." bug, two
-// mixed-build races and an 8 s stylesheet hang, so the code
-// came back here. DATA still loads on demand: the corpora, studies,
-// translations, read-along timings and the meaning-search model.
-// The search tables (stop words, synonyms, book abbreviations, named passages,
-// slash-commands): a classic IIFE that ends in `window.VotSearchData = {…}`;
-// every consumer reads it off window at call time.
+// The screens stay in this bundle: split off as four lazy ones they saved 0.06 s a start and cost a stuck "Loading…",
+// mixed builds and a hanging stylesheet. DATA loads on demand.
+// search-data.js (stop words, synonyms, book names, named passages): a classic script ending in `window.VotSearchData =
+// {…}`.
 import '../../search-data.js';
 import { SettingsScreen } from './screens/SettingsScreen.jsx';
 import { SearchScreen } from './screens/SearchScreen.jsx';
@@ -194,21 +183,20 @@ import { AudioBibleScreen } from './screens/AudioBibleScreen.jsx';
 import { AudioOfflineScreen } from './screens/AudioOfflineScreen.jsx';
 import { AudioSongsScreen, songsFrameTitle } from './screens/AudioSongsScreen.jsx';
 
-// ── App — the composition root ──────────────────────────────────────────
-// Extracted from index.html in Q2.7-1 as a verbatim move (still uses
-// React.createElement). JSX conversion lands in Q2.7-2. Riding in
-// bundle-d because that's where its dominant consumers (screens/sheets/
-// components) already live — adds no new bundle, no new script tag.
+// App, the root of it all.
 import { placeOnPage } from '../utils/verse-beside.js';
 import * as twinLetters from '../utils/twin-letters.js';
 import { App } from '../app.jsx';
 
-// The search's substitution lexicon (search200 B7, engine.js): fetched beside the index on its first build,
-// kept offline by the service worker (CORE_ASSETS), packaged in the APK (tools/check-apk-assets.js).
+// The search's lexicon (engine.js): fetched beside the index, kept offline by the service worker (CORE_ASSETS), in the
+// APK
+// (tools/check-apk-assets.js).
 VotSearchMini.setAlignLexiconSource('search-lexicon.json');
 // Every verse's KJV wording, read beside the reader's edition (search200 fix1 "ed", kjv-twin.js): loaded the same way.
 VotSearchMini.setKjvTwinSource('search-kjv-twin.json');
-// Every verse as each translation prints it, for a line typed in another Bible's words (wordings.js): read by the search worker (tools/build-wordings.mjs writes the name).
+// Every verse as each translation prints it, for a line typed in another Bible's words (wordings.js); read by the
+// search worker.
+// tools/build-wordings.mjs writes the name.
 VotSearchMini.setWordingsSource('semantic/wordings-d86f18ce.bin');
 // What readers type for what the texts say: synonyms, the names passages go by (search-data.js takeReaderWords).
 VotSearchMini.setReaderWordsSource('search-words.json');

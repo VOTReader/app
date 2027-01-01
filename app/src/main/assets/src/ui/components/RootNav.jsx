@@ -1,19 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   RootNav — the top bar of the three tab roots (the layout pass, 2026-11-10)
-   ═══════════════════════════════════════════════════════════════════════
-   Read, Listen and Library share one bar (mocks read.png, listen.png,
-   library.png): the place's name, Search, the Tabs button (ScreenLayout
-   draws it) and the gear (Quick settings: text size, theme, History, plans,
-   Settings; GearMenu.jsx). No Back (a root is the top), no About
-   (it lives in Settings > Help) and no ⋯ menu (its items have homes: plans
-   and history in the Library, theme and text size in Settings).
-
-   The gear is its own class, not .settings-gear-btn: the compact bar and
-   the "Settings Gear" switch hide that one everywhere, and on a root the
-   gear is the only way to Settings.
-
-     <ScreenLayout root navChildren={rootNavStart({ title, onSearch })} navEnd={<RootGear onSettings={...} />}>
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The bar of the three tab roots: the name, Search, Tabs (drawn by ScreenLayout) and the gear (GearMenu.jsx). No Back,
+   as a root is the top, and no ⋯. The gear has a class of its own: .settings-gear-btn can be switched off, and here it
+   is the only way to
+   Settings.
+   <ScreenLayout root navChildren={rootNavStart({ title, onSearch })} navEnd={<RootGear onSettings={...} />}> */
 
 import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { GearMenuBtn } from './GearMenu.jsx';
@@ -40,8 +29,8 @@ function AppMark() {
 }
 
 /**
- * The bar's start: the name, then Search (hidden with Search switched off, as everywhere: body.no-search).
- * `mark` draws the app's mark in the name's place (Home, whose own titles stand under the bar), a button that copies the app's link; the name is still read.
+ * The name, then Search (hidden by body.no-search). `mark` draws the app's mark for the name (Home): a button that
+ * copies the app's link; the name is still read aloud.
  * @param {{ title: string, onSearch?: () => void, mark?: boolean }} props
  */
 export function rootNavStart({ title, onSearch, mark = false }) {
@@ -60,30 +49,25 @@ export function rootNavStart({ title, onSearch, mark = false }) {
   );
 }
 
-/** The gear after Tabs: it opens Quick settings, whose last row is Settings (GearMenu.jsx, GEAR1).
- * @param {{ onSettings: () => void }} props */
+/**
+ * Opens the quick settings, whose last row is Settings.
+ * @param {{ onSettings: () => void }} props
+ */
 export function RootGear({ onSettings }) {
   return <GearMenuBtn className="root-gear-btn" onSettings={onSettings} />;
 }
 
-/* ── The utility bar (U rule 11; W1, the UI pass 2026-11-11) ──────────────
-   A utility screen's bar is: Back, the title, at most two actions, then the
-   Tabs counter, and a ⋯ menu only where the screen has a menu of its own.
-   A screen with its own search field passes no Search action.
-
-     <ScreenLayout utility={{ title: 'Notes', onBack: goBack,
-       actions: [<BarAction icon="search" label="Search" onClick={...} />],
-       menu: <BarMenu label="Notes options" onClick={openSheet} /> }}>
-
-   ScreenLayout draws it (it drops the resume dot and the app-wide ⋯ menu in
-   this mode); this function is its start. More than two actions: the first
-   two are drawn and the rest dropped, loudly in development. */
+/* Every other screen's bar: Back, the title, at most two actions, Tabs, and a ⋯ only where the screen has a menu of its
+   own.
+   <ScreenLayout utility={{ title: 'Notes', onBack: goBack,
+   actions: [<BarAction icon="search" label="Search" onClick={...} />],
+   menu: <BarMenu label="Notes options" onClick={openSheet} /> }}>
+   More than two: the rest is dropped, loudly in development. */
 export const UTILITY_MAX_ACTIONS = 2;
 
 /**
- * A contents page's name in the bar, or a reading plan's, once the one at its top (.sty-hero h1, .pl-name) has scrolled up
- * behind the bar: the reader always sees where he is, and never the same name twice. Drawn only (the h1 is the heading a
- * screen reader has).
+ * The name of a contents page or a plan, once the one at its top (.sty-hero h1, .pl-name) has scrolled away. Only
+ * drawn: the h1 is the heading.
  * @param {{ title: string }} props
  */
 function HeroBarTitle({ title }) {
@@ -91,7 +75,7 @@ function HeroBarTitle({ title }) {
   const [on, setOn] = React.useState(false);
   const [long, setLong] = React.useState(false);
   const watch = React.useRef(/** @type {{ name: any, io: any }} */ ({ name: null, io: null }));
-  // After every render, not once: the hero arrives after the bar on a page whose letters are still loading.
+  // After every render: on a page whose letters are still loading the hero comes after the bar.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- it ends at once unless the heading is another one than before
   React.useEffect(() => {
     const bar = ref.current && ref.current.closest('.top-nav');
@@ -115,13 +99,15 @@ function HeroBarTitle({ title }) {
   return <span ref={ref} className={'bar-title is-hero' + (long ? ' is-long' : '') + (on ? ' is-on' : '')} aria-hidden="true">{title}</span>;
 }
 
-/** `lead` (a worded action such as the journal editor's Done) takes Back's place; `heroTitle` is the name of a page whose
- * own heading is its hero (HeroBarTitle); `field` (a search field being typed in) takes the title's.
- * @param {{ title: string, heroTitle?: string, onBack?: () => void, backLabel?: string, actions?: any[], lead?: any, field?: any, titleId?: string }} props */
+/**
+ * `lead` (the journal editor's Done) takes Back's place; `heroTitle`: the name of a page whose heading is its hero
+ * (HeroBarTitle); `field`
+ * (a search being typed) takes the title's.
+ * @param {{ title: string, heroTitle?: string, onBack?: () => void, backLabel?: string, actions?: any[], lead?: any, field?: any, titleId?: string }} props
+ */
 export function utilityNav({ title, heroTitle = '', onBack, backLabel = 'Back', actions = [], lead = null, field = null, titleId = undefined }) {
   const list = (Array.isArray(actions) ? actions : [actions]).filter(Boolean);
-  // lw-check-6: a place's name ("Genesis 1", what Settings and History are handed) is read as "Back to" it;
-  // TalkBack said only "Genesis 1, Button".
+  // A place's name alone ("Genesis 1") is read as "Back to" it.
   const backName = /^back\b/i.test(backLabel) ? backLabel : 'Back to ' + backLabel;
   if (list.length > UTILITY_MAX_ACTIONS && typeof console !== 'undefined') {
     console.warn('[utility bar] ' + title + ': ' + list.length + ' actions, the bar holds ' + UTILITY_MAX_ACTIONS);
@@ -139,8 +125,7 @@ export function utilityNav({ title, heroTitle = '', onBack, backLabel = 'Back', 
   );
 }
 
-/** An icon action in a bar: 44 px, the primary text colour, named by `label`.
- * @param {{ icon: string, label: string, onClick: () => void }} props */
+/** @param {{ icon: string, label: string, onClick: () => void }} props */
 export function BarAction({ icon, label, onClick }) {
   return (
     <button type="button" className="bar-action" onClick={onClick} title={label} aria-label={label}>
@@ -154,8 +139,7 @@ export function BarTextAction({ label, onClick }) {
   return <button type="button" className="bar-text-action" onClick={onClick}>{label}</button>;
 }
 
-/** The screen's own ⋯ menu, last in the bar. Only where it holds something (rule 11).
- * @param {{ label: string, onClick: () => void, expanded?: boolean }} props */
+/** @param {{ label: string, onClick: () => void, expanded?: boolean }} props */
 export function BarMenu({ label, onClick, expanded }) {
   return (
     <button type="button" className="bar-action bar-menu" onClick={onClick} title={label} aria-label={label}

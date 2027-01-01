@@ -1,11 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AudioSongsScreen — Songs of the Letters: one routed screen, a thin switch between its pages (bundle-d)
-   ═══════════════════════════════════════════════════════════════════════
-   'audio-library-songs' draws the top frame of a small stack kept in the tab's audioColKey (utils/songs-route.js): the first
-   page (SongsFront), a list (SongsList), finding, Download (SongsDownload), the letters read with music. Back pops a frame;
-   screen-routes owns the stack and the way out. A song has no page here: its page is the player (SongPlayer), so a frame
-   that names one opens the list it is in with that very version's page over it, silent until Play is pressed.
-   Songs are not scripture and not readings (README §1): nothing here gives read credit or touches a letter's key. */
+/* Songs of the Letters: one screen, a switch between its pages. It draws the top frame of a small stack in the tab's
+   audioColKey (utils/songs-route.js);
+   screen-routes owns the stack and the way out. A song's page is the player (SongPlayer), so a frame that names one
+   opens its list with that page over it, silent until Play. Songs are neither scripture nor readings: nothing here
+   counts as read. */
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { AudioPlayer } from '../../utils/audio-player.js';

@@ -1,16 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   ReadingChromeProvider — Cluster D (esbuild bundle-d.js)
-   ───────────────────────────────────────────────────────────────────────
-   One provider for the floating reading chrome that App owns but does not
-   render: the resume-reading dot (top nav) and the autoscroll transport
-   (portaled pill). Both need App-level state — the current screen, the
-   reading position, user settings — and neither is worth its own wrapper
-   in app.jsx, which is held to a hard 800-line canary.
-
-   Contexts carry CONFIG only. The page being read (its column, whether it
-   can turn) reaches AutoScrollControl as props from ui/pager/ReaderPager.jsx,
-   because that is where it exists.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* One provider for the reading chrome App owns but doesn't draw: the resume dot in the bar, the auto-scroll pill, the ⋯
+   menu. Contexts carry CONFIG only; the page being read reaches AutoScrollControl as props from
+   ui/pager/ReaderPager.jsx. */
 
 import { ReadingDotContext } from './ResumeReadingNavBtn.jsx';
 import { AutoScrollContext } from './AutoScrollControl.jsx';
@@ -23,9 +13,7 @@ import { continueEntry, continueLabel } from '../screens/HomeScreen.jsx';
 import { visitOf } from '../../utils/next-visit.js';
 import { placeOfNav } from '../../utils/reading-order.js';
 
-// The dwell clamp moved next to clampLpm in the transport module (the pill's
-// own stepper needs it, and importing this file from there would be a cycle).
-// Re-exported here because this is the seam everything else already imports.
+// from the pill's own module, which would otherwise import this one in a circle
 export { clampEndDwell };
 
 /**
@@ -59,12 +47,10 @@ export function ReadingChromeProvider({ screen, history = [], lastRead = () => n
     onDwellChange: (ms) => { if (updateSetting) updateSetting('autoScrollEndMs', String(clampEndDwell(ms))); },
   }), [s.autoScroll, s.autoScrollLpm, s.autoScrollNext, s.autoScrollEndMs, s.fontScale, s.fontStyle, updateSetting]);
 
-  // The top bar's ⋯ menu (MoreMenu.jsx): App's theme and two destinations, the
-  // compact-bar and history switches, and the text size it steps. Un-memoized
-  // for the same reason as dotValue: `nav` is a fresh object each App render.
+  // The ⋯ menu (MoreMenu.jsx). Not memoized: `nav` is a new object at each render of App.
   const n = nav || {};
-  // The stored reading plans are kept as they should be today, and an Android reminder still on follows them. Here, not
-  // in App, because this provider is App's always-mounted chrome and already holds the way to the plans.
+  // Keeps the stored reading plans as they should be today, and an Android reminder still on. Here, as this is always
+  // mounted and holds the way to the plans.
   usePlanKeeper({ legacy: s.readingPlans, onLegacyMoved: (left) => { if (updateSetting) updateSetting('readingPlans', left); } });
   usePlanReminders(() => { if (screen !== 'reading-plans' && n.onPlans) n.onPlans(); });
   const menuValue = {

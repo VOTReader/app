@@ -1,11 +1,4 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   BibleStudyIndex — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The study's contents in the UI pass's parts (second studies pass,
-   2026-11-12; the first only re-dressed the old index rows, and the page
-   still read as the old look): a centred hero as Answers has, a card that
-   says where to go next, and one grouped list as The Scriptures of Truth
-   has. A part is a row that opens its sections under it. */
+/* A study's contents: the hero, where to go next, one list; a part is a row that opens its sections under it. */
 
 import { ContentsHero, ListGroup, ListRow, NextCard } from '../components/UiParts.jsx';
 import { CollectionListen } from '../components/AudioPlayButton.jsx';
@@ -41,9 +34,8 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
   const read = (ch) => !!(markAsReadEnabled && ch && isRead(ch.id));
   const next = studyNextStep(order, currentChapter, read);
 
-  // "N min" in a row's meta line (the one shared chip). A chapter holding prophecy cards says how many and its time
-  // with them (study-length.js): the shared count leaves the cards out by rule (ProphecyCard's reading contract), so
-  // Section One, most of it cards, read "1 min", and how far in the reader is cannot be told from it.
+  // "N min" in a row. A chapter with prophecy cards says how many, and its time with them (study-length.js): the shared
+  // count leaves them out, so how far he is can't be told from it.
   const _wpm = readingChipWpm();
   const minChip = (ch) => {
     const cards = cardChapterLength(ch, _wpm);
@@ -52,8 +44,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
 
   const names = (ch) => (ch.title ? chapterTitleParts(ch.title, head) : { over: '', name: 'Part ' + ch.num });
 
-  /** A section's number in the gutter ('' for one without: the preface). A list whose titles count themselves
-      ("Section One: ...", "Part One: ...", or untitled ones named "Part 2") has no gutter. */
+  /** A section's number ('' for the preface). A list whose titles count themselves ("Section One: …") has none. */
   const counts = (ch) => !ch.title || /^(Section|Part) /i.test(names(ch).over);
   const numOf = (ch, list) => (list.every((c) => counts(c) || !(c.num > 0)) ? undefined : (counts(ch) || !(ch.num > 0) ? '' : ch.num));
   const chapterRow = (ch, list) => {
@@ -109,9 +100,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
       title: '', heroTitle: head, onBack: backHint ? onTapThroughBack : onBack, backLabel: 'Back to ' + (backHint ? backHint.title : 'Studies'),
       actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null],
     }}>
-      {/* Opened as a tap-through (the Listening Library's Studies screen opens a
-          study with no recording yet here, item 4b): the same pill
-          BibleChapterView shows, so the reader is one tap from where they were. */}
+      {/* Opened from another page (Listen's Studies): the same way back as BibleChapterView's. */}
       {backHint && (
         <div className="back-hint-row">
           <button className="back-hint-pill" onClick={onTapThroughBack} aria-label={'Back to ' + backHint.title}>

@@ -1,21 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   UiIcon — the app's line icons. Cluster D (bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Thin lines in currentColor, 24 px by default (.ui-i), 18 px with
-   size="sm"; sizes and strokes come from CSS. `filled` paints the shape
-   instead (play, pause). Decorative: aria-hidden; the button around it
-   names it.
-
-   UI_ICONS are drawn on a 24 grid.
-   PLACE_ICONS are drawn on 32 (the kept Home mockup, 12-22): ONE picture per
-   place, the same wherever the app shows that place: the letters' scroll,
-   the Bible's open book, Answers' two tablets, Studies' page under a glass, the songs' notes,
-   the Scripture Web's arcs, the Garden's flower, a plan's day (and its tick
-   when it is read), Surprise me's crossing arrows, and the three tabs (each with a solid twin for the lit tab).
-
-     <UiIcon name="search" />   <UiIcon name="play" filled size="sm" />
-     <UiIcon name="letters" />
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The app's line icons, in currentColor, aria-hidden: the button around one names it. Sizes and strokes come from CSS
+   (.ui-i; size="sm"); `filled` paints the shape. UI_ICONS are on a 24 grid. PLACE_ICONS, on 32: ONE picture per place
+   wherever the app shows it; the tabs' have a solid twin for the lit one.
+   <UiIcon name="search" /> <UiIcon name="play" filled size="sm" /> */
 
 /** @type {Record<string, Array<[string, Record<string, string>]>>} */
 export const UI_ICONS = {
@@ -114,9 +100,9 @@ export const PLACE_ICONS = {
 };
 
 /**
- * What a picture stands in that one place alone draws: the same 24 grid, and silent like the others. `w`: lines this
- * thick in the color of the words around it, their ends and corners `round`, or the ends alone (`cap`). `solid`: filled
- * with that color. Neither: its CSS draws it. Whatever else is given goes on the svg.
+ * For a picture only one place draws: the same 24 grid. `w`: lines this thick, `round` ends and corners, or the ends
+ * alone (`cap`). `solid`: filled.
+ * Neither: its CSS draws it. The rest goes on the svg.
  * @param {{ w?: string | number, round?: boolean, cap?: boolean, solid?: boolean, size?: string | number, children?: any, [attribute: string]: any }} props
  */
 export function IconFrame({ w, round, cap, solid, size, ...rest }) {

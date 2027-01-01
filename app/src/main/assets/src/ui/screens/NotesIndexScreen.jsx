@@ -1,10 +1,4 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   NotesIndexScreen — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
-/* Free globals, not imports: this screen ships in bundle-d (the lazy Personal
-   Study bundle-g until lz1) and reads normalizeExcerptDisplay from the window slots
-   bundle-d fills — one copy of each law, and no second module state. */
+/* normalizeExcerptDisplay and the like are read as bundle-d's globals: one copy of each. */
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { composeNotesExport, notesExportFilename, shareNotesExport } from '../../utils/notes-export.js';
@@ -39,9 +33,11 @@ export function openWords(nav) {
   return 'Open in the letter';
 }
 
-/** The notebook colours: gold (no tag) then the highlight colours. @param {{ value: string | null, onPick: (c: string | null) => void }} props */
-/* POL6 (mock v2 l-nb-new): gold and seven muted colours, one row. A notebook keeps an older pick (pink, brown,
-   gray): it is shown while chosen. The stored name is the highlight colour's; --nb-<name> is its muted dot. */
+/**
+ * Gold (no tag), then the highlight colours. @param {{ value: string | null, onPick: (c: string | null) => void }}
+ * props
+ */
+/* One row of colours. An older pick (pink, brown, gray) is shown while it is chosen. --nb-<name> is the muted dot. */
 const NB_COLOURS = ['red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple'];
 /** @param {string} c */
 export const nbDotColour = (c) => 'var(--nb-' + c + ', var(--hl-' + c + '))';
@@ -61,7 +57,7 @@ function ColourDots({ value, onPick }) {
 }
 
 /**
- * The bar's share label: with a search typed or one shelf picked only those notes are shared, so it says so (fix list #9).
+ * With a search typed or one shelf picked only those notes are shared, and the label says so.
  * @param {boolean} drilled
  * @param {string} query
  */
@@ -71,8 +67,8 @@ export function notesShareLabel(drilled, query) {
 }
 
 /**
- * What a search looks through in a note (utils/list-find.js: case, accents and curly quotes do not matter): where it is
- * ("Genesis 1:1-3", a letter's title, "Journal · …"), what was written, and the words it is on as the row shows them.
+ * What a search looks through: where the note is, what was written, and the words it is on. Case, accents and curly
+ * quotes don't count (utils/list-find.js).
  * @param {any} note
  */
 export const noteText = (note) => foldLower([noteSourceLabel(note), noteWritten(note), normalizeExcerptDisplay(note.fullText)].filter(Boolean).join('\n'));
@@ -90,32 +86,22 @@ function _lastTab() {
  *   navOrigin?: any, backLabel?: string }} props
  */
 export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, onStartReading, onNavigateToSource, navOrigin = null, backLabel }) {
-  // Subscribe to NoteStore + NotebookStore mutations so the index re-renders
-  // on any add/remove/rename/membership change.
   const noteVer = useStoreVersion(NoteStore);
   const nbVer = useStoreVersion(NotebookStore);
-  // All notes — annotations on letters, scripture, AND journal paragraphs.
-  // Notes from inside journal entries are real annotations and belong here,
-  // labeled with their journal source via noteSourceLabel. list() builds and
-  // sorts a fresh array per call, so both lists are keyed on their store's
-  // version: every memo below used to miss on every keystroke (sweep W69).
+  // All notes: on letters, Scripture AND the journal's own paragraphs. Keyed by the store's version, as list() makes a
+  // new array each time.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: list() is a fresh array per call
   const allNotes = React.useMemo(() => NoteStore.list(), [noteVer]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: list() is a fresh array per call
   const notebooks = React.useMemo(() => NotebookStore.list(), [nbVer]);
-  // Restore the user's place (tab + drilled notebook) when returning from a
-  // source tap-through. The navHandoff 'notesReturnCtx' slot is set in onRowTap
-  // before we navigate away and consumed on this mount, so the back-pill ("Back
-  // to Devotional") actually lands back in the Devotional drilled view.
+  // Where he was, tab and notebook, when he comes back from a note's page (onRowTap leaves it here).
   const _notesRet = (typeof window !== 'undefined' && window.navHandoff) ? window.navHandoff.peek('notesReturnCtx') : null;
-  // Which tab opens (U03.8/U08.4): the one the reader last chose; before any choice All notes, newest first, which is what
-  // the Library's row promised ("John 3:16 · today"). His first notebook used to hide the notes behind the folders.
+  // The tab he last chose; before that All notes, the newest first.
   const [tab, setTabState] = React.useState(() => (_notesRet && _notesRet.tab) || _lastTab() || 'all-notes'); // 'notebooks' | 'all-notes'
   /** @param {'notebooks' | 'all-notes'} t */
   const setTab = (t) => { setTabState(t); try { localStorage.setItem(NOTES_TAB_KEY, t); } catch (_e) { /* the default next time */ } };
-  // The notebook open (null | 'uncategorized' | <notebookId>), the words searched for and the orders. One query filters
-  // All notes AND an open notebook: the box is visible in both, so a carried-over filter is never hidden state.
-  // `before`: what All notes was searched for as he went into a notebook. It stands there again when he comes out.
+  // The open notebook (null | 'uncategorized' | <notebookId>), the words searched for and the orders. `before`: what
+  // All notes was searched for when he went into a notebook; it stands there again when he comes out.
   const [view, setView] = useListView('notes-index', {
     drilledNbId: /** @type {string | null} */ ((_notesRet && _notesRet.drilledNbId) || null), searchQuery: '', before: '', shelf: '', sort: keptOrder('notes'),
   }, !!(_notesRet && _notesRet.anew));
@@ -125,25 +111,15 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   const setSearchQuery = (q) => setView({ searchQuery: q });
   /** @param {string | null} id */
   const setDrilledNbId = (id) => setView({ drilledNbId: id, before: searchQuery, shelf: '' });
-  // "Back to <source>" pill — set when this screen was opened as a link-out
-  // (e.g. a journal entry's Notebook card). Mirrors the reading screens'
-  // fromLetterStack pill so every journal card returns to its source in one
-  // tap. Lives in component state (resets on unmount = single-shot), and a
-  // note tap-through carries it in notesReturnCtx so the return trip keeps it
-  // (sweep v027). Its one tap IS onBack (goNavOrigin), so the stash stamps the
-  // navOrigin it was raised under and the pill comes back only while that is
-  // still the origin: reopened some other way (top-nav Notes from the passage,
-  // another tab) it would name a place Back no longer goes. The journal card's
-  // own link-out stamps none; its slot is consumed by the mount that follows.
+  // "Back to <source>", when a link opened this screen (a journal entry's Notebook card). A tap on a note takes it
+  // along in notesReturnCtx, with the navOrigin it was made under: it comes back only while that is still where Back
+  // goes.
   const _retPill = _notesRet && _notesRet.backPill;
   const [backPill, setBackPill] = React.useState(
     (_retPill && (_retPill.origin === undefined || _retPill.origin === navOrigin)) ? _retPill : null);
   React.useEffect(() => { if (typeof window !== 'undefined' && window.navHandoff) window.navHandoff.clear('notesReturnCtx'); }, []);
 
-  // Build the back-pill source label from the user's current location.
-  // — Drilled into a user notebook: that notebook's name
-  // — Drilled into the unfiled notes: "Not in a notebook"
-  // — All Notes tab: "My Notes" (default)
+  // What the way back is called: the notebook's name, "Not in a notebook", or "My Notes".
   const currentSourceTitle = () => {
     if (drilledNbId === 'uncategorized') return NOT_IN_A_NOTEBOOK;
     if (drilledNbId) {
@@ -153,14 +129,10 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
     return 'Notes';
   };
 
-  // ONE navigation path for both the whole-row tap and a per-segment tap on the
-  // source line — same pendingOpenNote stash, same notesReturnCtx, same pill
-  // title; only the endpoint differs.
+  // ONE way for a tap on the row and one on its source line; only the end differs.
   const navToSource = (note, nav) => {
     window.navHandoff.set('pendingOpenNote', note.groupId);
-    // Remember which tab/notebook we're in so the back-pill returns the
-    // user to the exact list they tapped from (consumed on next mount), and
-    // the live "Back to <source>" pill with the origin its tap leads to.
+    // The list he tapped from, and the live "Back to" pill with where its tap leads.
     window.navHandoff.set('notesReturnCtx', { tab: tab, drilledNbId: drilledNbId, backPill: backPill && { title: backPill.title, origin: navOrigin } });
     // the noted words, for the block the note begins in
     const text = note.keys && nav.key === note.keys[0] ? note.fullText : '';
@@ -211,8 +183,9 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   const [nbColour, setNbColour] = React.useState(/** @type {string | null} */ (null));
   const [nameTaken, setNameTaken] = React.useState('');
   const closeNbSheet = React.useCallback(() => { setNbSheet(null); setNameTaken(''); }, []);
-  // A name typed, and a tap beside the sheet or Back: a notebook's new name is kept, as a bookmark's is; a new notebook's
-  // waits in the sheet for the next time (a tap beside makes no notebook). `answered`: Cancel, or its button, saw to it.
+  // A tap beside the sheet, or Back, after a name was typed: a renamed notebook is saved; a new one's name waits for
+  // the next time.
+  // `answered`: Cancel or its button saw to it.
   const answered = React.useRef(false), unmade = React.useRef({ name: '', colour: /** @type {string | null} */ (null) });
   const leaveNaming = () => {
     if (nbSheet === 'new') unmade.current = answered.current ? { name: '', colour: null } : { name: nbName, colour: nbColour };
@@ -251,17 +224,14 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   };
   /** @param {any} note */
   const deleteNote = (note, keep) => {
-    // PL-SEARCH 5: Undo puts back what was there. held4 #32: keep leaves the note's words highlighted (deleteNoteWithUndo).
+    // Undo puts back what was there. keep: the words stay highlighted (deleteNoteWithUndo).
     clearNoteDraft(note.groupId);
     deleteNoteWithUndo(note.groupId, keep);
   };
   const deleteSegs = noteToDelete && typeof AnnotationStore !== 'undefined' ? AnnotationStore.getByGroup(noteToDelete.groupId) || [] : [];
   const deleteCanKeep = !!noteToDelete && noteCanKeepHighlight(noteToDelete, deleteSegs);
 
-  // "Share as text" — compose the visible list as a markdown document and
-  // hand it to the platform share/save path (notes-export.js owns the
-  // format; noteSourceInFull resolves each note's source the same way the
-  // rows render it, and names a letter's collection too, degrading to the raw slug when a title can't resolve).
+  // The list on the screen as text, by the share sheet or a file (notes-export.js).
   const exportNotes = (title, list) => {
     shareNotesExport({
       title,
@@ -270,11 +240,8 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
     });
   };
 
-  // ── Hierarchical back: a drilled-in notebook is its own navigation level ──
-  // Unwind it to the Notebooks list before Back leaves the screen, so no level
-  // is skipped. popDrill is the single source of that transition — used by the
-  // bar's Back AND the global back router (Android hardware back / web Escape),
-  // which calls window.__screenBack.
+  // An open notebook is a level of its own: Back, the bar's and the phone's (window.__screenBack), goes to the list
+  // first.
   const popDrill = () => { setView({ drilledNbId: null, searchQuery: view.before || '', shelf: '' }); setNbSheet(null); };
   const handleNavBack = () => { if (drilledNbId) { popDrill(); } else { onBack(); } };
   useInnerBack(drilledNbId ? popDrill : null);

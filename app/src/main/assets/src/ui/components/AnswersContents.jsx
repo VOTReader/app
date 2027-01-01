@@ -1,16 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AnswersContents — an Answers topic's "On this page" (Cluster D, bundle-d)
-   ═══════════════════════════════════════════════════════════════════════
-   AOGCG final design f10: every site section with its number (from the
-   site's heading levels) and its sub ("7 passages", "1 chart", "See: 2
-   links"); the current one marked "Reading now" with its passages under it.
-   The same rows make the desktop rail (f07/f08 desktop), without the
-   passages. Topics over 8,000 words offer Fold (f10b). The page owns the
-   jump (it knows its scroller, its running head and its pulse), and runs it
-   after the sheet has closed and given focus back without scrolling
-   (use-focus-trap.js preventScroll), so the jump is never undone (U4).
-   Rows come from utils/answers-topic.js answersTocRows.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* An Answers topic's "On this page": every section with its number and sub, the current one marked "Reading now" with
+   its passages; the same rows make the desktop's rail, without them. The page makes the jump, after the sheet has
+   closed and given the focus back (use-focus-trap.js preventScroll), so that it isn't undone. Rows:
+   utils/answers-topic.js answersTocRows. */
 
 import { AnsSheet } from '../sheets/AnswersSheets.jsx';
 import { Chev } from './AnswersParts.jsx';
@@ -28,10 +19,9 @@ export function FoldRow({ on, onChange }) {
 }
 
 /**
- * The section rows; the current one carries "Reading now" and (withEx) its passages, three of them
- * and "Show N more" past four.
+ * The current one has (withEx) its passages, three and "Show N more" past four.
  * @param {{ rows: import('../../utils/answers-topic.js').AnswersTocRow[], cur: number, withEx: boolean,
- *   onSection: (k: number) => void, onExcerpt: (at: number) => void }} props
+ * onSection: (k: number) => void, onExcerpt: (at: number) => void }} props
  */
 export function TocRows({ rows, cur, withEx, onSection, onExcerpt }) {
   // "Show N more" opens the current row's list only: a new current row starts at three again
@@ -68,10 +58,9 @@ export function TocRows({ rows, cur, withEx, onSection, onExcerpt }) {
 }
 
 /**
- * f10: "On this page", opened from the running head or the hero's contents line; it opens scrolled
- * so the current row shows. Tall at Text Size 2 and up (ts2).
+ * Opens scrolled to the current row; tall at Text Size 2 and up (ts2).
  * @param {{ title: string, rows: any[], cur: number, meta: string, foldable: boolean, foldOn: boolean, ts2?: boolean,
- *   onFold: (on: boolean) => void, onSection: (k: number) => void, onExcerpt: (at: number) => void, onClose: () => void }} props
+ * onFold: (on: boolean) => void, onSection: (k: number) => void, onExcerpt: (at: number) => void, onClose: () => void }} props
  */
 export function AnswersContentsSheet({ title, rows, cur, meta, foldable, foldOn, ts2, onFold, onSection, onExcerpt, onClose }) {
   const ref = React.useRef(/** @type {HTMLHeadingElement | null} */ (null));

@@ -1,19 +1,9 @@
-/*
-   AudioOfflineScreen -- the Downloads screen (downloads brief 2026-10-23, D3): two tabs, Choose (the tree, the
-   DownloadChooser) and On this phone (below; listening item 8).
+/* The Downloads screen: Choose (DownloadChooser.jsx) and On this phone (below): what is here, grouped like the tree,
+   each with a × (5 s Undo), a ⋯ for a group, and Remove all, which asks. A tap plays it. Each reading is a row of its
+   own, so removing one removes only it. The strip and "Didn't download yet" are on both tabs. It exists where downloads
+   do. */
 
-   On this phone is built to the dl-mock pictures 11-13 ($SWARM/calls/downloads-mockups/): a storage bar, the
-   downloads grouped like the tree (The Volumes of Truth by collection, the Bible by edition and book), a × per
-   recording with a 5 s Undo, a ⋯ per group whose Remove asks first, and Remove all downloads, which asks too. A tap
-   on a recording plays it (with no signal too). The Listening Library's Downloads card opens the screen; it exists
-   where downloads are possible (the Android app, or a browser that keeps recordings: cf1).
-
-   dl-rework (2026-11-10): a reading is a row of its own, named by its reader (A: removing one removes only it); the
-   strip and "Didn't download yet" show on both tabs, and On this phone lists the queue (paged, each waiting one with a
-   ×) and what has Finished (E). Choose's Letter voice is Settings > Letter Voice itself (B).
-*/
-
-/* OfflineAudio and AudioPlayer are read as free globals at call time (tests put stand-ins there): one store, one player. */
+/* OfflineAudio and AudioPlayer are read as globals at call time. */
 
 import { EmptyState, ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -45,8 +35,7 @@ const ROWS_SHOWN = 3;
 /** @typedef {(it: ShelfItem) => { reader: string, parts: number, note?: string }} ReaderOf  whose reading a saved recording is; note = "Part of the letter" */
 
 /**
- * Whose reading each saved recording is, from the player's catalog (its readings of the letter the recording's key
- * names). Nothing stored changes: a recording saved before readings were rows is found by its URL (dl-rework F).
+ * Whose reading each saved recording is, from the catalog by its key; an older save without one is found by its URL.
  * @returns {ReaderOf}
  */
 export function readerLookup() {
@@ -97,9 +86,8 @@ function _sharedTitle(/** @type {string[]} */ titles) {
 }
 
 /**
- * The shelf by reading (n2-04; dl-rework A, defect 2): a letter's parts and a Bible book's chapters are one group, in
- * their own order (chapter 2 before chapter 10), the group last added to first; each reading of a letter is a group
- * of its own (Benjamin's and Timothy's are two rows). A download without a key stands alone.
+ * By reading: a letter's parts, or a book's chapters, are one group in their own order; the group added last stands
+ * first. Two readings of a letter are two groups. One without a key stands alone.
  * @param {ShelfItem[]} items
  * @param {ReaderOf} [readerOf] whose reading each is (none: one group per key, as before)
  * @returns {ShelfGroup[]}
@@ -142,8 +130,7 @@ function _row(list, /** @type {string} */ id, /** @type {string} */ title, /** @
 }
 
 /**
- * The shelf grouped like the Choose tree (picture 11): The Volumes of Truth › collection › letter (its parts one row),
- * The Bible · edition › book › chapter, then Studies and anything else. Sections, branches and rows in library order.
+ * As the Choose tree: the Volumes by collection and letter, each Bible by book and chapter, then Studies and the rest.
  * @param {ShelfItem[]} items
  * @param {ReaderOf} [readerOf] whose reading each is: a letter's readings are rows of their own
  * @returns {ShelfSection[]}
@@ -205,9 +192,11 @@ let _openAt = /** @type {null | { tab: 'choose' | 'phone', focus?: string | null
 /** @param {{ tab: 'choose' | 'phone', focus?: string | null, pick?: string | null }} at  pick = a letter to come ticked */
 export function openDownloadsAt(at) { _openAt = at; }
 
-/** What is on its way, by the shelf branch it lands in (a collection's volKey, a Bible book's key, 'study'): what is
- *  still to come, as that branch's rows count it (a book's chapters by url, a collection's letters by key).
- *  @param {any[]} queue @returns {Map<string, Set<string>>} */
+/**
+ * What is still to come, by the branch it lands in, counted as that branch's rows are (chapters by url, letters by
+ * key).
+ * @param {any[]} queue @returns {Map<string, Set<string>>}
+ */
 function onItsWay(queue) {
   /** @type {Map<string, Set<string>>} */
   const by = new Map();
@@ -232,7 +221,7 @@ function _collectionLabel(volKey) {
 }
 
 /**
- * The storage card on top of both tabs (listen.html au-dl, au-dlphone): what is on the phone, the free space, a bar.
+ * What is on the phone, the free space, a bar; on both tabs.
  * @param {{ used: number, songs: number, free: number }} props
  */
 function StorageCard({ used, songs, free }) {
@@ -287,15 +276,13 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   const readerOf = React.useMemo(() => readerLookup(), [corpus]);
   const sections = shelfSections(items, readerOf);
   const total = off ? off.totalBytes() : 0;
-  // The songs on the phone are SongKeep's to count: in a browser they are a store of their own, and this screen said
-  // "Nothing is on this phone yet" over forty of them.
+  // The songs are SongKeep's to count: in a browser they are a store of their own.
   useStoreVersion(SongKeep);
   const songIds = SongKeep.keptIds(), songs = SongKeep.bytesOf(songIds);
   const free = off ? off.freeToTell() : -1;
   const many = (/** @type {number} */ n) => countOf(n, 'recording');
   const recordings = sections.reduce((n, s) => n + s.branches.reduce((m, b) => m + b.rows.length, 0), 0);
-  // Opening the shelf asks whether any recording on it was uploaded again (n2-01): its read-along timings follow the
-  // new bytes, so the old file would drift.
+  // Asks whether a recording here was uploaded again: its timings follow the new file, and the old one would drift.
   React.useEffect(() => { if (off && typeof off.checkForUpdates === 'function') off.checkForUpdates(); }, [off]);
   const stale = items.filter((it) => it.stale);
   const way = onItsWay(off && typeof off.queue === 'function' ? off.queue() : []);
@@ -343,8 +330,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
       ))}
     </div>
   );
-  // W3b listen (au-dlrun): while a set downloads its card takes the storage card's place, with the one line on keeping
-  // the app open; otherwise the storage card (au-dl, au-dlphone).
+  // While a set downloads, its card stands in the place of the storage card, with the line on keeping the app open.
   const runsClosed = !!off && typeof off.runsClosed === 'function' && off.runsClosed();
   const top = off ? (
     <>
@@ -355,9 +341,8 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   ) : null;
   // listen.html au-dl: the title in the bar, never "Listening Library" (U 8.6).
   const utility = { title: 'Downloads', onBack, backLabel };
-  // au-dlauto: what downloads by itself, beside what you choose. These switches live here only (product-9: Settings
-  // keeps no copy, its Downloads row opens this screen); all three wait for Wi-Fi (auto-download.js), so they show only
-  // where the phone can tell Wi-Fi from mobile data. Both tabs draw them: Choose after the tree, On this phone after the shelf.
+  // What downloads by itself. These switches are only here. All three wait for Wi-Fi, so they show only where the phone
+  // can tell it from mobile data.
   const byThemselves = onToggleSetting && canTell() ? (
     <>
       <ListGroup label="Automatic downloads" className="dl-auto">

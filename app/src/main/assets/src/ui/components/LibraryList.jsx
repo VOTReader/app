@@ -1,12 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   LibraryList — the parts every Library list shares (W2, the UI pass,
-   mock v2 library.html). Cluster D (bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Every list (Notes, a notebook, Highlights, Bookmarks, Links, History):
-   title in the bar, a search pill, one quiet line "N things · Newest first",
-   rows with a menu. These are the pill, the line and the sort sheet; the rows
-   are the screens' own (or UiParts' ListRow). CSS: app.css "W2 LIBRARY FAMILY".
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The parts every Library list shares (Notes, a notebook, Highlights, Bookmarks, Links, History): the search field, the
+   quiet line "N things · Newest first", the sort sheet. The rows are each screen's own. CSS: app.css "W2 LIBRARY
+   FAMILY". */
 
 import { UiIcon } from './UiIcon.jsx';
 import { LongList } from './LongList.jsx';
@@ -34,9 +28,8 @@ export const MADE_SORTS = Object.freeze([...SORT_OPTIONS, { id: 'place', label: 
 export const sortLabel = (id, options = SORT_OPTIONS) => (options.find((o) => o.id === id) || options[0]).label;
 
 /**
- * The placeholder a field shows: the whole one while it fits, else its first word ("Search history" -> "Search").
- * history-headers (12-01): a one-line field cannot wrap its placeholder, so at 280-300 % on a 360 px phone Chrome cut it
- * to "Search hi…". The screen's title already says which list it is, and the field's accessible name keeps every word.
+ * What an empty field shows: the whole words while they fit, else the first ("Search history" -> "Search"). A one-line
+ * field can't wrap them at large text; its name for a screen reader keeps them all.
  * @param {string} full @param {number} need the whole placeholder's width @param {number} have the field's text width
  * @returns {string}
  */
@@ -58,8 +51,7 @@ function textWidth(/** @type {HTMLElement} */ el, /** @type {string} */ text) {
 }
 
 /**
- * The placeholder for the field `ref` holds, measured again when the field resizes, when the text size or the theme
- * changes (the root's class and style) and once the fonts have loaded.
+ * Measured again when the field, the text size or the theme changes, and once the fonts are there.
  * @param {{ current: HTMLInputElement | null }} ref @param {string} full @returns {string}
  */
 function useFittingPlaceholder(ref, full) {
@@ -85,9 +77,7 @@ function useFittingPlaceholder(ref, full) {
 }
 
 /**
- * The search pill: a muted icon, a type=search field, and an x while it holds words, which leaves the keyboard as it was.
- * Enter puts the keyboard away: the list under it has answered already. Its placeholder shortens to its first word only where the
- * whole one would be cut (fittingPlaceholder); the field's accessible name is always the whole one.
+ * The search field, with an × while it holds words. Enter puts the keyboard away, as the list has answered already.
  * @param {{ placeholder: string, label?: string, value: string, onChange: (v: string) => void, className?: string }} props
  */
 export function ListSearch({ placeholder, label, value, onChange, className = '' }) {
@@ -104,8 +94,8 @@ export function ListSearch({ placeholder, label, value, onChange, className = ''
 }
 
 /**
- * What a list shows (its search words, filters, order), kept with the tab (utils/tab-view.js): a reader who opens one of
- * his green highlights comes back to the green ones, not to all four hundred. Opened anew, the list starts plain (useOpenList).
+ * What a list shows (words, filters, order), kept with the tab, so Back finds it as it was. Opened anew it starts plain
+ * (useOpenList).
  * @template {Record<string, any>} T
  * @param {string} list the screen's name @param {T} plain
  * @param {boolean} [anew] sent here from elsewhere with a view of its own (a notebook's card in the journal): what the tab kept is let go
@@ -116,8 +106,10 @@ export function useListView(list, plain, anew = false) {
   return useTabView(list, plain, { anew, drawn: bg ? bg.views || {} : null });
 }
 
-/** Opens one of the lists anew, from the Library or Progress: no words, filter or notebook left over from last time.
- * @returns {(list: string, go: any) => () => void} */
+/**
+ * Opens a list anew, from the Library or Progress: nothing left over from last time.
+ * @returns {(list: string, go: any) => () => void}
+ */
 export function useOpenList() {
   return (list, go) => () => {
     keepView(list, null);
@@ -130,7 +122,7 @@ export function useOpenList() {
 const ORDERS_KEY = 'vot-list-orders';
 /** @returns {Record<string, string>} */
 const orders = () => { try { return JSON.parse(localStorage.getItem(ORDERS_KEY) || '{}') || {}; } catch (_e) { return {}; } };
-/** The order a list opens in: the one he last chose for it. @param {string} list @param {ReadonlyArray<{ id: string }>} [options] */
+/** The order he last chose for this list. @param {string} list @param {ReadonlyArray<{ id: string }>} [options] */
 export const keptOrder = (list, options = MADE_SORTS) => { const o = orders()[list]; return options.some((x) => x.id === o) ? o : 'newest'; };
 /** @param {string} list @param {string} id */
 export function keepOrder(list, id) { try { localStorage.setItem(ORDERS_KEY, JSON.stringify({ ...orders(), [list]: id })); } catch (_e) { /* newest first the next time */ } }
@@ -141,16 +133,16 @@ const MANY = 12;
 export const monthOf = (ts) => { const d = new Date(ts); return ts ? MONTHS[d.getMonth()] + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()) : 'No date'; };
 
 /**
- * A list of what the reader made (Highlights, Notes, a notebook, Bookmarks, Links, the Journal) as it stands on the page: the rows his words
- * find, on the shelf he picked, in his order, a long one under headings (the months, or the books and volumes).
- * `rows` is the same array until the store changes. `textOf` answers in foldLower's letters.
+ * A list of what he made, as it stands on the page: what his words find, on the shelf he picked, in his order, a long
+ * one under headings (months, or books and volumes). `rows` is the same array until the store changes; `textOf` answers
+ * in foldLower's letters.
  * @template T
  * @param {{ rows: T[], keysOf: (r: T) => string[], timeOf: (r: T) => number, textOf: (r: T) => string, typed: string, sort: string,
- *   shelf?: string, by?: ((a: T, b: T) => number) | null, only?: ((r: T) => boolean) | null, ends?: number, deps?: any[] }} o by: an
- *   order of the list's own; only: its own filter; ends: how many of its keys say where it is (a link stands at both its ends;
- *   the others are found by a typed reference only); deps: what those and textOf go by
+ * shelf?: string, by?: ((a: T, b: T) => number) | null, only?: ((r: T) => boolean) | null, ends?: number, deps?: any[] }} o by: an
+ * order of the list's own; only: its own filter; ends: how many of its keys say where it is (a link stands at both its ends;
+ * the others are found by a typed reference only); deps: what those and textOf go by
  * @returns {{ shown: T[], items: any[], shelves: ReturnType<typeof shelfChoices>, on: string, marks: string | string[] }} on: the picked shelf, ''
- *   once it holds nothing; marks: what Found marks in a row: the words typed, or a place as he typed it and as it is written
+ * once it holds nothing; marks: what Found marks in a row: the words typed, or a place as he typed it and as it is written
  */
 export function useMadeList({ rows, keysOf, timeOf, textOf, typed, sort, shelf = '', by = null, only = null, ends = 1, deps = [] }) {
   const placeOf = React.useMemo(() => new Map(rows.map((r) => [r, keysOf(r).slice(0, ends).map(madePlace)])), [rows]);   // eslint-disable-line react-hooks/exhaustive-deps -- keysOf reads the row only
@@ -182,8 +174,10 @@ export function useMadeList({ rows, keysOf, timeOf, textOf, typed, sort, shelf =
   return { shown, items, shelves, on, marks };
 }
 
-/** A made list drawn: LongList, with the headings useMadeList put between the rows.
- * @param {{ name: string, items: any[], keyOf: (r: any) => string, row: (r: any) => any, list: (rows: any[]) => any }} props */
+/**
+ * Drawn: LongList, with the headings between the rows.
+ * @param {{ name: string, items: any[], keyOf: (r: any) => string, row: (r: any) => any, list: (rows: any[]) => any }} props
+ */
 export function MadeList({ keyOf, row, ...rest }) {
   const [at, setAt] = React.useState(/** @type {{ head: string, column: Element | null } | null} */ (null));   // the heading that was tapped
   const reach = React.useRef(/** @type {((key: string) => void) | null} */ (null)), to = React.useRef(/** @type {{ head: string, column: Element | null } | null} */ (null));
@@ -217,9 +211,11 @@ export function MadeList({ keyOf, row, ...rest }) {
   );
 }
 
-/** Nothing found, said one way on every list: the words typed, the shelf looked on and the way to look on all of them, or what
- * the list itself offers (children).
- * @param {{ noun: string, typed: string, made?: { shelves: any[], on: string }, onEverywhere?: () => void, children?: any }} props */
+/**
+ * Nothing found: the words typed, the shelf looked on, and the way to look on all of them, or what the list offers
+ * (children).
+ * @param {{ noun: string, typed: string, made?: { shelves: any[], on: string }, onEverywhere?: () => void, children?: any }} props
+ */
 export function ListNone({ noun, typed, made = { shelves: [], on: '' }, onEverywhere, children = null }) {
   const words = typed.trim();
   return (
@@ -230,7 +226,10 @@ export function ListNone({ noun, typed, made = { shelves: [], on: '' }, onEveryw
   );
 }
 
-/** Words of a row with what the search found marked in them. @param {{ text: string, typed: string | string[] }} props typed: useMadeList's marks */
+/**
+ * A row's words with what was found marked. @param {{ text: string, typed: string | string[] }} props typed:
+ * useMadeList's marks
+ */
 export function Found({ text, typed }) {
   const spans = typed ? foundSpans(text, typed) : [];
   let at = 0;
@@ -238,12 +237,10 @@ export function Found({ text, typed }) {
 }
 
 /**
- * The quiet line over a list: how many ("1 note", "3 of 12 notes" while searching) and the sort, which says what it
- * is set to (rule 14) and opens a two-choice sheet.
- * `options` replaces the two orders for a list that has more (Bookmarks: by place, by name). `shelves`: where to look, once the
- * list is long and on more than one shelf (useMadeList).
+ * How many ("1 note", "3 of 12 notes" while searching), and the sort, which says what it is set to and opens its
+ * choices. `options`: more than the two orders. `shelves`: where to look, once the list is long and on more than one.
  * @param {{ count: number, noun: string, of?: number, sort?: string, onSort?: (id: string) => void,
- *   options?: ReadonlyArray<{ id: string, label: string }>, shelves?: any[], shelf?: string, onShelf?: (id: string) => void }} props
+ * options?: ReadonlyArray<{ id: string, label: string }>, shelves?: any[], shelf?: string, onShelf?: (id: string) => void }} props
  */
 export function ListLine({ count, noun, of, sort, onSort, options = SORT_OPTIONS, shelves = [], shelf = '', onShelf: pickShelf }) {
   const [picking, setPicking] = React.useState('');

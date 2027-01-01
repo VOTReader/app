@@ -1,14 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   DownloadQueue — the Downloads screen's "In line" list (downloads brief 2026-10-23, 3f; picture 08; dl-rework D, E)
-   ═══════════════════════════════════════════════════════════════════════
-   Under the strip: the ones downloading (up to the store's 3 at once) with their rings and "4.1 of 7 MB"; then each
-   waiting one with its place and a × to take it off the queue, a page at a time (a whole edition is 1,189: never
-   cut at 30); then "Didn't download yet": each one the store keeps to try again, why in plain words and when it tries
-   next, with Retry, a × to drop it, and Retry all. A hand-over that stopped midway says what was not queued, with Try again.
-
-   `only="failed"` shows just "Didn't download yet" (the Choose tab: dl-rework E, visible on both tabs).
-   Titles are what each was asked as (the stores keep them across a restart); one with none is named from its file.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The Downloads screen's "In line": what is downloading, then each waiting one with its place and a ×, a page at a
+   time, then "Didn't download yet" with why, when it tries next, Retry and a ×. A hand-over that stopped midway says
+   what was not queued. `only="failed"`: that last part alone (the Choose tab). One without a title is named from its
+   file. */
 
 import { ofBytes, OnPhoneRing, AlertIcon } from './OfflineAudioControls.jsx';
 import { countOf } from '../../utils/download-tree.js';

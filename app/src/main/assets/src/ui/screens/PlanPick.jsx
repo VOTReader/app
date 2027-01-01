@@ -1,6 +1,5 @@
-/* PlanPick — what to read, for a new plan or one that goes on: everything there is on six shelves, a shelf's works, a work's
-   pages, and Find over all of it (Corbin's layout of 12-28). What is chosen is a list of picks (data/plan-shelves.js) the
-   screen holds; Add makes them parts of the plan. */
+/* What to read, for a new plan or one that goes on: six shelves, a shelf's works, a work's pages, and Find over all of
+   it. What is chosen is a list of picks (data/plan-shelves.js) the screen holds; Add makes them parts of the plan. */
 
 import { UiButton, SectionLabel, Chip } from '../components/UiParts.jsx';
 import { ListSearch } from '../components/LibraryList.jsx';

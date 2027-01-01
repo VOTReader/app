@@ -1,12 +1,4 @@
-/*
-   AudioVolumesScreen -- the Volumes of Truth as ONE listening source family.
-
-   The hub's Browse offers one doorway per source (owner directive
-   2026-08-09: the fourteen collections must not splay across the hub the way
-   they briefly did — the Volumes enter like the Scriptures do). This screen
-   is that doorway's inside: the collection list, each row opening its
-   recordings screen.
-*/
+/* The Volumes of Truth to listen to: the collections, each opening its recordings. */
 
 import { useOfflineAudio, useOnline } from '../components/OfflineAudioControls.jsx';
 import { queueTime } from '../components/PlayerSheets.jsx';
@@ -21,8 +13,7 @@ import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { pagesIn } from '../../utils/collection-pages.js';
 
-/* AudioPlayer, the AudioShelf rows and position hook, CoverageBadge and the audio tables are read as free
-   globals at call time (tests put stand-ins there): one player, one shelf, one copy of each table. */
+/* The player, the shelf's rows and the tables are read as globals at call time. */
 
 /** The VOT audio manifest rides the lazy corpus — until it lands, no
  *  collection can honestly claim to have (or lack) recordings. */
@@ -30,10 +21,11 @@ function votAudioReady() {
   return typeof AUDIO_MANIFEST !== 'undefined' && !!AUDIO_MANIFEST;
 }
 
-/** A collection row's size line, counted in recordings as its own screen counts them ("29 recordings · 2 h 5 min"),
- *  not in letters: the count holds the preface, and some letters have no recording (look-1, audit 11-23: Flock read
- *  62 here and 66 on Read). A study counts chapters, as its screen does. '' while the count or length is unknown.
- *  @param {any} col @param {number} n @param {number} totalSec */
+/**
+ * "29 recordings · 2 h 5 min", in recordings, as its own screen counts: a preface is one, and some letters have none. A
+ * study counts chapters. '' while the count or the length isn't known.
+ * @param {any} col @param {number} n @param {number} totalSec
+ */
 export function sizeWords(col, n, totalSec) {
   if (!(n > 0) || !(totalSec > 0)) return '';
   const noun = col && col.kind === 'chapter' ? itemNoun(col, n) : (n === 1 ? 'recording' : 'recordings');
@@ -67,8 +59,7 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onSea
     if (typeof AudioPlayer.renditionsFor !== 'function') return '';
     const items = recorded(col);
     let total = 0;
-    // Volume One said only "30 recordings" (H-halfbaked line 30): its first reading of a letter can be one the build
-    // has no baked length for while another reading of it has one. Any timed reading of a letter gives its length.
+    // Any timed reading of a letter gives its length: the first may have none.
     for (const it of items) {
       let s = 0;
       for (const r of AudioPlayer.renditionsFor(col.volKey, it, col.label) || []) { s = tracksSeconds(r.tracks); if (s) break; }

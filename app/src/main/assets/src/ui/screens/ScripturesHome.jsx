@@ -1,16 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   ScripturesHome — the Bible's own page. Cluster D (bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Its hero like every other place's (the translation is picked there), the
-   chapter the reader left open, then every book of one testament under its
-   group's name: any book is one tap, two across the testaments. Until 12-22
-   this was a switch between groups (a tap more to every book) and one long
-   list of 66.
-
-   The testament on show is the one of the chapter last read, until the
-   reader picks the other; it holds while the app runs, and in the tab over a
-   reload until he goes Home (utils/tab-view.js).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The Bible's own page: the hero (the translation is picked there), the chapter left open, then every book of one
+   testament under its group. The testament is that of the chapter last read until he picks the other; kept in the tab
+   until he goes Home (utils/tab-view.js). */
 
 import { TranslationPill } from '../components/TranslationPill.jsx';
 import { ContentsHero, Segmented } from '../components/UiParts.jsx';

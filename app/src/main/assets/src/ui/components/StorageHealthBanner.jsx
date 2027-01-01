@@ -1,29 +1,13 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   StorageHealthBanner — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   App-wide storage health banner. Subscribes to StorageHealth via
-   useSyncExternalStore so only this component re-renders on tier
-   changes — no full-app re-render.
-
-   Renders the appropriate banner for scenarios 6, 7, 8 from the
-   W2.7 design. Scenario 5 (caution-level, Settings-only) is handled
-   inline in SettingsScreen. Scenarios 3 + 4 (Safari modal + iOS PWA
-   welcome card) are separate components in W2.7e. Scenario 2 (the
-   "not protected from browser cleanup" nag) was REMOVED 2026-07-12
-   (owner call) — only banners about ACTUAL data danger remain.
-
-   Priority (highest first):
-     versionTooNew                        → newer-version (v04-03)
-     libraryElsewhere                     → library-elsewhere (W8, web only)
-     dataMissing                          → data-missing (datasafe 10-05)
-     READONLY with writeFailedThisSession → scenario 7 (write-failed)
-     privateModeLikely (any tier)         → scenario 8 (private mode)
-     CRITICAL                             → scenario 7 (critical quota)
-     WARNING                              → scenario 6 (running low)
-     storesDegraded + refused/closed + diskNearlyFull → storage-full-open (lw-data-10, the phone app)
-     storesDegraded                       → storage-slow (E5)
-     HEALTHY                              → null (nothing)
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The strip under the bar for trouble with storage; only about REAL danger to data, never what might happen (the
+   owner's choice). In this order:
+   versionTooNew a newer version has saved here
+   libraryElsewhere another tab changed the library (web only)
+   dataMissing the library is much smaller than its last snapshot
+   READONLY and a failed write this session
+   privateModeLikely
+   CRITICAL, WARNING running full
+   storesDegraded a store refused to open (phone app on a full disk), or is slow
+   none of them the offline library's own notice, or nothing */
 
 import { OfflineLibraryBanner, useTopStrip } from './OfflineLibraryBanner.jsx';
 import { showToast } from '../../utils/toast.js';
@@ -60,12 +44,10 @@ export function StorageHealthBanner() {
   const scenario = _pickScenario(report);
   // cz3: under the nav and taking room there, like the offline strip (it hid Back, Home and Search when fixed over the nav).
   const ref = useTopStrip(!!scenario);
-  // B5: with no storage scenario, the strip is free for the offline library's
-  // notice (it renders nothing unless files are missing). Data danger wins.
+  // Free for the offline library's notice, which draws nothing unless files are missing.
   if (!scenario) return <OfflineLibraryBanner />;
 
-  // WS6 (mock sy-notices): the one notice style. The strip keeps its place under the bar (and its classes, which
-  // name the severity); red only when a change is being lost, the private window is plain information.
+  // Red only when a change is being lost; a private window is plain information.
   const tone = /** @type {'info' | 'warn' | 'danger'} */ (scenario.tone || (scenario.style === 'danger' ? 'danger' : scenario.style === 'amber' ? 'warn' : 'info'));
   const split = scenario.title ? [scenario.title, scenario.text] : _split(scenario.text);
   return (
@@ -88,10 +70,8 @@ export function StorageHealthBanner() {
   function _pickScenario(r) {
     const { tier, remaining, privateModeLikely, writeFailedThisSession, writeFailKind, storesDegraded, versionTooNew, dataMissing, libraryElsewhere } = r;
 
-    // v04-03: a NEWER VOTReader saved this device's data, so this build cannot open
-    // it (IDB VersionError). First: it explains every other symptom - the stores are
-    // degraded (never "slow", they cannot catch up) and a write that fails here is
-    // not full storage. The data on disk is untouched; the fix is the latest build.
+    // A NEWER VOTReader saved this data and this build can't open it. First, as it explains all the rest. The data is
+    // untouched; the newest build opens it.
     if (versionTooNew) {
       // n6-14: the phone app is installed; on the web a reload fetches the latest.
       const android = typeof PlatformBridge !== 'undefined' && !!PlatformBridge.isAndroid;
@@ -106,10 +86,8 @@ export function StorageHealthBanner() {
       };
     }
 
-    // W8 (sweep 2026-10-13): another tab cleared the library, imported a backup or restored a
-    // snapshot. This tab's copy is the old one, so its saves are held (utils/other-tabs.js) -
-    // they would write it back over the new library - and a save held here is not full storage.
-    // Only the web has other tabs; a reload shows the library as it is now.
+    // Another tab cleared, imported or restored the library. This one's copy is the old one, so its saves are held
+    // (utils/other-tabs.js); a reload shows the library as it is now.
     if (libraryElsewhere) {
       return {
         id: 'library-elsewhere',
@@ -123,8 +101,7 @@ export function StorageHealthBanner() {
     }
 
     if (tier === StorageHealth.TIER.READONLY && writeFailedThisSession) {
-      // lw-data-9: the cause in the reader's words. Every failure said "Storage is full", an evicted or
-      // browser-closed database too, where freeing space or backing up does nothing (driven in Chrome).
+      // The cause in plain words: for a closed database, freeing space does nothing.
       if (writeFailKind === 'closed') {
         return {
           id: 'write-failed',
@@ -146,9 +123,8 @@ export function StorageHealthBanner() {
       };
     }
 
-    // datasafe 10-05: the library is much smaller than its newest automatic
-    // snapshot (utils/data-safety.js). Restore MERGES the snapshot back - nothing
-    // made since is dropped - and reloads.
+    // Much smaller than its newest snapshot (utils/data-safety.js). Restore MERGES that back, so nothing made since is
+    // lost, and reloads.
     if (dataMissing && !dataMissing.coming && !StorageHealth.isDismissed('data-missing')) {
       return {
         id: 'data-missing',
@@ -211,20 +187,8 @@ export function StorageHealthBanner() {
       };
     }
 
-    // (The former scenario-2 "not protected from browser cleanup" nag was
-    // REMOVED 2026-07-12, owner call: it warned about hypothetical eviction,
-    // not a real emergency. Persistence is still requested silently where
-    // that's free (see _ensurePersistence in storage-health.js), and the
-    // Settings → Storage row keeps the manual "Protect now" lever for the
-    // one engine that prompts (Firefox). The banners that remain above all
-    // signal ACTUAL data danger — write failure, full storage, private
-    // mode — and stay.)
-
-    // E5: lowest priority — a store is stuck in the degraded hydration tier
-    // (serving empty defaults). Placed last so it never masks a real quota /
-    // write-fail / private-mode banner; auto-clears when the store recovers.
-    // data-3: a store whose record is broken will not catch up by waiting: name it, say what
-    // happens to new changes in it, and offer the backup of everything else.
+    // Last, so it never hides the others; it goes by itself once the store is there. A store whose record is broken
+    // won't catch up: it is named, with what happens to new changes, and a backup of the rest is offered.
     const unreadable = storesDegraded && typeof StorageHealth.getStoresUnreadable === 'function' ? StorageHealth.getStoresUnreadable() : [];
     if (unreadable.length) {
       return {
@@ -235,9 +199,8 @@ export function StorageHealthBanner() {
         buttons: [{ label: 'Back up now', onClick: _goExport }],
       };
     }
-    // lw-data-10: in the phone app on a full disk the database cannot open at all (driven on WebView 113): it will
-    // not catch up by waiting, and the library is still on the device.
-    // review 12-03 data #5: only once a read was refused or the database closed; a plain slow boot catches up.
+    // The phone app on a full disk: the database can't open, and waiting won't help. Only once a read was refused; a
+    // slow start catches up.
     if (storesDegraded && typeof StorageHealth.storeOpenRefused === 'function' && StorageHealth.storeOpenRefused()
       && typeof StorageHealth.diskNearlyFull === 'function' && StorageHealth.diskNearlyFull()) {
       return {
@@ -248,10 +211,8 @@ export function StorageHealthBanner() {
         buttons: [],
       };
     }
-    // lw-engine-17: the database refused to open (Chrome on a full phone: UnknownError), not slow. What the reader adds
-    // is held only in the open app. The stores keep retrying, and desktop Chrome opens the library in place once there
-    // is room, but Android Chrome did not in 180 s with 630 MB freed (vot_play36) while a reopen did: so Back up now
-    // (this session's additions, restored with Merge), then a reopen.
+    // Refused, not slow (Chrome on a full phone). What he adds is only in the open app. Android Chrome opens it again
+    // only after a restart, so back up first, then open it again.
     if (storesDegraded && typeof StorageHealth.storeOpenRefused === 'function' && StorageHealth.storeOpenRefused()) {
       return {
         id: 'storage-cannot-open',
@@ -292,11 +253,13 @@ export function StorageHealthBanner() {
     return parts.length ? parts.join(', ') : 'nothing saved';
   }
 
-  // "Back up now" lands on Your data, where the backup button is the first thing (PL-SETTINGS 2). It goes to Settings itself (AppShellOverlays).
+  // "Back up now" goes to Your data, where that button is first.
   function _goExport() { openYourData(); }
 
-  /** lw-engine-16: the app's own downloads give way before a reader's words. Make room (the Downloads screen's word)
-   *  opens On this phone, where each Remove asks first; only when recordings or kept songs are there to remove. */
+  /**
+   * Our own downloads go before his words: On this phone, where each Remove asks; only when there is something to
+   * remove.
+   */
   function _makeRoom() {
     const open = /** @type {any} */ (window).__openDownloads;
     if (!(held > 0) || typeof open !== 'function') return [];

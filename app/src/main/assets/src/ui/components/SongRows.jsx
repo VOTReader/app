@@ -1,15 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SongRows — a song as it stands in a list, anywhere in the app (bundle-d)
-   ═══════════════════════════════════════════════════════════════════════
-   Songs and every list behind it, a letter's own songs, Saved and what is on the phone all draw a song with these
-   (utils/song-places.js says what a row holds):
-
-     SongRow          one song: its cover, large, with the edges of its other versions behind it; its name, who made it
-     SongPeopleCard   one song two or more people have each made their own way, or a letter sung under several names: a cover for each
-     SongRows         a list of both, with one menu and one ear on the player and the phone for all of them
-     openSong         what a tap does: it plays, in its list, and its page opens; the one that plays already only opens
-
-   A row draws from plain props and is memoized: a list can hold 1,300, and the player's clock ticks once a second. */
+/* A song as it stands in a list, anywhere in the app (utils/song-places.js says what a row holds):
+   SongRow one song: its cover, with the edges of its other versions behind it; its name, who made it
+   SongPeopleCard one song several people made, or a letter sung under several names: a cover for each
+   SongRows a list of both, with one menu, and one ear on the player and the phone for all
+   openSong what a tap does: it plays, in its list, and its page opens; one that plays already only opens
+   A row draws from plain props and is memoized: a list can hold 1,300, and the player's clock ticks each second. */
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -33,7 +27,7 @@ import { whole } from './UiParts.jsx';
 const BY_NAME = 1000;
 
 /**
- * What a list hands the player: its rows as they stand; `song`, where it has no row (a version off a card), in its own song's place.
+ * What a list hands the player: its rows; `song`, where it has no row (a version off a card), in its own song's place.
  * @param {Song[]} leads @param {Song | null} song @param {string} label
  */
 export function queueOf(leads, song, label) {
@@ -48,14 +42,20 @@ export function queueOf(leads, song, label) {
   return { ids: leads.map((s, i) => (i === at && song ? song.id : s.id)), label };
 }
 
-/** A tap on a song: it plays, the rest of its list after it, and its page opens. @param {Song} song @param {Song[]} leads @param {string} label */
+/**
+ * It plays, the rest of its list after it, and its page opens. @param {Song} song @param {Song[]} leads @param {string}
+ * label
+ */
 export function openSong(song, leads, label) {
   const st = AudioPlayer.getState();
   if (currentSongId(st) !== song.id && !AudioPlayer.playSongs({ ...queueOf(leads, song, label), startId: song.id })) return;
   requestFullPlayer();
 }
 
-/** Play a list from its top, or shuffled: no page opens, the bar has it. @param {Song[]} leads @param {string} label @param {boolean} [shuffle] */
+/**
+ * A list from its top, or shuffled; no page opens. @param {Song[]} leads @param {string} label @param {boolean}
+ * [shuffle]
+ */
 export function playList(leads, label, shuffle = false) {
   AudioPlayer.playSongs({ ...queueOf(leads, null, label), shuffle });
 }
@@ -72,8 +72,11 @@ export function useSongNow() {
   return { playingId, active: !!on };
 }
 
-/** A name that is one long word breaks where its own words do: "Escritura|Moderna", "Steadfast|Repetition|0776".
- *  `end`, a sign after it, stays on the line of its last word. @param {{ children: string, end?: any }} props */
+/**
+ * A name that is one long word breaks where its own words do: "Escritura|Moderna". `end`, a sign after it, stays with
+ * its last word.
+ * @param {{ children: string, end?: any }} props
+ */
 export function Name({ children, end = null }) {
   const parts = children.split(' ').map((w) => (w.length > 11 ? w.replace(/([a-z])(?=[A-Z\d])/g, '$1\n') : w)).join(' ').split('\n');
   const tail = end ? parts.pop() || '' : '', cut = tail.lastIndexOf(' ') + 1;
@@ -86,7 +89,7 @@ export function Name({ children, end = null }) {
 }
 
 /**
- * A cover, and behind it the edges of up to two others: there is more than one version. `mark`: 1 it is on, 2 it sounds.
+ * A cover, and the edges of up to two other versions behind it. `mark`: 1 it is on, 2 it sounds.
  * @param {{ song: any, others?: any[], mark?: number, className?: string, children?: any }} props
  */
 export function CoverStack({ song, others = [], mark = 0, className = '', children = null }) {
@@ -132,9 +135,9 @@ function SongRowPlain({ row, mark = 0, keep = '', off = false, onOpen, onMenu, a
 export const SongRow = React.memo(SongRowPlain);
 
 /**
- * One song and everybody who made it: a cover each, and their name; a song's own, where it is not the card's. A tap plays theirs.
+ * One song and everybody who made it: a cover each, and their name. A tap plays theirs.
  * @param {{ key?: any, row: SongLine, playingId?: string, active?: boolean, offline?: boolean, onOpen: (song: any, row: SongLine) => void,
- *   onMenu?: (song: any, row: SongLine) => void }} props
+ * onMenu?: (song: any, row: SongLine) => void }} props
  */
 function PeopleCardPlain({ row, playingId = '', active = false, offline = false, onOpen, onMenu }) {
   // Whose takes stand in this list; each with all they made of the song, as its page counts them.
@@ -179,8 +182,10 @@ export const starOff = (song) => (
   </button>
 );
 
-/** The newest `fn` behind one name that never changes, so a memoized row's tap acts on the list as it is now.
- * @template {(...args: any[]) => any} F @param {F} fn @returns {F} */
+/**
+ * The newest `fn` behind a name that never changes, so a memoized row's tap acts on the list as it is now.
+ * @template {(...args: any[]) => any} F @param {F} fn @returns {F}
+ */
 export function useLatestFn(fn) {
   const ref = React.useRef(fn);
   ref.current = fn;
@@ -191,10 +196,10 @@ export function useLatestFn(fn) {
 const AT_ONCE = 40, THEN = 120;
 
 /**
- * Rows of songs. `leads`: what a tap plays the song among (the rows' own when not given). `parts`: where a heading stands.
+ * `leads`: what a tap plays the song among (the rows' own when not given). `parts`: where a heading stands.
  * @param {{ rows: SongLine[], label: string, leads?: Song[], by?: string, single?: boolean, action?: any,
- *   heading?: ((label: string, n: number) => any) | null }} props  by: the person whose list it is (the menu leaves them out);
- *   single: each row is one recording, lit when that very one plays
+ * heading?: ((label: string, n: number) => any) | null }} props  by: the person whose list it is (the menu leaves them out);
+ * single: each row is one recording, lit when that very one plays
  */
 export function SongRows({ rows, label, leads, by = '', single = false, action = null, heading = null }) {
   const { playingId, active } = useSongNow();

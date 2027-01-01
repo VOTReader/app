@@ -1,18 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   PlayerWords — the words of the reading in the full player: the whole letter
-   or chapter in a box of its own, the clause the voice is in bright and the
-   rest dim, scrolling with the voice (Corbin 10-27: "leave most of the screen
-   for the text"). A tap on a clause plays from it, as on the page; "Open the
-   letter ›" ("Open the chapter ›") goes to the page itself.
-   Cluster D, beside AudioManagerSheet; a song's words are SongPlayer's.
-
-   The clauses come from the same timing rows the read-along wash paints
-   (liveFragments), and the words from the letter's own blocks in the text
-   domain those rows are measured in (segment-dom-text, format-b-dom-text), so
-   the box and the page can never disagree about what is being read. A letter
-   goes by the clause; a Bible chapter by the verse (its timings are verse
-   onsets), in the words of the edition the recording reads.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The words of the reading in the full player, in a box of its own: the clause being read is bright, the rest dim, and
+   it scrolls with the voice. A tap on a clause plays from it. (A song's words are SongPlayer's.) Clauses come from the
+   same timing rows the page paints (liveFragments), words from the letter's own blocks in the text those rows were
+   measured in (segment-dom-text, format-b-dom-text), so box and page always agree. A Bible chapter goes by the verse,
+   in the words of the edition the recording reads. */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { editionChapter } from '../../data/translations.js';
@@ -40,7 +30,7 @@ const CHARS_PER_SECOND = 14;
  */
 
 /**
- * The letter, entry or study chapter a "volKey:id" key names; null until its corpus lands.
+ * The letter, entry or study chapter of a "volKey:id" key; null until its text is here.
  * @param {string | null | undefined} key @returns {any}
  */
 export function unitOfKey(key) {
@@ -59,9 +49,8 @@ export function unitOfKey(key) {
 }
 
 /**
- * A poem's lines as the page draws them (tools/audio-fragments-lib.mjs blockDomainText): one <div> a line, so their
- * text abuts with no separator ("heal;" + "And though"); a poem kept as bare segments draws each one as a line, its
- * leading newline away.
+ * A poem's lines as the page draws them (tools/audio-fragments-lib.mjs blockDomainText): one <div> a line, their text
+ * with no space between; in bare segments, each is a line without its leading newline.
  * @param {any} b @returns {any[][]}
  */
 function poemLines(b) {
@@ -70,9 +59,9 @@ function poemLines(b) {
 }
 
 /**
- * One block's words as the box draws them, cut where its timing rows begin and end. The rows' offsets are the drawn
- * page's (a Format B paragraph's are its raw text's, projected by formatBOffsetMap); a footnote's number keeps its
- * place in them and is not drawn, and a line's end is a line break.
+ * One block's words, cut where its timing rows begin and end. The rows count the drawn page (a Format B paragraph's its
+ * raw text, projected by formatBOffsetMap); a footnote's number keeps its place and isn't drawn, a line's end is a
+ * break.
  * @param {any} unit @param {number} bi the block (or paragraph) @param {Array<[number, any[]]>} rows its rows, each with its index
  * @returns {Piece[]}
  */
@@ -91,7 +80,7 @@ function blockPieces(unit, bi, rows) {
     toDom = formatBOffsetMap(raw).toDom;
   }
   let text = '';
-  /** What each character draws: itself, nothing (a footnote's number), or itself after the line breaks before it. @type {string[]} */
+  /** What each character draws: itself, nothing (a footnote's number), or itself after a break. @type {string[]} */
   const cells = [];
   let breaks = 0;
   const seams = new Set();
@@ -137,9 +126,8 @@ const NO_WORDS = new Set(['prophecy-group', 'cover-image', 'study-image']);
 const bare = (t) => String(t || '').replace(/\s*\([^)]*\)/g, '').replace(/[’']/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
 
 /**
- * A letter's words, paragraph by paragraph: what the voice reads before the body, in the page's order (the dream it interprets,
- * who it is from, to whom it was spoken, for whom, its note line, the question it answers), then its blocks. A header line keeps its
- * own line break. A line that only repeats the title is left out: the title stands above.
+ * A letter's words, paragraph by paragraph: what the voice reads before the body, in the page's order, then its blocks.
+ * A line that only repeats the title is left out.
  * @param {any} unit @param {any[] | null} rows @returns {Para[]}
  */
 export function unitParas(unit, rows) {
@@ -168,8 +156,7 @@ export function unitParas(unit, rows) {
 }
 
 /**
- * The text edition whose words a Bible recording reads ('kjv', 'web'), or '' for the NKJV base and the study
- * Matthew (the Scriptures of Truth reads the study's own text, which the base already is for Matthew).
+ * The edition whose words the recording reads ('kjv', 'web'), or '' for the NKJV and the study's Matthew.
  * @param {any} track @returns {string}
  */
 function bibleTextEdition(track) {
@@ -182,8 +169,8 @@ function bibleTextEdition(track) {
 const isStudyKey = (/** @type {string} */ key) => key.startsWith(STUDY_BIBLE_VOL + ':');
 
 /**
- * A Bible chapter's words, verse by verse, as the edition its recording reads has them (the NKJV base until that edition
- * loads): the WEB has no Acts 8:37, and the end of Romans at 14:24-26. Empty until the Bible lands.
+ * A chapter's words by verse, as that edition has them (the NKJV until it loads): the WEB has no Acts 8:37. Empty until
+ * the Bible is here.
  * @param {any} track @param {any[] | null} rows @returns {Para[]}
  */
 export function chapterParas(track, rows) {

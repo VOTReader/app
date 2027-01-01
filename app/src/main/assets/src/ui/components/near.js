@@ -1,14 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   near — where a menu or a small sheet stands in a window with room (Cluster D, bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   A phone's menus and sheets rise from the foot of the screen, by the thumb.
-   On a computer or a tablet that is the far end of the window from the click
-   that opened them. There (app.css "A WINDOW WITH ROOM", the same query as
-   ROOM below) a menu drops from its button and the sheet of a mark or a
-   selection stands by its words. These two hooks only measure and write
-   --near-top / --near-right / --near-left; the stylesheet reads them in that
-   window alone, so a phone draws what it always drew.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Where a menu or a small sheet stands in a window with room. On a phone they rise from the foot, by the thumb; on a
+   computer that is far from the click, so there (app.css "A WINDOW WITH ROOM", the same query as ROOM below) a menu
+   drops from its button and a mark's sheet stands by its words. These hooks only write --near-top / --near-right /
+   --near-left, which the stylesheet reads in that window
+   alone. */
 
 import { barRoom } from '../sheets/google-bar.js';
 
@@ -21,8 +15,8 @@ export function hasRoom() {
 }
 
 /**
- * The place under a button for the menu it opens, as an inline style; null until the button is measured. A resize
- * re-anchors rather than closes: mobile browsers resize as their URL bar slides, and a rotation keeps the same bar.
+ * The place under a button for its menu, as an inline style; null until measured. A resize moves it and doesn't close
+ * it: a phone's browser resizes as its URL bar slides.
  * @param {{ current: HTMLElement | null }} btnRef
  * @param {boolean} open
  * @returns {Record<string, string> | null}
@@ -54,15 +48,16 @@ const barFoot = () => Math.max(0, ...Array.from(document.querySelectorAll('.top-
 /** The window's right edge, or that of the footnote standing beside the page (NoteCard's rail), which no sheet covers. */
 const sideEdge = () => document.querySelector('.note-card.rail.open')?.getBoundingClientRect().left || document.documentElement.clientWidth;
 
-/** Whether a sheet this high can stand under the words or over them, clear of them and of the top bar. Where it cannot (a
- *  verse in the middle of a laptop's window) it stands at the foot, and the page moves from under it as on a phone
- *  (SelectionToolbar's clearWords). @param {{ top: number, bottom: number }} words @param {number} height */
+/**
+ * Can a sheet this high stand under the words or over them, clear of the bar? Else it stands at the foot, and the page
+ * moves from under it (SelectionToolbar's clearWords). @param {{ top: number, bottom: number }} words @param {number}
+ * height
+ */
 export const standsClear = (words, height) => Math.max(words.top - barFoot(), foot() - words.bottom) >= height + GAP + EDGE;
 
 /**
- * Under the words; over them when the foot of the window is too near; at the foot when they fill the window. Words
- * scrolled out of sight leave the sheet at the edge they went over. The top bar is no room: the sheet stays under it.
- * `seat`: where the sheet is, when it is to stay there; only the window's edges move it.
+ * Under the words; over them when the foot is too near; at the foot when they fill the window. Words out of sight leave
+ * it at the edge they went over. `seat`: where it is, when it is to stay; only the window's edges move it.
  * @param {{ top: number, bottom: number, left: number, right: number }} words
  * @param {{ width: number, height: number }} sheet
  * @param {{ width: number, height: number, bar?: number }} win  bar: how far down the top bar reaches
@@ -78,8 +73,7 @@ export function nearSpot(words, sheet, win, seat) {
 }
 
 /**
- * Keeps a sheet by the words it is about, while the window has room: at each draw (its own height changes as a
- * question replaces its buttons), on a resize, and as the page scrolls under it.
+ * Keeps a sheet by its words: at each draw (its height changes), on a resize, and as the page scrolls.
  * @param {{ current: HTMLElement | null }} ref
  * @param {boolean} on
  * @param {() => ({ top: number, bottom: number, left: number, right: number } | null)} wordsOf

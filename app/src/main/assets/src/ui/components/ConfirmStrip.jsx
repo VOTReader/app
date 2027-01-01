@@ -1,43 +1,14 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   ConfirmStrip — Cluster D (esbuild bundle-d.js)
-   ───────────────────────────────────────────────────────────────────────
-   Standardized two-button delete/remove confirm strip. The "Q? [Cancel]
-   [Yes, do it]" pattern used everywhere except the type-DELETE paths
-   (journal entry, settings nuke) and the still-instant tab close.
-
-   The kit's one confirm (.ui-confirm, app.css "one confirm"): the question,
-   any lines under it, then Cancel (an outlined button) and the act (a danger
-   button, or the primary one for a go). It wraps: at large text the two
-   buttons drop under the words instead of squeezing them. `card` draws it
-   as its own surface card (a strip that stands alone in a list).
-
-   Props:
-     question    Required. String or ReactNode rendered in the question
-                 slot.
-     yesLabel    Optional. Defaults to "Yes, delete". Use "Yes, remove"
-                 for non-permanent removals (link, highlight).
-     onCancel    Required. Fires when Cancel is tapped.
-     onConfirm   Required. Fires when the Yes button is tapped.
-     cancelLabel Optional. Defaults to "Cancel".
-     lines       Optional. Lines under the question: strings, or { text, warn }.
-     card        Optional. Its own surface card.
-     label       Optional. Names the strip as a group for screen readers.
-     asker       Optional. () => the button that asked, drawn again among others once it is answered.
-
-   Back / Escape answers Cancel. Focus moves to Cancel when it opens, with the question said, and comes back when it
-   is answered.
-     className   Optional extra classes appended after "ui-confirm".
-
-   Usage:
-     const [confirming, setConfirming] = React.useState(false);
-     return confirming
-       ? <ConfirmStrip
-           question="Delete this bookmark?"
-           onCancel={() => setConfirming(false)}
-           onConfirm={() => { doDelete(); setConfirming(false); }}
-         />
-       : <button onClick={() => setConfirming(true)}>Delete</button>;
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The app's one confirm: the question, any lines under it, then Cancel and the act. Not for the journal entry and the
+   wipe (Settings), which ask more, nor for closing a tab.
+   question string or node
+   yesLabel default "Yes, delete"; "Yes, remove" where nothing is lost for good
+   onCancel, onConfirm; cancelLabel, default "Cancel"
+   lines under the question: strings, or { text, warn }
+   card a surface card of its own, for a strip that stands alone in a list
+   label names the strip as a group for a screen reader
+   asker () => the button that asked, drawn again among others once it is answered
+   className extra classes
+   Back and Escape are Cancel. The focus goes to Cancel, with the question said, and comes back when it is answered. */
 
 import { spotOf, pageHeading, focusHeading } from '../../utils/focus-return.js';
 
@@ -49,15 +20,12 @@ import { spotOf, pageHeading, focusHeading } from '../../utils/focus-return.js';
 export function ConfirmStrip({ question, yesLabel, cancelLabel = 'Cancel', lines = [],
   card = false, label, onCancel, onConfirm, className, asker: again }) {
   const cls = 'ui-confirm' + (card ? ' is-card' : '') + (className ? ' ' + className : '');
-  // W1.5(a.2) — per-instance UNIQUE registry ID via React.useId(): two strips on screen at once (a list's row and its
-  // sheet) must not share one Map entry, or unmounting the first drops the second's Back.
+  // A registry id of its own, or two strips at once would share one, and the first to go would take the second's Back.
   const _id = React.useId();
   useModalRegistry({ id: 'confirm-strip:' + _id, dismiss: onCancel, active: true });
-  // n185: the strip replaces the button that opened it, so focus would fall to <body>. It moves to
-  // Cancel, the safe answer; preventScroll because the strip sits where the reader just tapped.
-  // Answered, the strip goes, and the focus on its button with it. The button that asked takes it back where it still
-  // stands (Cancel all, with the strip under it); else what stands in the strip's place now: that button drawn again, or
-  // after a delete the row that moved up.
+  // The strip takes the place of the button that opened it, so the focus goes to Cancel, the safe answer, without a
+  // scroll. Answered, it goes to the button that asked, or to what stands there now: that button drawn again, or the
+  // row that moved up.
   const rootRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const cancelRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   const againRef = React.useRef(again); againRef.current = again;

@@ -1,28 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   MyProgressScreen — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The Progress dashboard — one read-only screen unifying data that all
-   already exists elsewhere (zero new persistence). Since the redesign
-   (2026-09-25) it reads top to bottom as:
-   - one summary sentence (read, reading streak, journal entries)
-   - last-14-days words-read mini bars (ReadingStatsStore.wordsForDays)
-   - Reading: chapters/letters read (mark-as-read), reading streak, words
-     read, measured pace, time, re-reads (ReadingStatsStore), then the
-     per-collection progress (shared buildProgressGroups table)
-   - Journal: entries, streak, words written (journal text blocks) and
-     voice-memo minutes (JournalMediaStore durations)
-   - Listening, Your library (notes / marks / bookmarks / links), and
-     the most-annotated books & letters (AnnotationStore; a letter that left
-     the app is passed over by progress-stats)
-   Each section is label / value rows on hairlines; no boxes.
-
-   History-derived rows honor historyEnabled=false. The reading table
-   honors settings.markAsRead the same way Settings does (hidden behind
-   an explanatory line while the toggle is off).
-
-   The Milestones strip was removed 2026-10-05 with the Milestones screen;
-   the streaks and counts here are plain progress and stay.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Progress: one page over what other stores already hold; it stores nothing. A sentence, the last 14 days, then Reading
+   (with the collections, from buildProgressGroups), Journal, Listening and Your library, as rows. historyEnabled and
+   markAsRead count here as everywhere. */
 
 import { countMarks } from '../../utils/mark-kinds.js';
 import { BarAction } from '../components/RootNav.jsx';
@@ -43,9 +21,7 @@ import { fillPct } from '../../utils/progress-stats.js';
 /* onIdle is read as a free global (tests put a stand-in there), not imported. */
 
 /**
- * Compact count for the hero cells: exact with separators below 10k
- * ("9,999"), one-decimal k up to 1M ("12.4k"), one-decimal M beyond
- * ("1.2M"). Trailing .0 drops ("12k", not "12.0k").
+ * Exact below 10k ("9,999"), then "12.4k", then "1.2M"; a trailing .0 goes.
  * @param {number} n
  * @returns {string}
  */
@@ -58,11 +34,7 @@ export function _fmtWords(n) {
 }
 
 /**
- * The indefinite article a whole number takes when read aloud: "an" for the
- * ones spoken from "eight", "eleven" or "eighteen" (8, 11, 18, 80-89, 800-899,
- * 8,000, 11,000, 18,000 ...), else "a". The spoken number starts with its
- * leading thousands group, so that group alone decides (sweep v054: the summary
- * read "a 8-day reading streak").
+ * "an" before 8, 11, 18, 80-89, 800-899, 8,000, 11,000…, else "a": the leading group of thousands decides.
  * @param {number} n
  * @returns {'a' | 'an'}
  */
@@ -91,13 +63,9 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
   useStoreVersionByName('ReadingStreakStore');
   const annVer = useStoreVersionByName('AnnotationStore');
   useStoreVersionByName('ReadingStatsStore');
-  // The Listening Library was the one store this dashboard never watched —
-  // reading, journaling and annotation all reported here while the hours
-  // spent listening went uncounted.
   useStoreVersionByName('AudioLibraryStore');
 
-  // Voice-memo minutes — JournalMediaStore.list() is async (IDB cursor);
-  // resolved once on mount. The row is omitted entirely at 0.
+  // Minutes of voice memos, looked up once; no row at 0.
   const [voiceMins, setVoiceMins] = React.useState(0);
   React.useEffect(() => {
     let alive = true;
@@ -113,12 +81,11 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     return () => { alive = false; };
   }, []);
 
-  // ── Aggregate ─────────────────────────────────────────────────────────
-  // The marks Settings > Reading progress counts (no Answers topics): one number on every screen (C3).
+  // Only the marks the settings count (no Answers topics): one number on every screen.
   const counted = React.useMemo(() => countedReads(readItems), [readItems]);
   const totalRead = Object.keys(counted).length;
   const anyRead = readItems ? Object.keys(readItems).length > 0 : false;
-  // POL5: the mock's "letter read" when every mark is a letter ("chapters read" when all are chapters); a mix keeps both words.
+  // "letter read" when every mark is a letter, "chapters read" when all are chapters, both words for a mix.
   const readSaid = readWords(totalRead, readKind(counted), 'chapter or letter read', 'chapters and letters read');
   const jrnStats = (typeof JournalStatsStore !== 'undefined') ? JournalStatsStore.get() : { currentStreak: 0 };
   const streak = jrnStats.currentStreak || 0;
@@ -128,10 +95,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
   const linkCount = (typeof LinkStore !== 'undefined') ? LinkStore.all().length : 0;
   const bookmarkCount = (typeof BookmarkStore !== 'undefined') ? BookmarkStore.count() : 0;
   const groups = buildProgressGroups();
-  /* The groups need the Bible and VOT corpora (progressCorporaReady). A failed load sets the corpus's
-     error and bumps its version (both are subscribed above), so say so and offer the retry every other
-     corpus-gated screen has, instead of "Loading…" for good. Re-calling a loader clears
-     its error and loads again. */
+  /* A text that failed to load: said, with Try again, not "Loading…" for good. Calling a loader again clears its error. */
   const failedLoads = [[window.__bibleCorpus, window.__loadBibleCorpus], [window.__votCorpus, window.__loadVotCorpus]]
     .filter(([corpus, load]) => corpus && corpus.error && typeof load === 'function')
     .map(([, load]) => load);
@@ -142,33 +106,27 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
   const groupShape = groups
     .flatMap((g) => g.genres.flatMap((genre) => genre.books.map((b) => `${b.id}:${b.total}`)))
     .join('|');
-  /* The whole-library walks, once per version of the stores they read (sweep W69): the screen renders
-     several times on open (voice minutes, word stats) and on every bump of the stores it watches,
-     and each render walked every mark (and resolved a source per key) and counted every journal
-     word. The source titles also come from the journal and the lazy corpora, hence those keys. */
+  /* The walks over every mark and journal word, once per version of the stores: this screen renders often. The names
+     also come from the journal and the lazy texts, hence those keys. */
   const annAgg = React.useMemo(() => {
     const annData = (typeof AnnotationStore !== 'undefined') ? (AnnotationStore.all() || {}) : {};
     return { markCount: countMarks(annData), topSources: mostAnnotatedSources(annData, 5) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store versions: all() is the live object
   }, [annVer, jrnVer, groupShape]);
   const markCount = annAgg.markCount;
-  // Words-based bars (2026-08-03): item counts lie by omission (a 16-word
-  // verse and a 5,034-word letter both score 1), so the bar FILL weighs
-  // words. The first full pass tokenizes the library — deferred to idle so
-  // opening Progress never janks; bars upgrade in place when ready.
+  // The bars count words, as a verse of 16 and a letter of 5,034 are both one item. The first count takes long, so it
+  // waits for an idle moment.
   const wordStats = useGroupWordStats(groups, readItems);
   const topSources = annAgg.topSources;
   const markAsReadOn = !settings || settings.markAsRead !== false;
 
-  // Reading-measurement surfaces (ReadingStatsStore, bundle-b). Each is
-  // independently guarded — a missing store hides its element, never 0-lies.
+  // Where a store is missing its row goes: never a 0 that isn't true.
   const readingStats = (typeof ReadingStatsStore !== 'undefined' && typeof ReadingStatsStore.get === 'function') ? ReadingStatsStore.get() : null;
   const measuredWpm = (typeof ReadingStatsStore !== 'undefined' && typeof ReadingStatsStore.measuredWpm === 'function') ? ReadingStatsStore.measuredWpm() : null;
   const wordDays = (typeof ReadingStatsStore !== 'undefined' && typeof ReadingStatsStore.wordsForDays === 'function') ? ReadingStatsStore.wordsForDays(14) : null;
 
-  // Words WRITTEN — every text-bearing journal block (p / h2 / quote);
-  // card excerpts and captions are quoted content, not the user's writing.
-  // null (not 0) when the counter or store is absent, so the row hides.
+  // The words HE wrote: paragraphs, headings, quotes; not a card's excerpt or a caption. null, not 0, when they can't
+  // be counted.
   const journalWords = React.useMemo(() => {
     if (typeof JournalStore === 'undefined' || typeof JournalStore.all !== 'function' || typeof countTextWords !== 'function') return null;
     let words = 0;
@@ -181,20 +139,13 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: all() is the live list
   }, [jrnVer]);
 
-  /* ── The redesign (2026-09-25, Codex mockup r5 take 1) ─────────────────
-     This was a grid of up to eight gold-outlined stat boxes, then boxed cards
-     under spaced-capital labels: the busiest screen in the app. It now reads
-     as one sentence ("27 chapters and letters read, a 4-day reading streak and
-     5 journal entries."), the 14-day chart, and plain sections of label /
-     value rows on hairlines, each fact in the section it belongs to. The
-     guards are the ones the boxes had: a store that cannot answer hides its
-     row, it never reports 0. */
+  /* A store that can't answer hides its row; it never says 0. */
   const plural = (n, one, many) => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many);
   const summary = (() => {
     const bits = [];
     if (totalRead > 0) bits.push(totalRead.toLocaleString('en-US') + ' ' + readSaid);
-    // A 1-day streak is said only when nothing else is (U01.2): "Nothing read yet" above "Reading streak 1 day"
-    // contradicted itself for a reader whose day counted but who finished nothing yet.
+    // One day alone is said only when nothing else is: "Nothing read yet" above "Reading streak 1 day" would contradict
+    // itself.
     if (readStreak >= 2 || (readStreak === 1 && totalRead === 0)) bits.push(_articleFor(readStreak) + ' ' + readStreak + '-day reading streak');
     if (journalCount > 0) bits.push(plural(journalCount, 'journal entry', 'journal entries'));
     if (bits.length === 0) return 'Nothing read yet.';
@@ -202,8 +153,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     return s.charAt(0).toUpperCase() + s.slice(1) + '.';
   })();
 
-  /* Mock v2 l-prog: the streak and the read count are tiles now, so the Reading card holds the bars and the facts
-     the tiles do not carry. */
+  /* what the tiles above don't say */
   const readingFacts = [
     ...(measuredWpm ? [{ label: 'Reading pace', value: measuredWpm + ' words a minute' }] : []),
     // Lifetime reading time — the ledger's visibility-honest activeMs sum.
@@ -220,12 +170,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     ...(journalWords !== null ? [{ label: 'Words written', value: _fmtWords(journalWords) }] : []),
     ...(voiceMins > 0 ? [{ label: 'Voice notes', value: voiceMins + ' min' }] : []),
   ];
-  /* Listening (2026-08-09). Three facts the Listening Library already keeps,
-     each a DIFFERENT act: pressing play, finishing what you started, and
-     keeping a recording. Every guard is independent — a store that cannot
-     answer a question contributes null and its row is omitted rather than
-     reported as 0. The whole section hides while all three are zero: a reader
-     who has never opened a recording is shown nothing, not three zeros. */
+  /* Pressing play, finishing, and keeping a recording. The section goes while all three are zero. */
   const listenFacts = (() => {
     if (typeof AudioLibraryStore === 'undefined') return [];
     const num = (fn) => (typeof fn === 'function' ? Math.max(0, Math.floor(Number(fn()) || 0)) : null);
@@ -253,9 +198,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
   const facts = (rows) => rows.map((r) => (
     <ListRow key={r.label} className="prg-fact" noLead one title={r.label} value={r.value} onClick={r.open || undefined} />
   ));
-  // mw18 S7: each running plan's line, the plans finished, and what all plans cover with an item in two plans
-  // counted once ("1,230 chapters and letters across your plans"). With prefaces in it a plan has no noun, as the rows of
-  // Reading have none: both say "1 of 718" of The Volumes of Truth.
+  // Each running plan's line, the plans finished, and what all cover, an item in two plans counted once.
   const { running: planRuns } = usePlans(), planAt = useNow();
   const planRows = planRuns.map((r) => {
     const items = r.tracks.flatMap((t) => t.items), done = items.filter((it) => it.k in (r.ticks || {})).length, v = planNow(r, planAt);
@@ -279,9 +222,8 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
   })();
   /** @param {any} r */
   const finishedLine = (r) => { const f = finishedFacts(r, planAt); return f.amount + ' · ' + f.dates; };
-  /* A NEW PROFILE IS ONE LINE AND ONE ACTION (n117, A08.3): it was the sentence and then a page of
-     zero rows (0 read, 0 days, 0 entries, 0 notes...) that said the same thing ten times. Nothing kept
-     anywhere: the sentence, a button that opens the Volumes where they begin, and the Mark as Read note if it is off. */
+  /* Nothing kept anywhere: one sentence, a button that opens the Volumes where they begin, and the Mark as read note if
+     it is off; not a page of zeros. */
   const isEmpty = !anyRead && readStreak === 0 && journalCount === 0 && streak === 0 && noteCount === 0
     && linkCount === 0 && bookmarkCount === 0 && markCount === 0 && !(historyCount > 0) && voiceMins === 0
     && listenFacts.length === 0 && planRows.length === 0 && finishedPlans.length === 0
@@ -309,11 +251,8 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     );
     return open ? <button key={key} type="button" className="prg-row ui-row-press" data-place={key} onClick={open}>{body}</button> : <div key={key} className="prg-row">{body}</div>;
   };
-  /* product-settings-n2 (audit 11-23): the old note said nothing was recorded, but the streak dwell
-     (hooks/use-reading-dwell.js) still records a day with Mark as read off. */
-  /* product-5 (audit 11-23): a plan's own reading is still ticked with it off (screen-routes _markAsReadAt), and the
-     note turns it on here (X-hidden-decisions: "the same switch on the Progress screen") instead of sending the reader
-     to Settings. Turning it off stays in Settings. */
+  /* With Mark as read off a day still counts for the streak (use-reading-dwell.js). */
+  /* A plan's own reading is ticked with it off. The note turns it on here; turning it off stays in Settings. */
   const offNote = (
     <div className="prg-note">
       Mark as read is off. Only what you read in a plan gets a check mark.
@@ -329,8 +268,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     return m && typeof MONTH_ABBR !== 'undefined' ? MONTH_ABBR[Number(m[2]) - 1] + ' ' + Number(m[3]) : '';
   })();
 
-  /* The chart, said (access, 12-23): it was fourteen dates as the store writes them, nearly all "0 words". The week's
-     words, then each day that has any, by its name. */
+  /* The chart for a screen reader: the week's words, then each day that has any. */
   const daysSaid = () => {
     const days = wordDays || [], last = days.length - 1;
     const name = (/** @type {string} */ date, /** @type {number} */ i) => {

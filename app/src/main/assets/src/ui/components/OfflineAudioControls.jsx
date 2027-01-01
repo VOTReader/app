@@ -1,19 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   OfflineAudioControls — Cluster H (bundle-d since lz1): downloads to the phone
-   ═══════════════════════════════════════════════════════════════════════
-   What every screen that says something about a download shares: the store
-   and the signal as hooks, sizes in words, the marks for what is on this
-   phone, and a Remove that can be taken back. Choosing and confirming a
-   download is DownloadChooser.jsx and DownloadConfirm.jsx. Words:
-   "Download" and "On this phone" - never "Save", which already means the
-   listener's favorites.
-
-   In the Android app and, since cf1 (2026-09-26), in a browser that keeps
-   recordings (the PWA; an iPhone only from its Home Screen): OfflineAudio
-   (utils/offline-audio.js) and AudioPlayer live in bundle-d and are read here
-   as FREE GLOBALS: one store and one player for the whole app (see
-   _entry-d.js). Where no store exists, nothing here renders.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* What every screen shares that says something about a download: the store and the signal as hooks, sizes in words, the
+   marks for what is here, a Remove with Undo. Choosing and confirming: DownloadChooser.jsx, DownloadConfirm.jsx. The
+   words are "Download" and "On this phone", never "Save", which is for favourites. OfflineAudio and AudioPlayer are
+   read as globals; without a store nothing here draws. */
 
 import { showToast, showUndoToast } from '../../utils/toast.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -30,8 +18,8 @@ function _store() {
 }
 
 /**
- * Re-render on every download change. The store when downloads are possible here (the Android app, or a browser
- * that keeps recordings: cf1), else null.
+ * The store, where downloads are possible here (the Android app, or a browser that keeps recordings), else null.
+ * Renders on every change.
  * @returns {any}
  */
 export function useOfflineAudio() {
@@ -44,8 +32,9 @@ export function useOfflineAudio() {
   return off;
 }
 
-/** The app's one polite live region for downloads (n2-06), made at the first control's mount so it is there before
- *  the first news. The seq last read out: news from before it is not read. */
+/**
+ * The app's one polite live region for downloads, made with the first control, so it is there before the first news.
+ */
 let _liveEl = /** @type {HTMLElement | null} */ (null);
 let _heardSeq = -1;
 
@@ -69,8 +58,7 @@ function _announce(off) {
 }
 
 /**
- * false while the phone has no signal, or a request just failed at the network: bundle-d's NetStatus global (one
- * store for the app, 2026-10-05). A host without it (a test) reads navigator.onLine.
+ * False with no signal, or when a request just failed at the network (NetStatus).
  * @returns {boolean}
  */
 export function useOnline() {
@@ -80,8 +68,7 @@ export function useOnline() {
 }
 
 /**
- * One calm line at the top of a listening screen while network-only features are off (Corbin 2026-10-05: "Disable
- * certain features when offline"). Renders nothing online.
+ * One line at the top of a listening screen while there is no signal.
  * @param {{ text: string }} props
  */
 export function OfflineNote({ text }) {
@@ -92,8 +79,8 @@ export function OfflineNote({ text }) {
 export { formatBytes };
 
 /**
- * Where a unit of recordings (one row's reading, or a whole collection) stands: all on the phone, some on their
- * way, or neither, and how many are on the phone.
+ * Where a unit (a row's reading, a whole collection) stands: all here, some on the way, or neither; and how many are
+ * here.
  * @param {any} off the store
  * @param {string[]} urls
  */
@@ -109,8 +96,8 @@ export function unitState(off, urls) {
   return { status: count > 0 && saved === count ? 'saved' : busy ? 'downloading' : 'none', saved, count };
 }
 
-/* What the page holds on top of the store: recordings whose Remove waits out its Undo (they count as gone at once),
-   and downloads asked for with no signal on a store that cannot wait for one itself. */
+/* On top of the store: recordings whose Remove waits out its Undo (they count as gone), and downloads asked for with no
+   signal on a store that can't wait for one. */
 const _leaving = new Set();
 /** @type {Array<{ url: string, key: string, title: string }>} */
 let _held = [];
@@ -128,8 +115,7 @@ const REMOVE_UNDO_MS = 5000;
 export const REMOVED_TOAST_ID = 'vot-toast-offline-removed';
 
 /**
- * Remove with a 5 s Undo (brief section 7 item 14): every count drops it at once and the file goes when the toast
- * does, so Undo keeps the very file rather than downloading it again.
+ * Remove with a 5 s Undo: every count drops it at once, the file goes with the toast, so Undo keeps the very file.
  * @param {any} off @param {string[]} urls @param {string} text the toast, "Removed Ruth · Chapter 2 · 3.3 MB"
  */
 export function removeWithUndo(off, urls, text) {
@@ -146,9 +132,8 @@ export function removeWithUndo(off, urls, text) {
 let _heldUnsub = null;
 
 /**
- * "Download when online" (brief 3j): queue it now; it starts when the signal returns. A store that waits for a
- * signal itself (dl-d2's `reason`: the phone app holds the head with reason 'offline') takes it at once; any other
- * store gets it from here the moment NetStatus says online (held for this visit to the app only).
+ * Queued now, started when the signal is back. A store that waits by itself takes it at once; any other gets it from
+ * here (only while the app is open).
  * @param {any} off @param {Array<{ url: string, key: string, title: string }>} items
  */
 export function downloadWhenOnline(off, items) {
@@ -205,8 +190,7 @@ export function OnPhoneTick() {
 }
 
 /**
- * Under a collection's title: "12 of 30 on this phone" beside a ring, or "All 30 on this phone" (pictures 10, 14, 17).
- * Nothing while none of it is on the phone, or where downloads are not possible here.
+ * "12 of 30 on this phone" beside a ring, or "All 30 on this phone"; nothing while none is here.
  * @param {{ units: any[][] }} props units = each row's reading, counted as the rows count (Christmas once)
  */
 export function OfflineCollectionMark({ units }) {
@@ -225,8 +209,7 @@ export function OfflineCollectionMark({ units }) {
 }
 
 /**
- * Where a row's reading stands for its tick and its line: 'saved', 'part' (some chapters of a book on the phone),
- * 'busy' (on its way), or 'none'.
+ * 'saved', 'part' (some chapters of a book), 'busy' (on its way) or 'none'.
  * @param {any} off @param {any[]} tracks @returns {{ state: 'saved' | 'part' | 'none' | 'busy', saved: number, count: number }}
  */
 export function rowOnPhone(off, tracks) {
@@ -239,10 +222,8 @@ export function rowOnPhone(off, tracks) {
 /* ── The Listen hero (D4b; downloads brief 3a, 3j; pictures 15, 16, 21) ─────────────────────────────────────────── */
 
 /**
- * The whole minutes a Listen plays, for "Listen · 12 min" (player brief 3f), from the lengths baked at build time
- * (D1, the lazy AudioLengths table, loaded here on first use); null while any recording of it has none.
- * `paced` (a reading, not a song): the minutes at the reader's playback speed, since that is how long it plays (C5:
- * "12 min" for a portion that plays in 8 at 1.5×). Songs always play at 1×, so their callers leave it off.
+ * The whole minutes a Listen plays, from the built-in lengths (loaded on first use); null while one is unknown.
+ * `paced`: at his playback speed; songs always play at 1×.
  * @param {Array<{ url?: string }>} tracks @param {boolean} [paced] @returns {number | null}
  */
 export function useListenMinutes(tracks, paced = false) {
@@ -281,10 +262,7 @@ export function NotOnPhonePill() {
   return <button type="button" className="hero-play-pill is-off" disabled aria-label={deviceCopy("Not on this phone")}><CloudOffIcon /><span>{deviceCopy("Not on this phone")}</span></button>;
 }
 
-/**
- * Offline, and the Listen's recording is not on the phone (pictures 15, 21): the pill itself says "Not on this phone"
- * and the line says why. No download here (Corbin 11-11): Downloads is the one place to download.
- */
+/** No signal, and it isn't here: the pill says so and this line says why. No download here (the owner's choice). */
 export function NotOnPhone() {
   return (
     <>
@@ -295,8 +273,7 @@ export function NotOnPhone() {
 }
 
 /**
- * The tick after a history or Up next row's line when its recording is on the phone (downloads brief 3h). Nothing
- * where downloads are not possible here.
+ * The tick in a history or Up next row whose recording is here.
  * @param {{ url?: string }} props
  */
 export function TrackOnPhone({ url }) {

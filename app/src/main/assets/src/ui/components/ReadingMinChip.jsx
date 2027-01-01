@@ -1,32 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   ReadingMinChip — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   THE index-card reading chip, in one place. Two states:
-
-     "7 min"               a cold item, at the reader's own measured pace
-     "62% read · 3 min left"    an item the read tracker left a frontier inside
-                           ("read" since n359: a bare 62% read like a score)
-
-   It shipped twice — ChapterIndex and VolumeLetterIndex each carried a
-   private `minChip` that had drifted into byte-identical copies — and
-   History now wants the same chip on its chapter rows ([26]'s named
-   remainder). Three copies is where a shared helper stops being optional,
-   so both originals were replaced by calls to this one: the chip a card
-   shows and the chip a history row shows cannot disagree, because there is
-   only one of them.
-
-   Cross-bundle reads stay exactly as they were: countItemWords /
-   readingMinutes (word-count.js, bundle-d) and ReadingStatsStore (bundle-b)
-   are resolved as free globals at CALL time and every one is guarded — a
-   missing counter hides the chip rather than rendering a wrong number.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The reading chip of every index card and History row: "7 min" at the reader's own pace, or "62% read · 3 min left".
+   The word counter and ReadingStatsStore are read as globals at call time; without one there is no chip, never a wrong
+   number. */
 
 /**
- * The reader's measured words-per-minute, or null when the store hasn't
- * measured one yet (readingMinutes falls back to its 230-wpm default).
- * Hoisted out of the chip so a screen resolves it ONCE per render instead
- * of once per row.
- *
+ * His measured words a minute, or null (then readingMinutes' default). Asked once per render, not per row.
  * @returns {number | null}
  */
 export function readingChipWpm() {
@@ -36,9 +13,8 @@ export function readingChipWpm() {
 }
 
 /**
- * How far the reader is inside a place, from the read tracker's own record: no text file has to be loaded for it (Home's
- * Continue). null where nothing is recorded. `left` is minutes, null when the record holds no word counts and none are given.
- *
+ * How far he is in a place, from the tracker's record alone, with no text loaded. null where nothing is recorded;
+ * `left` is minutes, null without word counts.
  * @param {string | null} progressKey  the tracker's `v1:<bookId>:<cid>` key
  * @param {number | null} [wpm]  from {@link readingChipWpm}
  * @param {number} [words]  the item's words, where the caller has them
@@ -64,8 +40,7 @@ export function minutesOf(item, wpm = null) {
 }
 
 /**
- * The time nearly every item of a list takes, for the list to say once: "1 min" stood on each of the 149 rows of Words To
- * Live By. 0 where fewer than nine in ten agree: there each row's own time says something.
+ * The time nearly every item of a list takes, for the list to say once; 0 where fewer than nine in ten agree.
  * @param {any[]} items @param {number | null} [wpm] @returns {number}
  */
 export function usualMinutes(items, wpm = null) {
@@ -77,11 +52,10 @@ export function usualMinutes(items, wpm = null) {
 }
 
 /**
- * The chip for one item, or null when there is nothing honest to show.
- *
+ * null when there is nothing true to show.
  * @param {any} item        corpus item (chapter / letter / entry) to count
  * @param {string | null} [progressKey]  the tracker's `v1:<bookId>:<cid>` key;
- *                          omit (or pass null) for the cold chip only
+ * omit (or pass null) for the cold chip only
  * @param {number | null} [wpm]  from {@link readingChipWpm}
  * @param {number} [usual]  the list's own time ({@link usualMinutes}): an unread item that takes it says nothing
  * @returns {any} a JSX <span> or null

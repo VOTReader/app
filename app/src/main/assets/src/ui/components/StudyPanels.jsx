@@ -1,18 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   StudyPanels — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Annotation (2026-08-09, owner directive — all study prose markable):
-   NON-interactive rows (commentary cites, un-tappable letter notes) carry
-   the imperative-path trio (data-hl-key + data-hl-dom + StaticSubtree), so
-   their prose highlights like any letter block. A letter's note folds as a
-   footnote does (FootnoteListSection: the whole of it, then "Read letter",
-   12-25; until then it was cut at two lines and a tap left for the letter);
-   its words are annotatable at the letter it opens, and a copy of them names
-   that letter, never the chapter of Matthew they stand under (pageOf). `hlKeyBase` comes from the owning
-   chapter; absent (legacy callers) the panels render exactly as before.
-
-   The parts of a letter's note (its head, its letter, its words) are drawn
-   here for both views, the chapter's end and the text (InlineNotes). */
+/* The study's notes at a chapter's end, and the parts of a letter's note for both views (InlineNotes too). What doesn't
+   open is text to mark:
+   data-hl-key + data-hl-dom + StaticSubtree, by `hlKeyBase` from the chapter. A letter's note folds as a footnote does
+   (FootnoteListSection);
+   its words are marked at the letter it opens, and a copy names that letter, not the chapter (pageOf). */
 
 import { renderCommentaryCite } from './ModeToggle.jsx';
 import { FoldList, FoldRow } from './FootnoteListSection.jsx';
@@ -21,9 +11,11 @@ import { UiIcon } from './UiIcon.jsx';
 import { noteMarkProps } from './VerseNotes.jsx';
 import { keyIdOf } from '../../utils/hl-keys.js';
 
-/** One note from the letters: where it belongs, the book's own word for the place ("wedding garment:"), the volume, the
- *  letter's name, and its words, with Timothy's remark on them under them: [head, words]. `p` is the class of the view that draws it.
- *  @param {any} n @param {string} p @param {any} canTap */
+/**
+ * One note from the letters: [head, words]: where it belongs, the volume, the letter's name, its words with Timothy's
+ * remark under them. `p`: the class of the view that draws it.
+ * @param {any} n @param {string} p @param {any} canTap
+ */
 export function votNoteParts(n, p, canTap) {
   const vol = votNoteVolLabel(n);
   return [
@@ -40,15 +32,20 @@ export function votNoteParts(n, p, canTap) {
   ];
 }
 
-/** What the block of a chapter's or a verse's note carries for the marks on it, by its place there ("s0").
- *  @param {string} base the chapter's or the verse's own key @param {((note: any) => string[]) | undefined} keysOf */
+/**
+ * What a note's block carries for the marks on it, by its place there ("s0").
+ * @param {string} base the chapter's or the verse's own key @param {((note: any) => string[]) | undefined} keysOf
+ */
 export const markProps = (base, keysOf) => (/** @type {string} */ place, /** @type {any} */ note) => (base ? noteMarkProps(base + '-' + place, keysOf && keysOf(note)) : {});
 
-/** The rows of scriptures, a verse to open or the book's own remark; a mark hangs on a remark, whose verses are a block of
- *  their own: they are no part of its first word (blockBoundaryOffsets).
- *  @param {any[]} scriptures @param {string[]} names the view's classes: of a row, its verses, its words, its chevron, a remark
- *  @param {any} onOpen @param {any} onStudyOpen @param {ReturnType<typeof markProps>} mark
- *  @param {any} base the key the marks hang on: a remark's words are drawn once (StaticSubtree), so another chapter's is another row */
+/**
+ * A verse to open, or the book's own remark. The mark hangs on the remark; its verses are a block of their own, no part
+ * of its first word
+ * (blockBoundaryOffsets).
+ * @param {any[]} scriptures @param {string[]} names the view's classes: of a row, its verses, its words, its chevron, a remark
+ * @param {any} onOpen @param {any} onStudyOpen @param {ReturnType<typeof markProps>} mark
+ * @param {any} base the key the marks hang on: a remark's words are drawn once (StaticSubtree), so another chapter's is another row
+ */
 export const citeRows = (scriptures, [row, tag, words, chevron, remark], onOpen, onStudyOpen, mark, base) => scriptures.map((s, i) => {
   const hasVerse = !!MATTHEW_NKJV[s.cite];
   return hasVerse ? (
@@ -67,14 +64,18 @@ export const citeRows = (scriptures, [row, tag, words, chevron, remark], onOpen,
   );
 });
 
-/** A letter's note that does not fold: a tap opens its letter, or, where that is not here, words with the marks on them.
- *  It can be longer than the screen: a reader's place in it is kept by it (data-place, utils/scroll-place.js). @param {any} props */
+/**
+ * One that doesn't fold: a tap opens its letter, or, where that isn't here, words to mark. It can be longer than the
+ * screen, so his place in it is kept by it (data-place, utils/scroll-place.js). @param {any} props
+ */
 export const LetterNote = ({ name, onOpen, mark, children }) => (onOpen
   ? <button className={name + ' ' + name + '-tappable'} data-place={mark['data-hl-key']} onClick={onOpen}>{children}</button>
   : <div className={name} {...mark}><StaticSubtree>{children}</StaticSubtree></div>);
 
-/** The page a letter's note is of, as a copy names it: "letter:the-wide-path". None where Timothy's remark stands with
- *  the letter's words: a copy then names the study's notes. @param {any} n */
+/**
+ * The page a copy names: "letter:the-wide-path"; none where Timothy's remark stands with the words: then the study's
+ * notes. @param {any} n
+ */
 function pageOf(n) {
   const at = n.remark ? null : resolveVotLetter(n.vol, n.letter);
   return at ? (/-entry$/.test(at.screen) ? 'wtlb:' : 'letter:') + keyIdOf(at.id, at.volKey) : undefined;

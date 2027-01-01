@@ -1,15 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   DayStrip — the day's readings by name, under the plan's bar
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin 12-23, of the row of bars that stood here (one for each reading, gold once read): "if you back nav to one you
-   already read fully, or back nav again, you can't really tell which one you're on ... replace that bar system with a more
-   intuitive indicator and let it, in a way that isn't too large or overbearing, indicate what letter or chapter each one is
-   for". So each reading stands here by its name: a check before those that are read, and a gold line round the one on the
-   page, read or not. A tap opens it. The one on the page is kept in the middle, and it is the page's title too: the band
-   that names a page scrolled past its title (MiniTitleBand) has nothing to add in a plan (app.css).
-
-   A chapter after another of its book goes by its number ("Exodus 37", "38", "39"), all but the one on the page.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The day's readings by name, under the plan's bar: a check before those read, a gold line round the one on the page,
+   which is kept in the middle and is the page's title too (app.css hides the MiniTitleBand in a plan). A chapter
+   after another of its book goes by its number ("Exodus 37", "38"), all but the one on the page. */
 
 import { UiIcon } from './UiIcon.jsx';
 

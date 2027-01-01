@@ -1,12 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   OriginalWords — a passage in Hebrew or Greek, word by word (VerseSheet draws it)
-   ═══════════════════════════════════════════════════════════════════════
-   Each word stands over its English, in the order the verse has them, Hebrew
-   from right to left. The one tapped has its card at the foot of the sheet:
-   how it is said, Strong's entry, how the King James puts it, its grammar.
-   The card stands apart from the words, so choosing another moves none.
-   A word Strong names by its number opens his entry for it in the same card, with a way back.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A passage in Hebrew or Greek, word by word (drawn by VerseSheet): each word over its English, Hebrew from right to
+   left; the one tapped has its card at the sheet's foot, apart from the words, so choosing another moves none. A word
+   Strong names by number opens his entry in the same card. */
 
 import { OriginalText } from '../../utils/original-words.js';
 import { EmptyState } from './UiParts.jsx';

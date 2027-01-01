@@ -1,9 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AnnotationActionChip — Cluster D (esbuild bundle-d.js)
-   r-mark (the UI pass, mock v2 readers): a tapped mark opens the selection's
-   sheet docked at the foot (by the mark itself in a window with room): its words, the style switch, the ten colours, then
-   Add note, Copy, Share and Remove. A style or colour tap applies and closes.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A tapped mark's sheet, at the foot or by the mark in a window with room: its words, style, colours, then Add note,
+   Copy, Share, Remove. A style or colour applies and closes. */
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
@@ -40,9 +36,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
       setConfirming(false);
     }
   }, [chip]);
-  // Same modal treatment its popover siblings got (MultiNotePopover,
-  // BookmarkPopover): scrim + Escape already existed; this adds the
-  // focus/semantics half. Must run before the early returns (hooks rule).
+  // before the early returns (the rule of hooks)
   const trapRef = useFocusTrap(!!chip);
   useNearWords(trapRef, !!chip, () => markBox(chip));
   if (!chip) return null;
@@ -80,8 +74,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
     onClose();
   };
 
-  // FIXC: Copy and Share report through the selection's copy toast. The app's showToast takes an options object and
-  // drops a bare string (with a console warning), so "Copied", "Could not copy" and "Could not share" never showed.
+  // showToast takes an object: a bare string would show nothing.
   const toast = (/** @type {string} */ m) => { /** @type {any} */ (globalThis).showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: m }); };
   // SHARE1 (Corbin 2026-11-12): a mark's Copy and Share add what Settings > Sharing says, as the selection's do.
   /** @param {'copy' | 'share'} action */

@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   NoteRow — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { relativeDate } from '../../utils/dates.js';
 import { nearFound } from '../../utils/list-find.js';
@@ -13,8 +9,10 @@ import { quotesKept } from './VerseLines.jsx';
 
 /** Up to this many letters a note, or the words it is on, stands whole on its row. */
 const SHORT = 160;
-/** A note's words on its row: whole, or cut behind Show more; in a search the piece the found words are in, marked.
- * @param {{ text: string, typed: string | string[], className: string, more: string }} props more: the class it has where it opens */
+/**
+ * Whole, or cut behind Show more; in a search the piece with the words found, marked.
+ * @param {{ text: string, typed: string | string[], className: string, more: string }} props more: the class it has where it opens
+ */
 function NoteWords({ text, typed, className, more }) {
   const [whole, setWhole] = React.useState(false);
   const near = typed ? nearFound(text, typed, SHORT) : '';
@@ -44,18 +42,13 @@ export const noteColor = (note) => (note.color === 'blank' ? null : _hlColorHex(
 export const NoteDot = ({ color }) => <span className={'note-row-swatch' + (color ? '' : ' is-blank')} style={color ? { background: color } : undefined} />;
 
 /**
- * One note as a card (UI pass, mock v2 library.html l-notes): the colour dot, the place in gold and when, the row's
- * ONE menu (rule 12), then the note itself and the words it is anchored to.
+ * The colour dot, the place and when, the row's ONE menu, then the note and the words it is on.
  * @param {{ note: any, onTap: any, onTapSegment?: any, hideNotebookId?: any, menu?: { label: string, onClick: () => void } | null,
- *   typed?: string | string[] }} props typed: the search the row was found by (useMadeList's marks)
+ * typed?: string | string[] }} props typed: the search the row was found by (useMadeList's marks)
  */
 export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null, typed = '' }) {
   const sourceLabel = noteSourceLabel(note);
-  // A multi-chapter note ("John 3:16 · John 4:1-2") used to be one inert string
-  // over a row that always navigated to keys[0] — every segment past the first
-  // was dead text. Each segment is now its own tap target with its own endpoint.
-  // The row itself keeps its whole-note behavior; segment taps stopPropagation
-  // so they don't fire it too (the ExpandableText precedent).
+  // Each place of a note on two chapters is a tap of its own; it stops there, so the row's own doesn't fire too.
   const segments = (typeof noteSourceSegments === 'function' && onTapSegment)
     ? noteSourceSegments(note) : [];
   const tapSegment = (e, nav) => {
@@ -64,21 +57,18 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
     onTapSegment(note, nav);
   };
   const date = relativeDate(note.updated || note.created);
-  // Inside a drilled notebook every row belongs to that notebook, so its chip
-  // is pure noise — the host passes hideNotebookId to suppress just that one.
+  // In an open notebook its own chip is left out (hideNotebookId).
   const noteNbs = (note.notebookIds || [])
     .filter(id => id !== hideNotebookId)
     .map(id => NotebookStore.get(id)).filter(Boolean);
   const swatchBg = noteColor(note);
   const bodyText = noteWritten(note);
   const anchorText = normalizeExcerptDisplay(note.fullText);
-  // intuit-fix #72: the bar beside the quoted words wears the colour they are marked in (none for No color), set on
-  // the row as --note-mark so the long-quote ExpandableText (no style prop) wears it too
+  // The bar beside the quote has the mark's colour: --note-mark on the row, for ExpandableText too.
   /** @type {any} */
   const rowStyle = swatchBg && anchorText ? { '--note-mark': swatchBg } : undefined;
-  // The row was role=button around its segment buttons (a nested control, sweep mw10). Now the row only
-  // keeps the pointer tap, and .note-row-open, a full-row button laid behind the segment and Show more
-  // buttons, is the keyboard / screen-reader control; its click bubbles to the row's onClick.
+  // The row keeps only the pointer's tap. .note-row-open, a button behind the others as large as the row, is what a
+  // keyboard and a screen reader press: buttons inside a button are out of their reach.
   return (
     <div
       className="note-row"

@@ -1,13 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AnswersParts — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The small pieces every Answers browse screen draws (AOGCG final design
-   §5, "Component catalogue"): the inline SVG icons (the CSP is hash-locked,
-   so no data URIs, icon font or emoji), the row (title, sub, chevron or ↗),
-   a title's muted lead words, the "✓ Read" mark, the sidecars hook, and the
-   classes the Answers .screen-layout wears. Words come from
-   utils/answers-browse.js; nothing here writes copy of its own.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The small pieces the Answers screens draw: icons (inline SVG, as the CSP allows no data URIs), the row, a title's
+   muted lead words, the Read mark, the sidecars' hook. Words come from utils/answers-browse.js. */
 
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { answersLeadSplit } from '../../utils/answers-browse.js';
@@ -70,10 +62,9 @@ export function LeadTitle({ title }) {
 }
 
 /**
- * A row (§5 "Row"): an optional icon, the title and its sub, then a chevron, or ↗ for a
- * link that leaves the app (href; it opens outside, as every external link in the app does).
+ * An optional icon, the title and its sub, then a chevron, or ↗ for a link that leaves the app (href).
  * @param {{ title: any, sub?: any, onClick?: (e: any) => void, href?: string, icon?: keyof typeof ANS_ICONS,
- *   one?: boolean, label?: string, className?: string }} props
+ * one?: boolean, label?: string, className?: string }} props
  */
 export function AnsRow({ title, sub, onClick, href, icon, one, label, className }) {
   const cls = 'ans-row' + (one ? '' : ' is-2') + (className ? ' ' + className : '');
@@ -96,10 +87,8 @@ export function AnsRow({ title, sub, onClick, href, icon, one, label, className 
 }
 
 /**
- * The sidecars (ANSWERS_META, src/data/answers-meta.js): the words beyond each topic's text that the
- * browse screens count (minutes, media, sections). null until the lazy file lands; the screens
- * draw without them first (subs fill in place, §3 f01 "Loading").
- * `enabled` false (a reading screen that is not an Answers topic) asks for nothing.
+ * ANSWERS_META (src/data/answers-meta.js): what the browse screens count beyond a topic's text. null until the file is
+ * here; the screens draw without it first. `enabled` false asks for nothing.
  * @param {boolean} [enabled]
  * @returns {Record<string, any> | null}
  */
@@ -108,9 +97,7 @@ export function useAnswersMeta(enabled = true) {
 }
 
 /**
- * The sidecars and whether they failed: a load that leaves no ANSWERS_META (offline, a 404) is
- * tried once more 3 s on (the loader forgets a failed load), then reported failed; the third item
- * starts the two tries over (a screen's Try again).
+ * With whether it failed: tried once more after 3 s, then reported; the third item starts over (Try again).
  * @param {boolean} [enabled]
  * @returns {[Record<string, any> | null, boolean, () => void]}
  */
@@ -135,8 +122,7 @@ export function useAnswersMetaState(enabled = true) {
 }
 
 /**
- * Saved answers (O5): the reader's marks and notes on Answers, live (AnnotationStore and NoteStore,
- * on this device only), grouped by topic in the site's order (answers-extras.js answersSaved).
+ * His marks and notes on Answers, live, by topic in the site's order (answers-extras.js answersSaved).
  * @param {any[] | null} entries ANSWERS
  * @returns {import('../../utils/answers-extras.js').AnswersSaved}
  */
@@ -150,9 +136,8 @@ export function useAnswersSaved(entries) {
 }
 
 /**
- * intuit-fix #27: the Answers topics the reader bookmarked (the topic page's bar bookmark keeps 'wtlb:<topic id>'),
- * newest first, live from BookmarkStore. Only ids in `entries` count, so a Words to Live By
- * letter's bookmark (the same key shape) is never taken for an answer.
+ * The topics he bookmarked ('wtlb:<topic id>'), newest first. Only ids in `entries` count: a Words to Live By letter
+ * has the same kind of key.
  * @param {any[] | null} entries
  * @returns {{ entry: any, created: number }[]}
  */
@@ -168,9 +153,8 @@ export function useAnswersBookmarks(entries) {
   }, [entries, ver, has]);
 }
 
-/* The reading path (f01 #8, U16): the topic finished last, kept on this device only. The landing's
-   Continue row goes on from it in the site's order. Settings › Reading progress › Answers progress off
-   stops the writes and hides the path; what is kept stays. */
+/* The reading path: the topic finished last, on this device only. Answers progress off in Settings stops the writes and
+   hides the path. */
 const PATH_KEY = 'vot-answers-path';
 
 /** The topic the reader finished last ('' when none). */

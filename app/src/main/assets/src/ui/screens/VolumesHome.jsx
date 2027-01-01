@@ -1,11 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   VolumesHome — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The Volumes of Truth in the UI pass's parts (vot-ui, 2026-11-15): the
-   centred hero the Studies list has, then The Seven Volumes two to a row (12-22: with the collections under them they
-   are one screen again, as before the redesign, not two) and the Collections. A row is the name in the serif and its
-   facts; a collection with nothing in it is dimmed and opens nothing (hub 11-15: no new words on it). The letter the
-   reader left open stands first. The Garden is found in one place, on Home (Corbin 12-22). */
+/* The Volumes of Truth: the hero, the letter left open, The Seven Volumes two to a row, the Collections. One with
+   nothing in it is dimmed and opens nothing. The
+   Garden is only on Home (the owner's choice). */
 
 import { ContentsHero, ListGroup, ListRow } from '../components/UiParts.jsx';
 import { PlaceContinue } from '../components/PlaceContinue.jsx';
@@ -31,10 +26,7 @@ export function VolumesHome({ onSelect, onBack, onSearch, history = null, onCont
   useLazyCorpus('vot');
   const _votReady = (typeof window.__votCorpus !== 'undefined') ? window.__votCorpus.loaded : false;
   const _cnt = (k) => colLetterArr(COLS.get(k)).length;
-  // Q8.3: while corpus is still loading, NO tile is locked (we know they all
-  // exist — clicking lands on a "Loading…" route until data arrives).
-  // Once loaded, `locked` reflects actual content state (a collection with 0
-  // letters is locked: dimmed, no button).
+  // While the letters load nothing is locked: a tap shows "Loading…". Then one without letters is.
   const _locked = (k) => _votReady && _cnt(k) === 0;
   /** Its facts: how many it holds, then what it is; before the corpus lands, only what it is. */
   const facts = (c) => {

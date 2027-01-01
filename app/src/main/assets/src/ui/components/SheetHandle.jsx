@@ -1,16 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SheetHandle — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   THE one grabber module for every bottom sheet. Replaces the three
-   cosmetic handle divs (the old footnote sheet's / select-sheet-handle /
-   link-action-handle) that were duplicated across 9 sheets — an owner
-   report: an older reader tapped the pill bar expecting it to close the
-   sheet and nothing happened. Both the pill bar and the close button at the
-   sheet's upper-left are real 44px buttons that close the sheet; the
-   close button is the visible fallback for readers who don't know the
-   pull-handle idiom. It draws × (n132, A01.10/A07.5): it drew ‹, the
-   app's Back, so one glyph meant two things; now ‹ means only Back, ×
-   closes a sheet and ⌄ puts the full player away. */
+/* The one handle of every bottom sheet: the pill and the × at its upper left are both real buttons that close it, as
+   some readers don't know the pill. ‹ means only Back, × closes a sheet, ⌄ puts the full player away. */
 
 import { IconFrame } from './UiIcon.jsx';
 
@@ -19,10 +8,9 @@ export const DRAG_CLOSE_PX = 64;
 export const FLING_PX_PER_MS = 0.5;
 
 /**
- * U06.8 (UX wave 3): the pill ignored a drag. Dragged down it carries the sheet with the finger; let go far enough
- * down, or flicked, the sheet closes; otherwise it settles back. A tap still closes it, as before.
- * The full player (pl-l2) drags its whole screen by its header: `sheetOf` names what moves (default: the sheet two
- * levels above the handle).
+ * Dragged down, the pill carries the sheet; let go far enough down, or flicked, it closes, else it settles back.
+ * `sheetOf` names what moves, when it isn't the sheet two levels above the handle (the full player's header, the
+ * Answers sheets' head).
  * @param {() => void} onClose
  * @param {(target: HTMLElement) => HTMLElement | null} [sheetOf]
  */
@@ -57,9 +45,10 @@ export function useDragToClose(onClose, sheetOf) {
   return { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end, onClick };
 }
 
-/** The bar alone, over a sheet's own top padding, so nothing in the sheet moves for it: for a sheet with its own head and way
- *  out (a verse's sheet, a note, the ⋯ menu). There it was a drawing, and neither a pull nor a tap did anything (12-24). Out of the
- *  accessibility tree, as below. @param {{ onClose: () => void }} props */
+/**
+ * The bar alone, over a sheet's own padding, for a sheet with its own head and way out. Not for a screen reader.
+ * @param {{ onClose: () => void }} props
+ */
 export function SheetGrab({ onClose }) {
   const grab = useDragToClose(onClose, (bar) => bar.parentElement);
   return <div className="sheet-grab" aria-hidden="true" {...grab}><span className="sheet-handle-bar" /></div>;
@@ -74,10 +63,8 @@ function CloseX() {
   );
 }
 
-/* `glyph` (the Answers sheets, AOGCG 2026-10-22): what the close button draws in place of the
-   default ×, their own 20px × icon. The button, its name and its place are the same for every sheet. */
-/* `sheetOf` (fix list 3): what a drag moves when the handle row does not sit straight in the sheet (the Answers
-   sheets wrap it in their sticky head); by default the sheet two levels above the pill. */
+/* `glyph`: what the button draws in place of ×. */
+/* `sheetOf`: as above. */
 /** @param {{ onClose: () => void, glyph?: any, sheetOf?: (target: HTMLElement) => HTMLElement | null }} props */
 export function SheetHandle({ onClose, glyph, sheetOf }) {
   const grab = useDragToClose(onClose, sheetOf);
@@ -86,10 +73,7 @@ export function SheetHandle({ onClose, glyph, sheetOf }) {
       <button type="button" className="sheet-handle-back" onClick={onClose} aria-label="Close">
         {glyph || <CloseX />}
       </button>
-      {/* The pill bar is a redundant touch affordance for sighted users —
-          aria-hidden + tabIndex -1 keep it out of the accessibility tree so
-          the × button is the ONE screen-reader/keyboard Close stop (two
-          adjacent identical "Close" announcements otherwise). */}
+      {/* Out of the accessibility tree: × is the ONE Close there, or it would be said twice. */}
       <button type="button" className="sheet-handle-grab" {...grab} aria-hidden="true" tabIndex={-1}>
         <span className="sheet-handle-bar" />
       </button>

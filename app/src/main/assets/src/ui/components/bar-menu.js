@@ -1,15 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   bar-menu — how a top bar button's menu behaves (Cluster D, bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Shared by the ⋯ menu (MoreMenu.jsx) and the gear's Quick settings
-   (GearMenu.jsx). What the menu holds is theirs; opening, closing and the
-   keyboard are here:
-   - it registers with the modal registry while open, so Escape and Android
-     Back close it and never leave the screen (no Escape listener here);
-   - a press outside it closes it, and so does Tab;
-   - ArrowUp / ArrowDown / Home / End move between its items; focus goes to
-     the first item on open and back to the button when it is dismissed.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* How a bar button's menu behaves (MoreMenu.jsx, GearMenu.jsx): in the modal registry while open, so Back and Escape
+   close it and never leave the screen; a press outside or Tab closes it; arrows, Home and End move; the focus goes to
+   the first item, and back to the button. */
 
 import { usePressOutside } from '../../hooks/use-press-outside.js';
 import { useUnderButton } from './near.js';
@@ -17,8 +8,8 @@ import { useUnderButton } from './near.js';
 const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
 
 /**
- * Draw the menu while `place` is not null: it is its inline style (near.js). `close(true)` gives the button the focus
- * back; `go(fn)` is the click of an item that leaves the screen: close first, then act (the next screen owns focus).
+ * Draw the menu while `place` isn't null: it is its inline style (near.js). `close(true)` gives the button the focus;
+ * `go(fn)`, for an item that leaves the screen, closes first, as the next screen owns the focus.
  * @param {string} id its name in the modal registry
  */
 export function useBarMenu(id) {

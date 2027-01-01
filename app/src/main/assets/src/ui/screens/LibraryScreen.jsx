@@ -1,20 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   LibraryScreen — the YOURS tab's root (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Built as Home and Listen are (THE LOOK, 12-22), top to bottom:
-     two doors    Reading plans (the plan that runs and its day) and Progress
-                  (what is read, days in a row)
-     Notes and    Notes, Highlights, Bookmarks, Journal, Links: how many, and
-     marks        the newest one by name, so what was just made is seen to be
-                  there; an empty one says what it holds
-     History      the three newest places, and See all (gone with History
-                  switched off)
-   Scripture Web is on Home; Settings is the gear.
-
-   The rows do not drag to reorder: the old grid's long-press gesture
-   and LibraryOrderStore order belonged to one list of eight, and the page
-   is now three short sections (LibraryOrderStore keeps what it holds).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The Yours tab's root: two doors (Reading plans, Progress), Notes and marks (how many, and the newest by name), and
+   the three newest places of History (gone with History off). */
 
 import { countMarks } from '../../utils/mark-kinds.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
@@ -37,7 +22,7 @@ const LIBRARY_COUNT_STORES = Object.freeze(['NoteStore', 'LinkStore', 'BookmarkS
 export const RECENT_ROWS = 3;
 
 /**
- * When a History row was read, by the day: "today", "yesterday", "3 days ago", or the date.
+ * "today", "yesterday", "3 days ago", or the date.
  * @param {any} ts @param {Date} [now] @returns {string}
  */
 export function readWhen(ts, now = new Date()) {
@@ -46,12 +31,12 @@ export function readWhen(ts, now = new Date()) {
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : relativeDate(ts, now.getTime());
 }
 
-/** The second line of a History row: its place ("Volume Two, Letter 14", or the Bible) and when. @param {any} entry @param {any} lab */
+/** A History row's second line: its place, and when. @param {any} entry @param {any} lab */
 function recentLine(entry, lab, now = new Date()) {
   return [continueWhere(entry, lab), readWhen(entry.ts, now)].filter(Boolean).join(' · ');   // "Volume One · Letter 1 · today"
 }
 
-/** The Reading plans row's line: the plan that Read offers too and where it stands, or what a plan is. @param {any[]} runs usePlans' @param {Date} [now] */
+/** The plan that runs and where it stands, or what a plan is. @param {any[]} runs usePlans' @param {Date} [now] */
 export function plansLine(runs, now = new Date()) {
   if (!runs.length) return 'A little each day';
   const { v } = leadPlan(runs, now), first = v.name + ' · ' + (v.state === 'paused' ? 'paused' : v.state === 'soon' ? 'starts ' + v.when : v.state === 'done' ? v.label.replace('D', 'd') : 'day ' + v.of + ' of ' + v.total);
@@ -59,9 +44,8 @@ export function plansLine(runs, now = new Date()) {
 }
 
 /**
- * The Progress row's line: what has been read and the reading streak, in plain units ("12 read · 3 days in a row"),
- * and no line before there is any.
- * POL5: the mock's words ("1 letter read") when every mark is a letter (or every one a chapter); a mix stays "12 read".
+ * "1 letter read" when every mark is a letter (or every one a chapter), "12 read · 3 days in a row" for a mix; no line
+ * before there is any.
  * @param {number} read @param {number} streak @param {'letter' | 'chapter' | null} [kind] @returns {string}
  */
 export function progressLine(read, streak, kind = null) {
@@ -72,9 +56,7 @@ export function progressLine(read, streak, kind = null) {
 }
 
 /**
- * The History rows: newest first, ONE row per place (a letter read three times today is one row, its newest visit;
- * W2, bug "Recently read lists one row per visit"). `key` is HistoryStore's per-reading key; a legacy row without
- * one falls back to its title and place.
+ * Newest first, ONE row per place, by HistoryStore's key; an old row without one by its title and place.
  * @param {any[]} history @param {number} [max] @returns {Array<{ entry: any, lab: any }>}
  */
 export function recentPlaces(history, max = RECENT_ROWS) {
@@ -100,8 +82,7 @@ export function recentPlaces(history, max = RECENT_ROWS) {
  *   onOpenHistory?: () => void, onOpenHistoryEntry?: (entry: any) => void }} props
  */
 export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpenJournal, onOpenHighlights, onOpenProgress, onOpenPlans, totalReadCount = 0, readKind = null, onSearch, onSettings, historyEnabled, history, onOpenHistory, onOpenHistoryEntry }) {
-  // The lines below read these stores directly; subscribing to each one is what keeps a count live while the
-  // Library stays open (a note saved in a sheet, a bookmark removed). Fixed list — stable hook order.
+  // The lines below read these stores. A fixed list, so the hooks keep their order.
   const storeVersions = LIBRARY_COUNT_STORES.map(useStoreVersionByName);
   const annVer = storeVersions[LIBRARY_COUNT_STORES.indexOf('AnnotationStore')];
   const { running: runningPlans } = usePlans();
@@ -125,12 +106,15 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   const madeKey = storeVersions.join('|') + '|' + corpora;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the stores' versions
   const latest = React.useMemo(() => latestMade(), [madeKey]);
-  /** The newest and its day; "Newest:" is only said aloud: before each name it took a long title to a third line. @param {{ name: string, ts: number } | null} it */
+  /**
+   * The newest and its day. "Newest:" is only said aloud: shown, it took a long title to a third line.
+   * @param {{ name: string, ts: number } | null} it
+   */
   const newestWords = (it, said = '') => (it ? dotLine([said + it.name], readWhen(it.ts, now)) : null);
 
   const openList = useOpenList();
-  // "Notes and marks" (mock v2 l-root): five rows, the live count at the right. An empty one is only its name, but Links says what
-  // a link is (the other four names say it themselves). Highlights wears a marker, since the pen is Edit everywhere else.
+  // Five rows, the count at the right. An empty one is only its name, but Links says what a link is. Highlights has a
+  // marker, as the pen is Edit everywhere else.
   const ROWS = [
     { id: 'notes', icon: 'note', title: 'Notes', n: noteCount, onClick: openList('notes-index', onOpenNotes) },
     { id: 'highlights', icon: 'marker', title: 'Highlights', n: highlightCount, onClick: openList('highlights-index', onOpenHighlights) },

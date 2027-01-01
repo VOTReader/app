@@ -1,31 +1,22 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   ReaderPager — the reader: one strip of real pages, the bar over it, and the one engine that turns them
-   ═══════════════════════════════════════════════════════════════════════
-   App mounts one of these for every reading screen and keeps it from Genesis 1 to the last page: a turn from a chapter to a
-   letter is a turn like any other. On the strip stand the page being read and the pages before and after it. Each is the whole
-   screen for its place, drawn by the app's own routes, with everything a reader can see already on it: title, Listen, marks,
-   notes, pictures, end cards, its place. The page that slides in is the page the reader lands on, the same DOM nodes.
-
+/* The reader: one strip of real pages and the bar over it. One instance stays from Genesis 1 to the last page. On the
+   strip are the page being read and its neighbours, each the whole screen for its place, drawn by the app's own
+   routes; the page that slides in is the one he lands on, the same DOM.
    WHO DECIDES WHAT
-     which page is before and after    utils/reading-list.js (the reading order, or a plan's day)
-     where the strip stands            page-engine.js, alone
-     which pages are mounted, where    page-window.js, kept in state here
-     which page this is                the tab's nav fields. A turn tells them (engine.turned, two frames into the slide); when
-                                       they change by themselves (a link, Back, a tab) a new strip starts with that page.
-
-   A PAGE BESIDE is mounted at an idle moment after the page being read has painted: the one after first, then the one before.
-   A tap or a finger that comes sooner mounts it at once. The text it needs is fetched two pages ahead.
-
-   WHERE IT OPENS (Corbin's lead, 12-22): at its top, unless the reader was on it earlier in this sitting: then where he left it.
-   A sitting outlives the app: Chrome drops a page that waits in the background, so it is told by when he was last there (`at`, on
-   the place). One he had read to its end opens at its top again, but for the page just turned from, still on the strip as he left it.
-   THE FOCUS goes along: when the page left behind held it (its Next card pressed by keyboard or a screen reader), the new page's
-   heading takes it once the strip is at rest, with no ring drawn; on a page that stands where it was read to, the words in sight
-   do, for the next Tab goes on from there. Focus in the bar, or anywhere else, stays where it is.
-
-   A page keeps its own scroller, so its place is simply where it stands; hooks/use-scroll-memory.js writes the places down
-   and puts back only pages the app itself opened (`votPlaced` on a column says it already stands where it belongs).
-   ═══════════════════════════════════════════════════════════════════════ */
+   which page is before and after utils/reading-list.js (the reading order, or a plan's day)
+   where the strip stands page-engine.js, alone
+   which pages are mounted, where page-window.js, kept in state here
+   which page this is the tab's fields: a turn tells them (engine.turned); when they change by themselves (a link, Back,
+                                     a tab) a new strip starts with that page
+   A PAGE BESIDE is mounted in an idle moment, the next one first; a tap or finger that comes sooner mounts it at once.
+   Its text is
+   fetched two pages ahead.
+   WHERE IT OPENS: at its top, unless he was on it in this sitting: then where he left it (told by `at` on the place, as
+   Chrome drops a page
+   that waits in the background). One read to its end opens at its top, but for the page just turned from.
+   THE FOCUS goes along if the page left behind held it: to the new page's heading once the strip rests, or to the words
+   in sight.
+   Each page has its own scroller, so its place is where it stands; hooks/use-scroll-memory.js writes places down and
+   puts back only what the app opened (`votPlaced` on a column: it stands right already). */
 
 import { RouteSlot } from '../../components/RouteSlot.jsx';
 import { onIdle } from '../../utils/on-idle.js';
@@ -65,7 +56,9 @@ const columnOf = (el) => (el ? el.querySelector(COLUMN) : null);
 
 const reduced = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const selecting = () => { try { return !!String(window.getSelection() || ''); } catch (_e) { return false; } };
-/** Zoomed in by hand, or a finger on something that scrolls sideways itself: not a page turn. @param {any} t @param {number} dx */
+/**
+ * Zoomed in, or a finger on something that scrolls sideways itself: no page turn. @param {any} t @param {number} dx
+ */
 function yields(t, dx) {
   const vv = window.visualViewport;
   if (vv && vv.scale > 1.01) return true;
@@ -84,8 +77,7 @@ const PageFrame = React.memo(function PageFrame(/** @type {any} */ { m, active, 
   React.useLayoutEffect(() => { els.set(m.id, ref.current); return () => { els.delete(m.id); bars.drop(m.id); }; }, [els, bars, m.id]);
   // React 18 does not forward `inert`: set on the node.
   React.useLayoutEffect(() => { const el = ref.current; if (active) el.removeAttribute('inert'); else el.setAttribute('inert', ''); }, [active]);
-  // A page beside: marked and at its place before it can be seen, and put back there when its height changes (a picture came
-  // in, the text size changed). A page just left is where the reader left it.
+  // A page beside is put at its place before it can be seen, and again when its height changes.
   const was = React.useRef(false);
   const savedRef = React.useRef(saved); savedRef.current = saved;
   React.useLayoutEffect(() => {
@@ -219,8 +211,9 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     if (was.open !== w.open) engine.reset(); else if (was.count !== w.count) engine.recount();
     engine.refocus();
   });
-  // What a render sets of its own state is forgotten once a transition that waited through it (a neighbour's mount) is drawn: that
-  // starts from the state before. So the page the app went to is said again here, in the queue; with nothing waiting this is a no-op.
+  // What a render sets of its own state is forgotten once a transition that waited through it is drawn. So the page the
+  // app went to is said
+  // again here; with nothing waiting this does nothing.
   const went = React.useRef(w);
   React.useLayoutEffect(() => {
     const was = went.current; went.current = w;
@@ -247,7 +240,7 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     };
   }, [engine]);
 
-  // The pages beside, mounted one at a time while nothing moves (anew when the list has other pages there now); their text, two pages ahead.
+  // The pages beside, one at a time while nothing moves; their text two pages ahead.
   React.useEffect(() => {
     const here = pageAt(w, w.at) || live;
     const next = stepFrom(here.page, 'next'), prev = stepFrom(here.page, 'prev');
@@ -278,8 +271,7 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- build is a module function; savedOf and act read refs
   }, [fresh]);
 
-  // The page being read is drawn from the app as it is now. Left behind, it keeps that look until the neighbours are next drawn
-  // anew: turned away from, it is still on the glass.
+  // Left behind, a page keeps its look until the neighbours are next drawn: it is still on the glass.
   const left = React.useRef(new Map());
   const ends = pageEnds(live.page);
   const reading = { route: routeOf(live.page, true, () => routes), ends, saved: savedOf(live.page) };

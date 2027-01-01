@@ -1,17 +1,7 @@
-/*
-   AudioStudiesScreen -- the Bible/Letter Studies as ONE listening source family.
+/* The studies to listen to: every study in its reading order, recorded or not, so none moves as recordings come, with
+   its count; each opens the screen a collection opens ('study:<id>'). */
 
-   The hub's Browse offers one doorway per source family (owner directive
-   2026-08-09). The studies had recordings (Lamb of God, Purity) and no
-   doorway at all: a listener could reach them only from inside the study
-   reader, and the 2026-09-22 walk looked for one and did not find it. This is
-   that doorway's inside: every study in its reading order — recorded or not,
-   so a title never moves as Tim's recordings arrive — with an honest count,
-   each opening the recordings screen a collection opens ('study:<id>').
-*/
-
-/* AudioPlayer, CoverageBadge, ArrowIcon and the COVERAGE_* states are read as free globals at call time (tests put
-   stand-ins there): one player, one shelf. */
+/* The player and its states are read as globals at call time. */
 
 import { BarAction } from '../components/RootNav.jsx';
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
@@ -31,9 +21,8 @@ function studiesList() {
 }
 
 /**
- * How many of a study's chapters have a recording. The study recordings ride
- * the VOT audio manifest under "study:<chapterId>". A preface is not counted, here or in the whole: it has no number
- * and is no part (utils/study-titles.js studyPartCount), so the Studies page and the study's own list say the same.
+ * How many chapters have a recording ("study:<chapterId>" in the manifest). A preface doesn't count
+ * (utils/study-titles.js studyPartCount).
  * @param {any} study
  * @returns {number}
  */
@@ -55,10 +44,8 @@ export function studiesSummary() {
 }
 
 /**
- * "15 parts · 14 recorded", "6 parts · all recorded", or, for a study
- * with no recording yet, just "30 chapters": its Read study badge already
- * says there is nothing to hear (Codex critique 5, 2026-09-23), and nobody
- * has promised when there will be. A study of one page (the Odds Chart) has no parts to count.
+ * "15 parts · 14 recorded", "6 parts · all recorded", or only "30 chapters" with none. A study of one page has no parts
+ * to count.
  * @param {any} study
  * @returns {string}
  */
@@ -105,8 +92,7 @@ export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onSea
   const live = state.status === 'playing' || state.status === 'loading';
   const studiesWord = (/** @type {number} */ n) => n + (n === 1 ? ' study' : ' studies');
 
-  // listen.html au-studies: "With audio" first (play, title, "16 parts · 14 recorded", opens the study's
-  // recordings), then "To read" (a book chip; opens the study in the reader).
+  // "With audio" first, which open the recordings; then "To read", which open the study.
   return (
     <ScreenLayout utility={{ title: 'Studies', onBack, backLabel, actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className="root-screen listen-studies">

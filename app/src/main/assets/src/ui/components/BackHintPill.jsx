@@ -1,28 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   BackHintPill — the "‹ Back to …" pill above a reading view
-   ═══════════════════════════════════════════════════════════════════════
-   Drawn by LetterView, WtlbEntryView, BibleChapterView and ChapterView (the
-   four had the same markup, copied). The pill names where the back goes: a
-   tap-through's source letter, or the search results (screen-routes'
-   _readerBackHint, search200 UX B1).
-
-   TWO CASES, ONE LABEL (Track D). Since FINAL1 (2026-11-11) the pill is a
-   plain row in sentence case ("‹ Back to Matthew 1"); a place's TITLE keeps
-   its own span so it can ellipsize, and a destination named by a word
-   (`plain`: the results) reads whole in the lead.
-
-   A LETTER'S NAME BEFORE ITS VOLUME'S: where the two do not fit on the line together (a long title, a large Text
-   Size) the volume goes and the name stands alone (`WayBackTitle`). It read "Back to Volume Two · Th…" (12-23).
-
-   CHILDREN ride in the row after the pill: the reading views hang their
-   MiniTitleBand there, so the band pins under the "Back to" row (B10 item 1).
-
-   PINNED ON THE PAGE A LINK OPENED, AT THE HEAD OF THE PAGES TURNED TO SINCE
-   (`turned`, utils/reading-list.js wayAfterTurn). There the way back stays, but
-   the row goes up with the page: pinned over every chapter read on from a link
-   it was in the way (Corbin's word on "Back to My Notes", ARCHITECTURE 17.18).
-   The band then hangs from its own anchor, as on a page with no way back.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* "‹ Back to …" above a reading view: a link's source, or the search results (screen-routes' _readerBackHint). A
+   place's TITLE has a span of its own, to be cut; `plain`: a word, whole in the lead. Where a letter's name and its
+   volume's don't fit together, the volume goes (`WayBackTitle`).
+   Children ride in the row after it: the MiniTitleBand, so that it pins under this row.
+   Pinned on the page a link opened; on pages turned to since (`turned`, utils/reading-list.js wayAfterTurn) it scrolls
+   away with the page (the owner's choice), and the band hangs from its own anchor. */
 
 import { UiIcon } from './UiIcon.jsx';
 

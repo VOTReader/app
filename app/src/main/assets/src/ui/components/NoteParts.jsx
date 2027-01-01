@@ -1,10 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   NoteParts: a note's words, and what can be done with it
-   ═══════════════════════════════════════════════════════════════════════
-   The card a number opens (NoteCard.jsx) and a note opened in the list at
-   the page's end (FootnoteListSection.jsx) are the same note: this makes
-   the parts, each of them lays them out.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A note's words, and what can be done with it: the parts of both the card (NoteCard.jsx) and the list at the page's
+   end (FootnoteListSection.jsx). */
 
 import { sheetReference } from '../../utils/passage-copy.js';
 import { refHeading, passagesOf, STUDY_TEXT } from '../../utils/note-view.js';

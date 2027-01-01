@@ -1,15 +1,10 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SettingsRow — Cluster D (esbuild bundle-d.js)
-   The settings row kit: every row on the Settings screen is built from these parts (vot-ui 11-15; DataRow and
-   DataNavRow lived in SettingsScreen.jsx and each drew the name block by hand).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* What every row of Settings is built from. */
 
 import { useSettingsFind } from './settings-find.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
-/* The name block every settings row shares: its place while finding ("Reading · The page"), its name, its line.
-   children: anything that belongs under the line inside the block (a More button, a live status line).
-   told: the row's one control says the name and the line itself, so a screen reader meets the row once, not three times. */
+/* The name block: its place while finding ("Reading · The page"), its name, its line. children: what belongs under the
+   line. told: the control says name and line itself, so a screen reader meets the row once. */
 export function SetRowText({ place = null, label, labelId = undefined, desc = null, descId = undefined, told = undefined, children = null }) {
   return (
     <span className="settings-row-text">
@@ -21,11 +16,8 @@ export function SetRowText({ place = null, label, labelId = undefined, desc = nu
   );
 }
 
-/* WS1 settings (U 8.7, 2026-11-11): a settings row is its name, its plain line, and the control. The line is
-   always shown (no "i" button to open it) and describes the switch. The whole row is the switch: a tap on its words
-   turns it, so nobody has to hit 44 px (access, 12-23).
-   WS2 settings (st-find): while the Settings find holds words, a row whose name, line and `find` words do not
-   match draws nothing, and one that does draws its place ("Reading · The page") above its name. */
+/* Name, line and switch; the whole row is the switch. While finding, a row whose name, line and `find` words don't
+   match draws nothing. */
 export function SettingsRow({ label, desc = null, checked, onToggle, find = '' }) {
   const descId = `settings-desc-${React.useId()}`;
   const f = useSettingsFind(label + ' ' + (typeof desc === 'string' ? desc : '') + ' ' + find);
@@ -40,9 +32,8 @@ export function SettingsRow({ label, desc = null, checked, onToggle, find = '' }
   );
 }
 
-/* The switch itself; its row is the <label> around it. aria-label names it (its words are aria-hidden: `told`);
-   role="switch" + aria-checked say on or off. The native checkbox stays underneath: app.css draws the track off
-   input:checked, and the focus ring lands on the track (input:focus-visible ~ .settings-toggle-track). */
+/* The switch; its row is the <label> around it, and aria-label names it, as the words are aria-hidden. The native
+   checkbox stays under it: app.css draws the track and the focus ring by it. */
 export function Toggle({ label, on, descId = undefined, onChange }) {
   return (
     <span className="settings-toggle">
@@ -53,9 +44,7 @@ export function Toggle({ label, on, descId = undefined, onChange }) {
   );
 }
 
-/* WS2 settings (st-read2, st-listen): a row that opens somewhere else: name, line, its value, a chevron. The whole
-   row is the one button. With an icon (WS3 st-data, st-prog: Restore, Check a backup, See your progress) it leads
-   with the icon chip and the button carries the row's name. */
+/* A row that opens something else: name, line, value, chevron, all one button; with an icon it leads with that. */
 export function SettingsNavRow({ label, desc = null, value = null, onClick, find = '', icon = null, disabled = false }) {
   const f = useSettingsFind(label + ' ' + (desc || '') + ' ' + find);
   if (!f.show) return null;

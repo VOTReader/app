@@ -1,27 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AnnotationHint — Cluster D (esbuild bundle-d.js)
-   ───────────────────────────────────────────────────────────────────────
-   First-run discoverability for the annotation system: the long-press that
-   opens the selection sheet is invisible chrome, so a new reader is told the
-   ONE gesture in words.
-
-   W2d (mock v2 r-letter, 2026-11-11): nothing floats over a reader, so the
-   tip is no longer a pill over the text. It is the first row of the reader's
-   More menu (MoreMenu.jsx), saying the tour's own words for the gesture
-   (TourController.highlightWords(), tour-steps.js), so the two cannot drift.
-   On a page of verses a tap is enough (verse-tap.js), and the row says that.
-
-   - Shown ONLY while the reader has ZERO highlights, notes AND bookmarks, and
-     has not set the durable flag AnnHintDismissedFlagStore (bundle-b, IDB
-     'vot-ann-hint-dismissed', hydrated before App renders). The store
-     subscriptions re-render it to null the moment a first mark lands.
-   - A tap on the row is "Got it": it sets the flag and closes the menu.
-     SelectionToolbar sets the same flag on the reader's first long-press
-     (hint1), so once the gesture is learned the row goes for good.
-   - Stores (bundle-b's) and TourController are bare globals (a second
-     bundled copy of a store would be a second, silent state); a host
-     without them (bare tests) never shows the row.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The first row of the reader's ⋯ menu for a new reader: the gesture that marks words, in the tour's own words
+   (TourController.highlightWords()); on a page of verses a tap is enough, and it says so. Only while he has no
+   highlight, note or bookmark and AnnHintDismissedFlagStore isn't set: a tap on the row sets it, and so does his first
+   long press (SelectionToolbar). The stores and TourController are read as globals, as a second copy would be a second
+   state. */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { tapOpensVerse } from '../sheets/verse-tap.js';

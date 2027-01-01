@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   LinksScreen — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
 import { useStudies } from '../../hooks/use-lazy-corpus.js';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -19,10 +15,8 @@ import { isTranslationLoaded, readersBible } from '../../data/translations.js';
 
 /* ── Helpers ─────────────────────────────────────────────────────── */
 
-/* W49: the Bible, the VOT letters and the Bible Studies load lazily. Until the
-   corpus an endpoint lives in has landed it cannot be checked, and an
-   unchecked endpoint counts as fine: a fresh session's Links screen used to
-   call every Bible, letter and study link broken and offer to delete it. */
+/* The texts load when needed. Until an end's text is here it can't be checked and counts as fine, or a fresh session
+   would call every link broken. */
 function _bibleLoaded(/** @type {any} */ bookId) {
   if (bookId === 'matthew') return !!((typeof _matthew === 'function') && _matthew());
   return typeof BOOKS !== 'undefined';
@@ -34,9 +28,7 @@ function _votLoaded() {
 function _studiesLoaded() { return typeof BIBLE_STUDIES !== 'undefined'; }
 var STUDIES_PENDING = 'studies-pending';
 
-/* 'ok' | 'broken' | 'unknown' (its corpus has not landed) | STUDIES_PENDING
-   (only the Bible Studies, not loaded yet, can say). Cheap: loaded globals
-   only, no fetches. */
+/* 'ok' | 'broken' | 'unknown' (its text isn't here) | STUDIES_PENDING (only the studies can say). Fetches nothing. */
 export function _endpointState(/** @type {any} */ ep) {
   if (!ep || !ep.type || !ep.key) return 'broken';
   if (ep.type === 'bible') {
@@ -50,8 +42,7 @@ export function _endpointState(/** @type {any} */ ep) {
   var id = ep.letterId || ep.entryId || (ep.key && ep.key.split(':')[1]) || null;
   if (!id) return 'broken';
   if (findEntryContext(id, kind)) return 'ok';
-  // Not found: broken only once every corpus it could live in has landed. A
-  // study chapter (and an untyped or letter end) can be in the Bible Studies.
+  // Broken only once every text it could be in is here; a study's chapter, or an untyped end, can be in the studies.
   if (ep.type !== 'study-letter' && !_votLoaded()) return 'unknown';
   if ((ep.type === 'study-letter' || kind === null || kind === 'letter') && !_studiesLoaded()) return STUDIES_PENDING;
   return 'broken';
@@ -141,8 +132,10 @@ export function LinkRowActionSheet({ lnk, onClose, onNavigateSource, onNavigateT
   );
 }
 
-/** A link's two ends as places. A chapter's end has its book and chapter; its key is the block or verse it was made on; a
-    typed range's is its first verse, and says the last beside it. @param {any} lnk */
+/**
+ * A link's two ends as places. A chapter's end has its book and chapter, and its key is the block or verse; a typed
+ * range's is its first verse, with the last beside it. @param {any} lnk
+ */
 function linkKeys(lnk) {
   return [lnk.source, lnk.target].map(function(ep) { return !ep || !ep.key ? '' : ep.verseEnd && verseKeyParts(ep.key) ? ep.key + '-' + ep.verseEnd : ep.key; });
 }
@@ -182,8 +175,7 @@ export function LinksScreen(props) {
     return { broken: broken, needsStudies: needsStudies, checkedAt: corpora };
   }, [allLinks, corpora]);
   var brokenLinks = brokenCheck.broken;
-  // Only the Bible Studies can say whether these study links still lead somewhere: load them, and check again.
-  // s21.5: a failed load (offline, a bad fetch) leaves the links as "unknown, assume OK".
+  // Loads the studies when only they can say, and checks again. If that fails the links stay unknown, as fine.
   useStudies(brokenCheck.needsStudies);
   // The notice's own: only the links it speaks of, which stand anywhere in a long list.
   var goneOnly = _v[0].gone && !searchQuery && brokenLinks.length > 0;

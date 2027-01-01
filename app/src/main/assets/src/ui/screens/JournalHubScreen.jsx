@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   JournalHubScreen — Cluster B (esbuild bundle-b.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { useCorporaVersion, useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -17,9 +13,8 @@ import { dropMedia, letTakeGo, notInHand, takeUp } from '../../utils/memo-draft.
 import { KeptTake } from '../components/KeptTake.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
 
-/* The entry menu (mock v2 l-jmenu) and the three-step delete kept as one sheet with a step bar (l-jdel). Owner call
-   2026-07-28: the triple confirm alone gates an entry delete; the type-DELETE ritual is reserved for the Settings
-   erase-all wipe. `startStep` 1 opens straight on Delete's first step (the viewer's Delete). */
+/* The entry's menu, and Delete in three steps: the only thing that guards it. Typing DELETE is for Settings' wipe alone
+   (the owner's choice). `startStep` 1 opens on Delete's first step (the viewer's Delete). */
 /** lw-data-3: say how a Copy as text or Share went (a Share the phone took is its own feedback). @param {string} r */
 function sayCopyShare(r) {
   var show = /** @type {any} */ (globalThis).showToast;
@@ -29,7 +24,10 @@ function sayCopyShare(r) {
   if (text && typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: text });
 }
 
-/** The entry as text (title, date, body, each card with its link): JournalHelpers.entryAsText. @param {any} entry @param {'copy' | 'share'} action */
+/**
+ * JournalHelpers.entryAsText: title, date, body, each card with its link. @param {any} entry @param {'copy' | 'share'}
+ * action
+ */
 function entryText(entry, action) {
   return JournalHelpers.entryAsText(entry, (b) => cardText(b, action), inQuotes);
 }
@@ -107,7 +105,7 @@ export function JournalCardMenu(props) {
   );
 }
 
-/** A page stays where it was written: mending a word in March's does not make it December's. What he worked on last is an order of its own. */
+/** A page stays where it was written: mending a word in March's doesn't make it December's. */
 const JOURNAL_SORTS = Object.freeze([...SORT_OPTIONS, { id: 'edited', label: 'Last edited' }]);
 /** @param {any} e */
 const writtenAt = (e) => e.created || e.updated || 0;
@@ -138,12 +136,7 @@ export function JournalHubScreen(props) {
   var allEntries = JournalStore.all();
   useJournalStudies(allEntries);
 
-  // ─── Unclaimed recordings (journal-3 clause (b)) ───────────
-  // Skipping the prune is only half of "never deleted, and always visible".
-  // A record nothing references and nothing shows is preserved and invisible,
-  // which the user cannot tell apart from lost. This is where the whole set
-  // can be seen at once, which is also why recovery lives here rather than on
-  // the block that is missing its bytes: one path, with everything in view.
+  // Recordings no entry holds: never deleted, and shown here, all at once, or he couldn't tell them from lost ones.
   var _unclaimed = useState([]);
   var unclaimed = _unclaimed[0]; var setUnclaimed = _unclaimed[1];
 
@@ -159,11 +152,8 @@ export function JournalHubScreen(props) {
   React.useEffect(function() {
     var cancelled = false;
     if (typeof JournalMediaStore === 'undefined' || !JournalMediaStore.unclaimed) return undefined;
-    // marker AND unreferenced — the marker alone is not authoritative, since
-    // it is written in one transaction and cleared in another.
-    // lw-data-18: Discard deletes the bytes, so "unreferenced" must be read from a loaded journal AND the disk: a
-    // journal not loaded yet (or unreadable) shows the empty default in memory, and a sibling tab's newer entries are
-    // on disk only. A disk read that fails offers nothing.
+    // Discard deletes the bytes, so "held by no entry" is read from a loaded journal AND from the disk: one not loaded
+    // shows empty, and another tab's entries are on the disk only. If that can't be read nothing is offered.
     if (typeof JournalStore.isReady === 'function' && !JournalStore.isReady()) { setUnclaimed([]); return undefined; }
     JournalStore.mediaIdsOnDisk()
       .then(function(disk) { return JournalMediaStore.unclaimed(JournalStore.collectAllMediaIds().concat(disk || [])); })
@@ -189,17 +179,14 @@ export function JournalHubScreen(props) {
       title: '', created: rec.created,   // the day it was spoken, which its row here says
       blocks: [{ type: 'audio', mediaId: rec.id, duration: rec.duration || 0, samples: null }],
     });
-    // W16 refuter: an entry with content like any other, so it counts once (every
-    // delete or exit prune of a counted entry takes one back).
+    // an entry with content like any other: it counts once
     try { JournalStatsStore.recordNewEntry((e && e.created) || Date.now()); } catch (_e) { /* stats are best-effort */ }
     if (JournalStore.linkMediaWhenSaved) JournalStore.linkMediaWhenSaved([rec.id]).then(function(ids) { letTakeGo(ids[0]); });   // the marker clears once the new entry is on disk
   }
 
   function discardUnclaimed(rec) {
-    // lw-data-22: the row leaves only once the bytes are gone, or an entry holds the memo (it is attached, not unclaimed);
-    // a failed read or delete leaves it on the list, since nothing was deleted.
-    // lw-data-18 (refuter): asked again at the tap, from the disk: a sibling tab may have attached it since the list
-    // was built, or have it in hand. Held by an entry, or the disk cannot say: nothing is deleted.
+    // The row goes only once the bytes are gone or an entry holds them. Asked again at the tap, from the disk: another
+    // tab may have taken it since.
     dropMedia(rec.id).then(function() { dropUnclaimed(rec); }, function() { /* kept: a failed read never deletes, and the row stays */ });
   }
 
@@ -229,8 +216,8 @@ export function JournalHubScreen(props) {
   function renderCard(entry) {
     var title = JournalHelpers.entryDisplayTitle(entry);
     var preview = JournalHelpers.previewText(entry, 160);
-    // An untitled entry takes its title from this same preview: say it once ("[Voice note]", a short note). A
-    // longer note's title is its first words cut short ("Grace for today and…"): the preview goes on from there.
+    // An untitled entry takes its title from this preview: said once, and a longer one goes on from where the title
+    // stops.
     if (preview && title && !(entry.title && entry.title.trim())) {
       // A title that shows the whole text (a short note, even one ending in its own "…") leaves nothing to preview.
       var whole = title === JournalHelpers.previewText(entry, 1e9);
@@ -246,7 +233,7 @@ export function JournalHubScreen(props) {
         preview = rest ? (head === title ? '' : '…') + rest : '';
       }
     }
-    // id-datasafe 121: in a search the card shows the words around the hit, marked: all he typed, the place it names, or one word of it.
+    // In a search the card shows the words around the hit, marked.
     var snip = /** @type {any} */ (null);
     if (searchQ) {
       var looks = [made.marks].concat(Array.isArray(made.marks) ? [] : searchQ.split(' ').filter(function(w) { return !foundSpans(title, w).length; }));
@@ -256,10 +243,8 @@ export function JournalHubScreen(props) {
     var moodClass = entry.mood ? entry.mood : '';
     var when = sort === 'edited' ? editedAt(entry) : writtenAt(entry);
 
-    // W36: the options button is a SIBLING of the role=button open control.
-    // Nested inside it, Enter on the button bubbled to the card's onKeyDown and
-    // opened the entry, and a role=button's children are presentational, so a
-    // screen reader lost the button. A click anywhere on the card still opens.
+    // The options button stands BESIDE the one that opens: inside it, Enter would open the entry, and a screen reader
+    // would lose the button.
     return (
       <div
         key={entry.id}
@@ -322,12 +307,8 @@ export function JournalHubScreen(props) {
     );
   }
 
-  // ─── The list ───────────────────────────────────────────────
-  // W36: search reads the whole entry (JournalHelpers.searchText), built once
-  // per entry per store version: each keystroke re-renders on the same version
-  // and reuses it; any entry mutation bumps the version and rebuilds lazily, and
-  // so do letters and studies that have just come (a card is found by its name), and
-  // a note, bookmark or notebook that changed (Undo on "Bookmark deleted", pressed here).
+  // A search reads the whole entry, built once per entry and version (JournalHelpers.searchText). New letters, studies,
+  // notes, bookmarks and notebooks count, as a card is found by its name.
   var names = useCorporaVersion() + typeof BIBLE_STUDIES + '.' + useStoreVersionByName('NoteStore') + '.' + useStoreVersionByName('BookmarkStore') + '.' + useStoreVersionByName('NotebookStore');
   var searchCacheRef = React.useRef(/** @type {{ v: string, map: Map<string, string> }} */ ({ v: '', map: new Map() }));
   function entrySearchText(e) {

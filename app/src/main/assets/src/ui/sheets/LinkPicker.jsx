@@ -1,25 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   LinkPicker — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Where a link goes, found in one of three ways:
-
-     Search — Search itself (screens/search-run.js, search-answer.jsx): one box for a title, a reference or a line from
-              the middle, with what the Search page would answer, in its cards, under the same All, Bible and Volumes.
-              The choice of side is the sheet's own. A verse tapped is linked; a letter opens at the passage found,
-              its sentence chosen (LetterExcerptPickerScreen.jsx).
-     Browse — the app's own top-down hierarchy as a drill-down tree
-              (Bible → book → chapter grid; each Volumes collection →
-              entries; Studies → chapters; Matthew Study Bible → chapter
-              grid), so picking a target works exactly like navigating.
-     Recent — the user's link NETWORK: recently created links as
-              From ⇄ To endpoint chips; tapping an endpoint reuses that
-              exact (already-refined) place as the new target in one tap.
-
-   All three feed the same create/refine pipeline (createLinkTo /
-   reuseEndpoint), so journal card/excerpt modes get them for free.
-   While the words of a letter or a verse are chosen, the sheet stands under that screen (`covered`), so Back finds the
-   list as it was left.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Where a link goes, found in one of three ways:
+   Search the Search page's own answers (screens/search-run.js, search-answer.jsx). A verse tapped is linked; a letter
+   opens at the passage found, its sentence chosen (LetterExcerptPickerScreen.jsx).
+   Browse the app's own order, step by step: Bible, book, chapter; a collection, its entries.
+   Recent the links made lately; a tap on either end takes that exact place again.
+   All three end in createLinkTo or reuseEndpoint, so the journal's card and excerpt modes have them too. While a
+   letter's or verse's words are chosen the sheet stays under that screen (`covered`), and Back finds the list as it
+   was. */
 
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -40,8 +26,7 @@ const NO_PAGES = [];
 const SIDES = [['all', 'All'], ['scriptures', 'Bible'], ['volumes', 'Volumes']];
 
 /**
- * U03.2: a verse row shows the verse's words ("He who has the bride…"), not only "John 3:29 · New Testament", so
- * the reader can tell it is the verse they meant. '' when the item names no verse or its text is not loaded.
+ * A verse's row shows its words; '' when the item names no verse or its text isn't loaded.
  * @param {any} item @returns {string}
  */
 function verseWords(item) {
@@ -62,16 +47,13 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   /* The row tapped last, and where the focus goes when the card "Linked to" is left. */
   const rowRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const backTo = React.useRef(/** @type {HTMLElement | null} */ (null));
-  // The corpora the picker warms (the effect below), and whether it is still open: a pick that
-  // needs a corpus not yet landed waits for them (createLinkTo).
+  // The texts being loaded (the effect below): a pick that needs one waits for it (createLinkTo).
   const corporaRef = React.useRef(/** @type {Promise<any> | null} */ (null));
   const aliveRef = React.useRef(true);
   const [opened] = React.useState(() => Date.now());
   const createLinkToRef = React.useRef(/** @type {(item: any, place?: any, afterLoad?: boolean) => void} */ (() => {}));
   const trapRef = useFocusTrap(true);
-  // Re-read RecentNavStore every render so newly-added picks float to the top
-  // without remounting the picker. Cheap localStorage read; runs at most once
-  // per render.
+  // RecentNavStore is read at each render, so a new pick comes to the top.
   const [, setRecentTick] = React.useState(0);
   const bumpRecent = React.useCallback(() => setRecentTick(t => t + 1), []);
   // For a journal entry: first what was just read, which is mostly what goes into it, then what was put in before.
@@ -83,9 +65,8 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     if (inputRef.current) inputRef.current.focus();
   }, []);
 
-  // Browse, Recent and a pick need the corpora on the page (the index can come out of the cache without them). The
-  // loaders are idempotent + async-notify-only (Q8 contract); buildNavIndex re-derives when they land (signature
-  // memo), so Browse fills in as data arrives.
+  // Browse, Recent and a pick need the texts on the page; the index can come from the cache without them. Calling the
+  // loaders twice is free, and Browse fills as they land.
   React.useEffect(() => {
     let cancelled = false;
     const loaders = ['__loadBibleCorpus', '__loadVotCorpus', '__loadMatthewCorpus', '__loadAnswersCorpus'].map((f) => {
@@ -114,29 +95,22 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     const item = typeof what === 'function' ? what() : what;
     const target = item && navItemToEndpoint(item);
     if (!target) {
-      // A letter, entry or study chapter is keyed at its first block's id (address stage), which
-      // needs its corpus: a Recent item, or a result of an index out of the cache, can name one not on the page yet. Pick it
-      // again once the corpora are in, never with a key guessed from a place; still missing then, it is gone.
+      // A letter is keyed by its first block's id, which needs its text: picked again once that is here, never with a
+      // guessed key. Still missing then, it is gone.
       const p = corporaRef.current;
       if (!afterLoad && p) p.then(() => { if (aliveRef.current) createLinkToRef.current(what, place, true); });
       return;
     }
     RecentNavStore.add(item);
 
-    // mode === 'card' → return the target directly without prompting for an
-    // excerpt. Used by Journal's "Insert card" flow when the user only wants
-    // a chapter/letter title (no body excerpt).
+    // Only the target, without choosing words: the journal's "Insert card".
     if (mode === 'card' && onPickTarget) {
       onPickTarget(target, item);
       return;
     }
 
-    // Refinement step:
-    //   Bible/study chapter without a specific verse → verse picker
-    //   Letter/WTLB/Blessed/Holy-Days → excerpt picker (text range)
-    //   In 'excerpt' mode we ALWAYS run the picker (even for already-versed
-    //   refs like "Eph 6:5") so the user can narrow further; in link/picker
-    //   default mode we only refine when a chapter has no verse yet.
+    // The next step: a chapter without a verse, the verse picker; a letter or entry, the excerpt picker. In 'excerpt'
+    // mode always the picker, even with a verse, so he can choose less of it.
     const needsVersePicker =
       (target.type === 'bible' || target.type === 'study') &&
       (mode === 'excerpt' || !target.verse);
@@ -154,18 +128,12 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   };
   createLinkToRef.current = createLinkTo;
 
-  // Reuse a stored link endpoint as the new target, verbatim — it is already
-  // refined (verse span / excerpt range included), so no refinement step.
+  // As it was stored, words and all: no further step.
   const reuseEndpoint = (/** @type {any} */ ep) => {
     if (ep && ep.key) linkTo({ ...ep }, { label: ep.label || '', collection: ep.collection || '' });
   };
 
-  // Undo the most-recently-created link WITHOUT closing the picker, so the
-  // user can immediately re-pick the correct target. Closing (× / hardware
-  // back) intentionally KEEPS the created link — matching every other sheet
-  // in the app where × is a neutral dismiss, not a discard. (The old header
-  // red-× that silently removed the link on close was the app's only sheet
-  // where dismiss meant destroy; Undo now owns that, clearly labelled.)
+  // Takes back the link just made and keeps the sheet open for another. Closing keeps it, as in every other sheet.
   const undoLastLink = () => {
     if (!lastCreatedLink) return;
     // a pair that was linked before this sheet opened was not made here: it stays
@@ -185,8 +153,8 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   const searchFor = (/** @type {string} */ text) => { setInput(text); settle(text); };
   const a = useSearchAnswer(run, { tab, side, suggestOpen, closeSuggest, searchFor });
   const { state } = run;
-  // Another list begins at its top (the Search page's own rule); the same one ranked again keeps its place. Where what
-  // was pressed went with the old one, the keyboard goes on from the side or the level it opened.
+  // Another list begins at its top; the same one in a new order keeps its place. If what was pressed went with the old
+  // one, the focus goes on from the side or level it opened.
   React.useLayoutEffect(() => {
     const body = bodyRef.current;
     if (body) body.scrollTop = 0;
@@ -195,7 +163,9 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     if (el) el.focus({ preventScroll: true });
   }, [state.memo, tab, view, browsePath, trapRef]);
 
-  /** What was tapped: a card of the answer (`__direct`: a place typed by its name), a passage of one, a text offered as it is typed. */
+  /**
+   * What was tapped: a card of the answer (`__direct`: a place typed by its name), a passage of one, or a suggestion.
+   */
   const pick = (/** @type {any} */ entry) => {
     const r = entry.__direct ? entry.ref : null;
     if (r && r.kind === 'ref-book') {
@@ -214,7 +184,10 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     settle(input);
     pick(s.doc ? { doc: s.doc } : { __direct: true, ref: pickEngine().parse(s.query, { corpus: 'all' }) });
   };
-  /** A letter that cites the verse typed: at the citation. @param {any} to @param {string} [said] the sentence that cites it */
+  /**
+   * A letter that cites the verse typed: at the citation. @param {any} to @param {string} [said] the sentence that
+   * cites it
+   */
   const pickCite = (to, said) => createLinkTo(() => navItemOf(to.volKey, to.studyChapterId || to.letterId || to.entryId), said ? { text: said.replace(/^…|…$/g, ''), terms: [], query: '' } : null);
 
   // One row of every list here: its name, where it stands or how much it holds, and words of its text.
@@ -228,8 +201,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       <UiIcon name="chev" className="ui-row-chev" />
     </button>
   );
-  // A nav item's row. The place is left out where the name says it: a verse, and a row
-  // of a collection open in Browse. Two studies share chapter names, so a study's chapter names its study.
+  // Without the place where the name says it. Two studies share chapter names, so a study's chapter names its study.
   const renderItemRow = (item, key) => {
     const words = verseWords(item);
     return renderRow(key, item.label, view === 'browse' || (item.verse && words) ? '' : item.studyId ? studyShortTitle(item.collection) : item.category,
@@ -324,11 +296,9 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     ...(mode ? [] : [{ id: 'recent', label: 'Recent' }]),
   ];
   const dialogTitle = mode === 'card' ? 'Add a letter or chapter' : mode === 'excerpt' ? 'Add an excerpt' : 'Link to…';
-  // r-link3 (the UI pass, mock v2 readers): once a link is made the sheet says so in one card,
-  // "Linked to John 15:5", with Undo, Link another and Done in words.
+  // Once made: "Linked to John 15:5", with Undo, Link another and Done.
   const showDone = !mode && !!lastCreatedLink;
-  // Back and Escape go up one step in Browse, then close it. While a refine screen is showing it waits under that one
-  // (`covered`), and they are that screen's.
+  // Back goes up one step in Browse, then closes. Under a picker it waits (`covered`): Back is that one's.
   useModalRegistry({ id: 'link-picker', dismiss: view === 'browse' && browseTop && !showDone ? popBrowse : onClose, active: !covered });
   React.useLayoutEffect(() => {
     if (showDone && !covered) { if (headRef.current) headRef.current.focus(); return; }
@@ -360,9 +330,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
             </div>
           </div>
         ) : null}
-        {/* r-link1 (the UI pass, mock v2 readers): "Link to…", where from, then Search | Browse | Recent, the
-            field and its sides. The close keeps nothing half-made: no link exists yet. Under the card "Linked to" the
-            list waits as it was, for Undo and Link another. */}
+        {/* The close keeps nothing half-made: no link exists yet. Under "Linked to" the list waits as it was. */}
         <div className="navpick-find" hidden={showDone}>
         <div className="navpick-header">
           <h2 className="ui-sheet-title navpick-title" id="link-picker-title">{dialogTitle}</h2>

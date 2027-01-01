@@ -1,12 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   CollectionDownload — a collection's one Download button (W3-listen, 2026-11-11)
-   ═══════════════════════════════════════════════════════════════════════
-   listen.html au-coll / au-dlcoll. Corbin 11-11: Downloads is the one place to
-   download, so a single letter has no download control anywhere; a whole
-   collection keeps ONE button beside Play all. It asks once in a short sheet
-   (the count and size, the voice, the free space) and then reads
-   "On this phone". Single letters or several collections: Choose in Downloads.
-   Cluster D (bundle-d.js), with the screen that draws it. */
+/* A collection's one Download button, beside Play all. It asks once (size, voice, room left), then reads "On this
+   phone". A single letter has none (the owner's choice). */
 
 import { voiceOptions } from './VoicePicker.jsx';
 import { DownloadConfirmSheet, holdForWifi } from './DownloadConfirm.jsx';
@@ -15,12 +8,13 @@ import { SPACE_MARGIN, downloadWhenOnline, formatBytes, unitState, useOfflineAud
 import { countOf } from '../../utils/download-tree.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
-/** The download doors' first row: the reader's Letter voice (the setting Listen plays). walk #12: said the way a
- *  reader would; the setting's own name is the label, so no line under it. */
+/** the first row: the setting Listen plays by */
 const YOUR_LETTER_VOICE = Object.freeze({ id: '', label: 'Your Letter voice' });
 
-/** The voice choices for a download: Your Letter voice, then each reader as the one voice sheet lists them (listen
- *  item 1). @param {string[] | null} readers the reader codes this collection has @returns {{ id: string, label: string, desc?: string }[]} */
+/**
+ * Your Letter voice, then each reader. @param {string[] | null} readers the codes this collection has @returns {{ id:
+ * string, label: string, desc?: string }[]}
+ */
 export function downloadVoiceOptions(readers) {
   return voiceOptions({ readers, first: YOUR_LETTER_VOICE });
 }
@@ -45,8 +39,8 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
   const urls = units.flatMap((u) => u.tracks.map((t) => t.url));
   if (!urls.length) return null;
   const u = unitState(off, urls);
-  // Fix list 13: whether the collection is on the phone is decided for the voice Listen plays. A picked voice that is
-  // all there keeps the sheet (it says so), or the reader could not pick back the voice they wanted.
+  // Whether it is on the phone goes by the voice Listen plays; a picked voice that is all there keeps the sheet, or he
+  // couldn't pick another back.
   const base = voice ? unitState(off, unitsFor('').flatMap((x) => x.tracks.map((t) => t.url))) : u;
   if (base.status === 'saved') {
     return <UiButton icon="check" onClick={() => onOpenDownloads('phone')} ariaLabel={deviceCopy('On this phone: ') + label}>{deviceCopy("On this phone")}</UiButton>;

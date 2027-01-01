@@ -1,10 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SongFilesParts — songs as MP3 files, for any music player, over utils/song-files.js
-   ═══════════════════════════════════════════════════════════════════════
-     SongFilesSheet   the publisher's ready-made zips of one list or of several (Songs' Download, a list's size button):
-                      what they hold, one button that hands them to the browser in turn, and each a row of its own
-     songFile         one song's own MP3, for its menu and its page
-   Each zip unpacks to a folder named for its list; a list over 1 GB comes in parts that unpack into the same one. */
+/* Songs as MP3 files for any music player (utils/song-files.js). SongFilesSheet: the publisher's ready-made zips of
+   some lists, one button that hands them to the browser in turn, and each a row. songFile: one song's own MP3. A list
+   over 1 GB comes in parts that unpack into the same folder. */
 
 import { SongFiles, unpackWords } from '../../utils/song-files.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
@@ -39,8 +35,7 @@ function songsWord(n) {
 }
 
 /**
- * One song's own MP3, "Title - Maker.mp3", for its menu and its page. Null where the browser cannot save it, in the
- * Android app (no download handler there yet) and with no signal.
+ * "Title - Maker.mp3". Null where the browser can't save it, in the Android app, and with no signal.
  * @param {any} song @returns {{ id: string, label: string, sub: string, icon: string, onSelect: () => void } | null}
  */
 export function songFile(song) {
@@ -67,8 +62,7 @@ function sizeWord(b) {
 }
 
 /**
- * What the files of some lists hold, from the catalog now: the files, their songs and bytes, and the songs not in them
- * (newer than a list's file; not sorted yet, when it is everything; of a list whose file is missing).
+ * What the files hold by the catalog now: files, songs, bytes, and the songs not in them.
  * @param {{ key: string, title: string }[]} shelves @param {boolean} [everything] @param {string[]} [lacking] the lists that have no file
  */
 export function filesPlan(shelves, everything = false, lacking = []) {

@@ -1,10 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   settings-find — Cluster D (esbuild bundle-d.js)
-   WS2 settings (st-find, U 8.7 "Search: index each row's label, description and synonyms; results are rows with
-   their place and a live control"). While the Settings find field holds words, every group renders its body inside
-   this context; each row asks whether its own words match and, when they do, draws its place above its name.
-   Outside the find (no provider) every row draws as always.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Finding in Settings: while the field holds words every group draws its body in this context, and each row asks
+   whether its own words match; if so it shows its place above its name. */
 
 import { SectionLabel } from './UiParts.jsx';
 
@@ -42,9 +37,10 @@ export function typedWords(query) {
   return telling.length ? telling : all;
 }
 
-/** True when every typed word starts one of the row's words (s23.3: a raw substring let "a" light every row).
- * A plural finds the word itself: "streaks" is typed, "streak" is written.
- * @param {string[]} typed @param {string} text */
+/**
+ * True when every typed word begins one of the row's: as a mere piece, "a" would match all. "streaks" finds "streak".
+ * @param {string[]} typed @param {string} text
+ */
 export function findMatches(typed, text) {
   const words = findWordsOf(text);
   return typed.every((q) => words.some((w) => w.startsWith(q) || (q.length > 4 && q.endsWith('s') && w === q.slice(0, -1))));
@@ -58,8 +54,10 @@ export function useSettingsFind(text) {
   return { show: findMatches(find.words, text), place: find.place };
 }
 
-/** A section of a settings screen: its label, then a card of rows. While finding, the label hides and the rows
- * inside say "Group · Section" as their place. @param {{ label: string, children: any }} props */
+/**
+ * Its label, then a card of rows. While finding the label goes, and the rows say "Group · Section". @param {{ label:
+ * string, children: any }} props
+ */
 export function SettingsSection({ label, children }) {
   const Ctx = settingsFindContext();
   const find = React.useContext(Ctx);
@@ -68,9 +66,10 @@ export function SettingsSection({ label, children }) {
   return <><SectionLabel>{label}</SectionLabel>{card}</>;
 }
 
-/** Anything that is not a row (the Theme control, the text size card) hides unless its words match.
- * `label`: its name, drawn while finding (its section label, which carries the name on its own screen, hides then).
- * @param {{ text: string, label?: string, children: any }} props */
+/**
+ * For what isn't a row (Theme, the text size card). `label`: its name while finding.
+ * @param {{ text: string, label?: string, children: any }} props
+ */
 export function Findable({ text, label = '', children }) {
   const f = useSettingsFind(label + ' ' + text);
   if (!f.show) return null;

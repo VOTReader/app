@@ -1,20 +1,11 @@
 // @ts-check
-/* ═══════════════════════════════════════════════════════════════════════
-   verse-tap — the verse under a tap (2026-12-22)
-   ═══════════════════════════════════════════════════════════════════════
-   A tap on a verse did nothing: everything a verse gives (a highlight, a note, Copy, Share, the verses related to it)
-   was behind a hold, which nobody finds who is not told. A tap now chooses the whole verse and raises the same sheet a
-   hold does (SelectionToolbar); a hold still chooses words.
-
-   verseAt says which verse a tap is on: its words or its number, not the page's edge, the room after a verse's last word
-   or the gap between two. What a tap already does stays as it was: a link, a footnote's number, a note's icon, a mark
-   on some of the words, and, while the chapter is read aloud, the voice's jump to the words tapped
-   (ReadAlongHighlight.jsx, which marks that click handled).
-
-   NOBODY GETS IT BY ACCIDENT (Corbin 12-22): the finger that stops a rolling page, a thumb resting on it and a second
-   finger choose nothing (SelectionToolbar's `refusedAt`), and who reads with a finger on the words turns it off in
-   Settings, Reading ("Tap a verse to open it"). A hold is the same either way.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The verse under a tap. A tap on a verse chooses the whole verse and raises the sheet a hold does (SelectionToolbar);
+   a hold chooses words.
+   verseAt: on its words or its number, not the page's edge or the gap between two. What a tap does already stays: a
+   link, a footnote's number, a note's sign, a mark on some of the words, and, while the chapter is read aloud, the
+   jump to the words tapped (ReadAlongHighlight.jsx marks that click handled).
+   NOT BY ACCIDENT: a finger that stops a rolling page, a resting thumb and a second finger choose nothing
+   (SelectionToolbar's `refusedAt`), and Settings, Reading turns it off ("Tap a verse to open it"). */
 
 import { isVerseKey } from '../../utils/passage-copy.js';
 import { OFF_PAGE, fromFirstWord } from '../../utils/reading-range.js';
@@ -33,8 +24,10 @@ const EDGE = 10;
 /** ... and off the very middle of a verse, a press still is TalkBack's (verseHeld). A finger hardly ever meets it. */
 const MIDDLE = 1.5;
 
-/** The page moved this lately (ms): the finger that lands stops it, or set out to before it had stopped (S22, 12-22: Chrome
- *  sends no click for a finger on a fast roll, and one for the roll's last, slow second). */
+/**
+ * The page moved this lately, in ms: the finger that lands stops it. Chrome sends no click for a finger on a fast roll,
+ * but one for the roll's last, slow second.
+ */
 export const ROLLING_MS = 350;
 /** A finger down longer than this (ms) was resting, not tapping. */
 export const TAP_MS = 300;
@@ -55,10 +48,11 @@ function verseBlock(el) {
   return at.closest('.screen-scroll') && !at.closest(OFF_PAGE) ? /** @type {HTMLElement} */ (at) : null;
 }
 
-/** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
- *  Link sheet opens; the sheet's focus trap gives focus back here, not to <body> (TalkBack said only "Webview").
- *  So does a note's sheet, whose sign goes with the note deleted there.
- *  @param {any} info selInfo @returns {HTMLElement | null} */
+/**
+ * The verse a selection starts in. A sheet opened from the toolbar, or a note's own, gives the focus back here, not to
+ * <body>.
+ * @param {any} info selInfo @returns {HTMLElement | null}
+ */
 export function selectionPlace(info) {
   if (!info || typeof document === 'undefined') return null;
   const c = info.hlKey
@@ -70,14 +64,17 @@ export function selectionPlace(info) {
 /** Where a range stands on the screen, line by line. @param {Range} r @returns {DOMRect[]} */
 const boxesOf = (r) => (typeof r.getClientRects === 'function' ? [...r.getClientRects()] : []);
 
-/** Whether (x, y) is on the verse's words or its number: on a line of them, or between two of its lines.
- *  @param {HTMLElement} words @param {number} x @param {number} y @param {boolean} [beside] the blank beside a line counts too */
+/**
+ * Is (x, y) on a line of the verse's words, its number, or between two of its lines?
+ * @param {HTMLElement} words @param {number} x @param {number} y @param {boolean} [beside] the blank beside a line counts too
+ */
 function onVerse(words, x, y, beside = false) {
   const all = document.createRange();
   all.selectNodeContents(words);
   const lines = boxesOf(all);
   if (!lines.length) return true;   // no layout to ask
-  // The small "NKJV" before a verse the chosen Bible lacks is drawn by the style sheet: in the block's first line, not in the range.
+  // The small "NKJV" before a verse the chosen Bible lacks is drawn by the style sheet: in the block's first line, not
+  // in the range.
   if (words.closest('.is-lent')) lines.push(words.getClientRects()[0]);
   const pitch = parseFloat(getComputedStyle(words).lineHeight) || 0;
   const box = words.closest(VERSE), num = box && box.querySelector('.verse-num');
@@ -86,9 +83,11 @@ function onVerse(words, x, y, beside = false) {
   return lines.some((r) => near(r, Math.max(1, (pitch - r.height) / 2))) || (!!num && [...num.getClientRects()].some((r) => near(r, EDGE)));
 }
 
-/** The verse a tap at (x, y) is on, or null: the page's edge, the gap between two verses, a heading, a control.
- *  @param {EventTarget | null} target @param {number} x @param {number} y @param {boolean} [beside] see onVerse
- *  @returns {HTMLElement | null} */
+/**
+ * The verse a tap at (x, y) is on, or null: the page's edge, a gap, a heading, a control.
+ * @param {EventTarget | null} target @param {number} x @param {number} y @param {boolean} [beside] see onVerse
+ * @returns {HTMLElement | null}
+ */
 export function verseAt(target, x, y, beside = false) {
   const el = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
   if (!el || el.closest(OWN_TAP)) return null;
@@ -101,10 +100,11 @@ export function verseAt(target, x, y, beside = false) {
   return on && onVerse(on, x, y, beside) ? on : null;
 }
 
-/** The verse a press on its very middle means whole: that is TalkBack's (a double tap and hold; Chrome 133: to the pixel), and
- *  Chrome finds no word there for one verse in four. Under a short last line the middle is in the blank beside it. A finger
- *  anywhere else means a word.
- *  @param {EventTarget | null} target @param {number} x @param {number} y */
+/**
+ * A press on a verse's very middle, to the pixel, is TalkBack's (double tap and hold) and means the whole verse: Chrome
+ * finds no word there for one in four. A finger anywhere else means a word.
+ * @param {EventTarget | null} target @param {number} x @param {number} y
+ */
 function verseHeld(target, x, y) {
   const verse = verseAt(target, x, y, true);
   return verse && [verse, verse.closest(VERSE)].some((el) => {
@@ -113,12 +113,14 @@ function verseHeld(target, x, y) {
   }) ? verse : null;
 }
 
-/** The word a hold at (x, y) means, on a line, between two, or in the blank beside one (its last word, as Chrome has it where
- *  the line ends in no comma or stop). `aim`: a place in it where Chrome finds it, when it would not at (x, y) itself: Chrome
- *  goes by the place between two letters nearest the finger, and chooses nothing where a word ends there, and now and then
- *  between two lines (hold-aim.js).
- *  @param {EventTarget | null} target @param {number} x @param {number} y
- *  @returns {{ node: Text, range: Range, aim: { x: number, y: number } | null } | null} */
+/**
+ * The word a hold at (x, y) means: on a line, between two, or in the blank beside one (its last word). `aim`: a place
+ * in it where Chrome finds it when it wouldn't at (x, y): Chrome goes by the nearest place between two letters, and
+ * chooses nothing where a word ends there
+ * (hold-aim.js).
+ * @param {EventTarget | null} target @param {number} x @param {number} y
+ * @returns {{ node: Text, range: Range, aim: { x: number, y: number } | null } | null}
+ */
 export function wordHeld(target, x, y) {
   const el = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
   if (!el || el.closest(OWN_TAP) || !el.closest('.screen-scroll') || verseHeld(el, x, y)) return null;
@@ -150,8 +152,10 @@ export function wordHeld(target, x, y) {
   return { node, range, aim: { x: r.left + r.width * (getComputedStyle(on).direction === 'rtl' ? 0.75 : 0.25), y: (r.top + r.bottom) / 2 } };
 }
 
-/** A hold Chrome chose nothing for: the word there, or the verse (above, or on its number), by the page's own hand.
- *  @param {EventTarget | null} target @param {number} x @param {number} y @returns {boolean} whether words are chosen */
+/**
+ * A hold Chrome chose nothing for: the word there, or the verse (above, or on its number).
+ * @param {EventTarget | null} target @param {number} x @param {number} y @returns {boolean} whether words are chosen
+ */
 export function holdBetweenLines(target, x, y) {
   const held = wordHeld(target, x, y), verse = held ? null : verseHeld(target, x, y) || verseAt(target, x, y), sel = window.getSelection();
   if (verse) { choosePassages([verse]); return true; }
@@ -162,22 +166,25 @@ export function holdBetweenLines(target, x, y) {
 }
 
 const WORD = /[\p{L}\p{N}]/u;
-/** Whether these are all the words of a block (a psalm's title is over them, no part). @param {Element | null} el
- *  @param {string} text its textContent @param {number} start @param {number} end */
+/**
+ * Are these all the words of a block? (A Psalm's title is no part of it.) @param {Element | null} el
+ * @param {string} text its textContent @param {number} start @param {number} end
+ */
 export function allWords(el, text, start, end) {
   const own = document.createRange();
   if (el) { own.selectNodeContents(el); fromFirstWord(own, el); }
   return !WORD.test(text.slice(-String(own).length, start) + text.slice(end));
 }
 
-/** The marks on a block, each where this page draws it: a record has its place in the Bible it was made in, and another has other
- *  words there (annotation-engine.jsx). `apart`: made on the whole verse in another Bible, and drawn over the whole of it here;
- *  `dotted`: as a line under it, the mark being on some of the verse's words. Of several such lines the last one made shows, and answers,
- *  after every mark that is painted.
- *  @param {Element | null} block @param {any[]} marks */
+/**
+ * The marks on a block, where this page draws them: a mark's place is in the Bible it was made in, and another has
+ * other words there (annotation-engine.jsx). `apart`: on the whole verse in another Bible, drawn over the whole of it
+ * here; `dotted`: on some of its words there, a line under it here. Of several such lines the last made shows and
+ * answers, after every painted mark.
+ * @param {Element | null} block @param {any[]} marks
+ */
 export function marksOn(block, marks) {
-  // A letter has the same words for everyone, so a mark stands where it was kept. (Drawn, it ends a character early before a
-  // footnote's number, which no mark is drawn on.)
+  // A letter has the same words for everyone: a mark stands where it was kept.
   if (!block || block.hasAttribute('data-hl-dom')) return marks;
   const line = marks.length ? [...block.querySelectorAll('.hl-approx')].pop() : null;
   return marks.flatMap((h) => {
@@ -198,9 +205,11 @@ export const marksDrawn = (block, key) => marksOn(block, marksAt(block, key));
 /** A verse's words on the page. @param {string} key @returns {HTMLElement | null | undefined} */
 const verseOn = (key) => (isVerseKey(key) ? /** @type {HTMLElement[]} */ ([...document.querySelectorAll('[data-hl-key="' + CSS.escape(key) + '"]')]).find((e) => !e.closest(OFF_PAGE) && !e.matches('.hl-note-icon')) : null);
 
-/** The marks as this page draws them, for what a question says of them (mark-overlap.js uncoveredLine): kept in two Bibles, two marks
- *  can have one place by their numbers and lie apart here, or the other way about. The dotted lines under a verse are all in one
- *  place, which no painted mark has. Off the page, a mark is where it is kept. */
+/**
+ * The same for mark-overlap.js's question (uncoveredLine): two marks kept in two Bibles can have the same numbers and
+ * lie apart here, or the other way about. All dotted lines under a verse are in one place, which no painted mark has.
+ * Off the page, a mark is where it was kept.
+ */
 export const marksHere = {
   /** @param {string} key @returns {any[]} */
   get(key) {
@@ -213,9 +222,11 @@ export const marksHere = {
   getByGroup: (groupId) => marksHere.of(AnnotationStore.getByGroup(groupId)),
 };
 
-/** The verses a mark covers whole, first to last, when the mark is on nothing else; null for a mark on some of the words.
- *  A tap on such a mark is a tap on its verses: the sheet then says which, with the mark's colour and Remove.
- *  @param {string} groupId @returns {HTMLElement[] | null} */
+/**
+ * The verses a mark covers whole, first to last; null for one on some of the words. A tap on such a mark is a tap on
+ * its verses.
+ * @param {string} groupId @returns {HTMLElement[] | null}
+ */
 export function versesOfMark(groupId) {
   /** @type {HTMLElement[]} */
   const out = [];

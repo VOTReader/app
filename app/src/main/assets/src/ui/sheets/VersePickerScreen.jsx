@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   VersePickerScreen — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { UiIcon } from '../components/UiIcon.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { bibleHlKey } from '../../utils/hl-keys.js';
@@ -18,21 +14,15 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   const target = refineRequest.target;
   const isStudy = target.type === 'study';
   const bodyRef = React.useRef(null);
-  // Native-selection capture. Shape:
-  //   { verseStart, verseEnd, charStart, charEnd, text }
-  //   verseStart/verseEnd: verse numbers spanned
-  //   charStart: offset within verseStart's text where the selection begins
-  //   charEnd: offset within verseEnd's text where the selection ends
-  //   text: the actual selected substring (used for preview + Journal excerpt)
-  // It opens on the verse that was asked for ("John 3:16"), below.
+  // What is chosen: { verseStart, verseEnd, charStart, charEnd, text }. charStart counts in verseStart's text, charEnd
+  // in verseEnd's. It opens on the verse that was asked for.
 
   // The name a verse chosen here gets is its book's own: the row it came by may be named by a verse, or by the chapter's heading.
   const book = isStudy ? _matthew() : _allBooks()[target.bookId];
   const chapter = book && book.chapters.find(c => c.num === target.chapter) || null;
 
-  // Flat verses list — handles both Bible (sections[].verses[]) and study (verses[]) shapes. The Bible's are in the
-  // reader's own Bible, as their page is: what is found and chosen here is found again there. A row without words is a verse that
-  // Bible has not: its page's line stands there, and it is no verse to find or choose.
+  // The chapter's verses in the reader's own Bible, as his page has them: what is chosen here is found again there. A
+  // row without words is a verse that Bible lacks, and can't be chosen.
   const own = readersBible(), code = isStudy || own === 'orig' ? 'nkjv' : bibleFor(own, target.bookId), landed = isTranslationLoaded(code);
   const rows = React.useMemo(() => {
     const all = !chapter ? [] : chapter.verses || (chapter.sections || []).flatMap(s => s.verses);
@@ -43,8 +33,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   const verses = React.useMemo(() => rows.filter(v => v.text), [rows]);
   const gaps = gapsIn(target.bookId, target.chapter, rows.map(v => v.n), code);
 
-  // Whole verses, first to last. `whole` marks the rows (.is-selected): with no native selection they would show
-  // nothing at all. A drag selection replaces selInfo without this flag: its words are marked, below.
+  // Whole verses, first to last. `whole` marks the rows; a drag marks its words instead.
   const wholeVerses = React.useCallback((lo, hi) => {
     const span = verses.filter(v => v.n >= lo && v.n <= hi);
     return span.length ? {
@@ -63,26 +52,17 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     if (box) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight * 0.3;
   }, [target]);
 
-  // Full-screen picker over the still-mounted app — same dialog treatment as
-  // the sheets: contain Tab, restore focus on close (Escape already routes
-  // through AppShellSheets).
+  // a full-screen picker over the app: Tab stays in, the focus goes back on closing
   const trapRef = useFocusTrap(true);
 
-  // Verse filter — long chapters (Psalm 119 is 176 verses) had no way to
-  // find a verse by its words; typing narrows the list live, and the tap-a-
-  // verse-number path selects from the narrowed list as usual. Clearing
-  // restores the full chapter (drag-selection across verses wants context,
-  // so the filter is opt-in, never sticky).
+  // Finds a verse by its words (Psalm 119 has 176); cleared, the whole chapter is back.
   const [verseFilter, setVerseFilter] = React.useState('');
   const filterQ = foldLower(verseFilter.trim());
   const shownVerses = React.useMemo(() => {
     if (!filterQ) return verses;
     return verses.filter(v => foldLower(v.text).includes(filterQ) || String(v.n) === filterQ);
   }, [verses, filterQ]);
-  // s29.3: a selection the filter hides is dropped, so the Link button never
-  // links verses the reader can no longer see. That is any verse of it, not
-  // just its ends: a 3-10 kept while a filter shows 3 and 10 with 4-9 gone
-  // would link six verses off the screen (the seam v079 trims on a new drag).
+  // A choice the filter hides, any verse of it, is dropped: the button never links what he can't see.
   React.useEffect(() => {
     if (!selInfo) return;
     const shown = new Set(shownVerses.map(v => v.n));
@@ -95,14 +75,8 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     }
   }, [verses, shownVerses, selInfo]);
 
-  // captureSelectionSync — find the verse element(s) the user selected, build
-  // a span descriptor with the actual selected text plus verse-level + char-
-  // level offsets so downstream consumers (Journal excerpt, link overlay
-  // renderer) can position the selection precisely.
-  //
-  // The verse num lives on the verse element's `data-verse` attribute. We
-  // walk DOM Ranges to compute the char offset within the verse's text-only
-  // content (which is the verse text excluding the leading "N " number span).
+  // The verses selected (`data-verse`), and where in the words the selection begins and ends, the number at a verse's
+  // head not counted.
   const captureSelectionSync = React.useCallback(() => {
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
@@ -123,22 +97,16 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       try {
         r.setEnd(container, offset);
       } catch (_e) {
-        // Selection endpoint sits outside the verse text (e.g. on the
-        // verse-number span). Snap to 0 or verse-text length depending on
-        // which side this is.
+        // outside the verse's text (on its number): its beginning or its end, by the side
         return 0;
       }
       return r.toString().length;
     }
     let charStart = offsetWithinVerseText(startVerseEl, range.startContainer, range.startOffset);
     let charEnd = offsetWithinVerseText(endVerseEl, range.endContainer, range.endOffset);
-    // sweep v6: Chrome's triple-click, and a drag released just past a line
-    // end, end the Range at offset 0 of the NEXT <p data-verse>. An end that
-    // resolves to character 0 of a later verse takes nothing from it, so the
-    // selection really ends at the close of the verse before it. Without this
-    // a triple-clicked verse 4 linked as "4-5", partial, keyed ':S-0'. Step
-    // back to the previous verse ON SCREEN (the filter can hide verse n-1),
-    // whole. Same zero-offset test as SelectionToolbar (annotation-selection-8).
+    // Chrome's triple click, and a drag let go just past a line's end, end at character 0 of the NEXT verse. Nothing of
+    // that one is chosen, so it ends at the close of the verse before it on the screen. (SelectionToolbar has the same
+    // test.)
     let endAtVerseClose = false;
     if (charEnd === 0 && endVerseEl !== startVerseEl) {
       let prev = endVerseEl.previousElementSibling;
@@ -146,11 +114,8 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       if (prev) { endVerseEl = prev; endAtVerseClose = true; }
     }
     let endVerse = parseInt(endVerseEl.getAttribute('data-verse'), 10);
-    // The filter drops non-matching verses from the DOM, so shown verses 3
-    // and 10 can sit side by side with 4-9 hidden between them. A drag across
-    // that seam is not 3-10: the reader never saw 4-9 (sweep v079). End the
-    // selection at the last verse of the unbroken shown run it started in,
-    // at that verse's close: the drag took all of it.
+    // With the filter on, verses 3 and 10 can stand side by side: the choice ends where the unbroken run it began in
+    // ends.
     if (endVerse > startVerse) {
       const shown = new Set(shownVerses.map(v => v.n));
       let runEnd = startVerse;
@@ -161,8 +126,8 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       }
       if (runEnd !== endVerse) { endVerse = runEnd; endAtVerseClose = true; }
     }
-    // Whole words, and with a sentence its close: what a selection on the page itself keeps (selection-word.js).
-    // A stepped-back end IS the verse's close, and stays there.
+    // Whole words, and with a sentence its close, as on the page itself (selection-word.js). A stepped-back end is the
+    // verse's close.
     const said = (/** @type {number} */ n) => (verses.find(v => v.n === n) || {}).text || '';
     const one = startVerse === endVerse, first = said(startVerse), last = said(endVerse);
     charEnd = endAtVerseClose ? last.length : chosenWords(endVerseEl.querySelector('.picker-verse-text'), last, one ? charStart : 0, charEnd).end;
@@ -193,12 +158,8 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   }, [selInfo]);
 
   const handleVerseTap = React.useCallback((vn) => {
-    // A tap on a verse chooses it whole: no selection to drag on a phone.
-    // n172: with one whole verse already picked by a tap (the anchor), a
-    // tap on another extends the pick to the range between them, either
-    // way; a tap once a range is picked starts over on that verse alone. A range
-    // that would take in verses the filter hides starts over too (s29.3 would
-    // drop it at once). A drag selection is never an anchor.
+    // A tap chooses the verse; with one chosen by a tap, a tap on another takes all from one to the other; once a range
+    // stands, or if it would take in hidden verses, it starts anew. A drag is no start for a range.
     if (!verses.some(x => x.n === vn)) return;
     setSelInfo((prev) => {
       const anchored = prev && prev.whole && prev.verseStart === prev.verseEnd;
@@ -225,9 +186,8 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   const confirmLink = React.useCallback(() => {
     const refinedTarget = { ...target };
     delete refinedTarget.verseEnd;   // the range asked for, not the one chosen
-    // Fall back to a fresh synchronous capture so a tap-confirm-faster-than-
-    // 150ms doesn't lose the excerpt.
-    // Whole verses by the words that stand there now: his Bible may have come since they were chosen.
+    // Read again, for a quick tap on the button. Whole verses by the words that stand there now: his Bible may have
+    // come since.
     const info = selInfo && selInfo.whole ? wholeVerses(selInfo.verseStart, selInfo.verseEnd) : selInfo || captureSelectionSync();
     if (!info) { onClose(null); return; }
     const v1 = info.verseStart;
@@ -245,9 +205,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       refinedTarget.charEnd = info.charEnd;
       refinedTarget.partial = true;
     }
-    // Storage key. Whole-verse spans keep the existing format (so link
-    // overlays still wire up). Partial spans append a ':S-E' suffix where
-    // S/E are flat-offset markers across the verse range.
+    // Whole verses keep the old key; a part adds ':S-E', offsets across the verses, by which the page places the link.
     const verseFrag = v1 + (v2 && v2 !== v1 ? '-' + v2 : '');
     let baseKey;
     if (isStudy) {
@@ -260,10 +218,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     refinedTarget.text = info.text;
     refinedTarget.preview = info.text || (v1Obj && v1Obj.text) || '';
 
-    // Two call patterns:
-    //   • Link mode (default): persist + signal LinkPicker.
-    //   • Journal/return mode: hand the refined target back to the caller
-    //     via onClose so the Journal can create a verse-block from it.
+    // The journal gets the target back (onClose); link mode saves it.
     if (returnTargetInsteadOfLink) {
       refinedTarget.begins = verseBegins(info.text, verses.filter(v => v.n >= v1));
       onClose(refinedTarget);
@@ -289,16 +244,11 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   const titleText = chapterName(book.title, target.chapter);
   const hasSelection = !!selInfo;
   const previewText = selInfo ? (selInfo.text || '') : '';
-  // Step-context breadcrumb — tells the user WHERE they are in the flow and,
-  // in link mode, WHAT they are linking from. (Journal-insert mode has no
-  // source passage.)
+  // Where he is in the steps, and what he links from.
   const contextLine = returnTargetInsteadOfLink
     ? 'Choose verses to add'
     : (sourceLabel ? 'Linking from ' + sourceLabel + '. Tap a verse, or select words.' : 'Choose verses to link');
-  // Footer primary — a scripture link always targets a specific verse/passage,
-  // so it stays disabled until the user selects one (removes the old silent
-  // dead-end where an empty header ✓ just cancelled).
-  // r-link2 (the UI pass, mock v2 readers): the button names the verse it links to.
+  // Names the verse it links; off until one is chosen.
   const vs = selInfo && selInfo.verseStart;
   const selRef = vs ? titleText + ':' + vs + (selInfo.verseEnd && selInfo.verseEnd !== vs ? '-' + selInfo.verseEnd : '') : '';
   const primaryLabel = hasSelection
@@ -368,7 +318,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
         </div>
       </div>
       <div className="picker-footer" {...hand.foot}>
-        {/* Opened on the verse he asked for, it is ready to add: a voice and a keyboard begin here, not at Back with the chapter to cross. */}
+        {/* Opened on the verse he asked for, it is ready to add: a keyboard begins here. */}
         <button
           type="button"
           data-autofocus={target.verse && hasSelection ? '' : undefined}

@@ -1,32 +1,23 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   page-engine — the one hand on the strip
-   ═══════════════════════════════════════════════════════════════════════
-   The strip holds the pages side by side; slot n is in view when the strip stands at -n widths. This file is the only thing
-   that moves it: a finger, a tap on Next, a key, the autoscroll all end in slide(). It knows nothing of React or of books.
-
-   HOW IT FEELS
-     - A tap slides at once: the page beside is already mounted. The app hears of the turn two frames later (io.turned), when
-       the slide is on the compositor, so the app's own work never holds the first frame.
-     - A finger takes the page where it is, mid-slide too, and lets it go at its own speed (page-motion.js).
-     - Asked again during a slide, the strip goes on from where it is: Next, Next, Next is one movement.
-     - Reading comes first: a move that is not clearly sideways belongs to the scroll, and the finger is never taken back.
-
-   ANDROID CHROME, what it sends. The first touchmove comes only past the touch slop, so the direction is decided on that one
-   move, and the page starts under the finger from there instead of hopping by the slop. While a page still glides from a scroll
-   Chrome lets no move be cancelled; a sideways one is a page turn all the same (it stops the glide and scrolls nothing). The system's Back swipe starts at the
-   screen's edges: there the page waits for twice the slop, and the touchcancel that follows finds it still. A stream can die
-   without an end (a WebView failure of 2026-07): the finger missing from a later event, a new touch, or 15 s of silence ends it.
-
-   AT REST the strip stands in % (it survives a rotation with no work); it moves in px, because Chrome gives a % transform's
-   animation to the main thread.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The one hand on the strip: slot n is in view when the strip stands at -n widths, and a finger, a tap on Next, a key
+   and the auto-scroll all end in slide(). It knows nothing of React or of books.
+   - A tap slides at once; the app hears of it two frames later (io.turned), when the slide is on the compositor.
+   - A finger takes the page where it is, mid-slide too, and lets go at its own speed (page-motion.js).
+   - Asked again during a slide, the strip goes on from where it is.
+   - A move that isn't clearly sideways belongs to the scroll, and the finger is never taken back.
+   ANDROID CHROME: the first touchmove comes only past the touch slop, so that one move decides the direction, and the
+   page starts under the finger from there. While a page still glides no move can be cancelled; a sideways one turns the
+   page all the same.
+   The system's Back
+   starts at the screen's edges: there the page waits for twice the slop. A stream can die without an end: the finger
+   missing from a later event, a new touch, or 15 s of silence ends it.
+   AT REST the strip stands in %, which survives a rotation; it moves in px, as Chrome animates % on the main thread. */
 
 import { settle, keyframes, fingerSpeed, releaseTo, give, SLOP } from './page-motion.js';
 
 /** Closer than this to a side edge (px), a finger may be the system's Back swipe. */
 const EDGE = 24;
 const SILENT_MS = 15000;
-/** On a whole pixel of the glass: a slide the finger caught stood on a part of one, and its letters were soft while it was held. */
+/** on a whole pixel of the glass, or the letters are soft while the page is held */
 const onPixel = (/** @type {number} */ x) => { const r = window.devicePixelRatio || 1; return Math.round(x * r) / r; };
 
 /**
@@ -81,11 +72,11 @@ export function createPageEngine(io) {
     if (!strip || !plan.ms || io.instant() || typeof strip.animate !== 'function') { rested(); return; }
     if (io.moving) io.moving(true);
     const anim = strip.animate(keyframes(plan), { duration: plan.ms, easing: 'linear', fill: 'both' });
-    // What is already moving goes on from this moment, not from the first frame drawn: no pause under a lifting finger. A tap on a
-    // page at rest waits for that frame, or a reader would miss the start (on the S22 it came 75 ms late, half a page in).
+    // What moves already goes on from this moment, with no pause under a lifting finger. A tap on a page at rest waits
+    // for the first frame, or the start would be missed.
     if (run || !tap) try { anim.startTime = document.timeline.currentTime; } catch (_e) { /* it starts a frame later */ }
-    // Under the animation the strip already stands where it is going: the tab switcher copies the page with no animation, and
-    // Tabs tapped at the end of a slide showed it half a page to the side (S22, 12-22).
+    // Under the animation the strip already stands where it is going: the tab switcher copies the page without the
+    // animation.
     letGo(); park();
     const mine = { anim, plan, end: /** @type {any} */ (0) };
     const done = () => { if (run === mine) rested(); };
@@ -157,7 +148,9 @@ export function createPageEngine(io) {
 
   return {
     start, move, end: lift, cancel,
-    /** Turn a page. @param {'next' | 'prev'} way @param {{ carry?: boolean }} [o] carry: the way back comes along @returns {boolean} */
+    /**
+     * @param {'next' | 'prev'} way @param {{ carry?: boolean }} [o] carry: the way back comes along @returns {boolean}
+     */
     turn(way, o = {}) {
       const to = rest + (way === 'next' ? 1 : -1);
       if (!io.mount(to)) return false;

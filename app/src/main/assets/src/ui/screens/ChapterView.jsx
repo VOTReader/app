@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   ChapterView — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { ListLink } from '../components/UiParts.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -33,8 +29,7 @@ export function ChapterView(props) {
   const inert = !usePageActive();
   const ends = usePageEnds();
   const bodyRef = React.useRef(null);
-  /* The eyebrow ("Book · Chapter N") is what the narrator says before verse 1:
-     the read-along's lead-in (ReadAlongHighlight, 2026-09-22). */
+  /* "Book · Chapter N" is what the narrator says before verse 1: the read-along's lead-in. */
   /* The passage open from the study's notes (NoteCard.jsx). */
   const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
   /* A passage of Matthew itself stands in the words of this book, and says so. */
@@ -53,13 +48,7 @@ export function ChapterView(props) {
     if (!inert && notesWere.current !== notesDrawn) markedWordsDrawn();
     notesWere.current = notesDrawn;
   }, [inert, notesDrawn]);
-  /* C2-C [C2]: this screen said "Matthew" in five places — three of them
-     unconditionally (the hero eyebrow and both bottom-nav cards) and two as a
-     `book.title || 'Matthew'` fallback. It renders whatever `book` it is
-     handed; naming a different book than the one on screen is the
-     misattribution class the corpus audits exist to prevent. One derived
-     label feeds every site, and when a book carries no title the book half is
-     dropped rather than invented. */
+  /* From the book it is given, never a literal "Matthew". Without a title the book's half is left out. */
   const bookLabel = (book && book.title) || '';
   const chapterRef = (n) => bookLabel ? `${bookLabel} ${n}` : `Chapter ${n}`;
   const journal = { card: { type: 'chapter-card', bookId: book.id, chapter: chapter.num, isStudy: true }, from: { sourceLetterTitle: chapterRef(chapter.num), sourceVolumeLabel: 'Study Bible' }, onNavigateToLink, onWriteInJournal };
@@ -84,7 +73,7 @@ export function ChapterView(props) {
     setHighlightedVerses(vs);
     const verseEls = () => vs.map((n) => bodyRef.current && bodyRef.current.querySelector('#v-' + n)).filter(Boolean);   // this page's own: its neighbours have a verse 1 too
     unmark.current = markPlace(verseEls());
-    // A mark on a verse's note, opened from Yours: the note is the place, where it stands on this page (use-dom-annotation-sync goes there).
+    // A mark on a verse's note, opened from Yours: the note is the place (use-dom-annotation-sync goes there).
     const mark = window.navHandoff && window.navHandoff.peek('pendingScrollHlKey');
     const toNote = !!mark && /-[sv]\d+$/.test(mark) && !!bodyRef.current && !!markedBlock(bodyRef.current, mark);
     const timer = setTimeout(() => {
@@ -95,10 +84,8 @@ export function ChapterView(props) {
       if (el) scrollLandingIntoView(el, words, scrollBehavior());
     }, 150);
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
-    // v01-02: the cleanup cancels the fade, so it must also clear the landing: the
-    // anchor only changes with navigation, and this instance is reused (no key) for
-    // the next chapter, where the same verse numbers would light up and the
-    // read-along would seek to them. (BibleChapterView carries the same pair.)
+    // It cancels the fade, so it clears the landing too: this instance is used again for the next chapter, where the
+    // same numbers would light up and the read-along go to them. (BibleChapterView has the same pair.)
     return () => { clearTimeout(timer); clearTimeout(fadeTimer); setHighlightedVerses([]); unmark.current(); };
   }, [surpriseAnchor]);
   // v01-02: a landing belongs to the chapter it landed in, even on a way of moving
@@ -111,17 +98,13 @@ export function ChapterView(props) {
   useMarkAsRead(inert ? false : markAsReadEnabled, onMarkRead, readTrackKey);
   const hasLinks = chapter.links && chapter.links.length > 0;
   const keysOf = (/** @type {any} */ note) => noteKeys(chapter, studyHlKey(book.id + '-' + chapter.num, ''), note);
-  // The verse key builder read-along paints through (sweep v025). Memoized for
-  // the reason BibleChapterView gives: hlKeyFn sits in the dependency arrays of
-  // ReadAlongHighlight's rAF loop, safety-net repaint, tap-to-seek and seek
-  // effects, so a fresh arrow per render re-ran all four on every render.
+  // The read-along's effects depend on this function: a new one at each render would run all four again.
   const studyKeyFn = React.useCallback(
     (bookId, n) => studyHlKey(bookId + '-' + chapter.num, n),
     [chapter.num],
   );
 
-  /* intuit-fix #79: a Bible chapter names itself once its hero has scrolled away (MiniTitleBand, "John 3"); the study
-     chapter has the same band, in its hero's own words: the study's name over "Matthew 3". */
+  /* The chapter names itself in the bar once its hero has scrolled away (MiniTitleBand). */
   const heroRef = React.useRef(null);
   const heroPlace = bookLabel ? bookLabel + ' Study Bible' : 'Study Bible';
   const heroName = (bookLabel || book.title || '') + ' ' + chapter.num;
@@ -134,13 +117,12 @@ export function ChapterView(props) {
     <ScreenLayout
       placeKey={(book && book.id) + '-' + (chapter && chapter.num)}
       navChildren={LibraryNav({
-        // onIndex — NOT onBack. onBack is the in-content back-hint pill.
-        // navBack (screen-routes _navBack): back to the results, or to the page that opened this one; else up to the book.
+        // onIndex, not onBack: that one is the pill in the page. navBack: back to the results or the page that opened
+        // this one, else the book.
         onBack: navBack ? navBack.onBack : onIndex, backLabel: navBack ? navBack.label : book.title,
         arrows: pageArrows(ends),
         reading: true,
-        // Derive from book.id like the verse keys two blocks below — the old
-        // literal 'matthew-' would silently mis-key any future non-Matthew use.
+        // by book.id, as the verses' keys below
         chapterBookmark: (book && chapter) ? { hlKey: 'study:' + book.id + '-' + chapter.num, label: chapterRef(chapter.num) + ' (Study)' } : null,
         onSettings, onHistory, onSearch, theme, onThemeChange,
       })}
@@ -151,19 +133,13 @@ export function ChapterView(props) {
       {/* Plain black, no amber banner (Corbin 2026-11-01), like every reading page. */}
       <header className="hero" ref={heroRef}>
         <div className="hero-content">
-          {/* A02.12: the heading said "Chapter N" under an eyebrow that already said it. It is the chapter's title,
-              as the Bible hero's is (tap it to hide it; the book's subtitle stands in), and the eyebrow names the
-              study edition (A02.2), so it never reads as the plain Matthew. */}
-          {/* r-study (W2h): place "Matthew Study Bible", title "Matthew 1", the chapter's summary in italics under it
-              (tap to hide; the book's subtitle stands in), then Listen and the study-notes switch in words. */}
+          {/* The title is the chapter's own, and the line above names the study edition, so it never reads as the plain Matthew. */}
+          {/* The place, the title, the chapter's summary under it (a tap hides it), then Listen and the study notes' switch. */}
           <HeroPlace>{heroPlace}</HeroPlace>
           <h1 className="hero-title">{pick.title}</h1>
           <HeroHeadings text={showChapterTitle && chapter.title} line={book.subtitle} hidden={titleFocusHidden} setHidden={setTitleFocusHidden} what="summary" />
-          {/* Matthew parity (2026-08-10): the study screen is a Bible chapter
-              too, and the listening desk's title jump can LAND here — a screen
-              you can be sent to by the player had no way to start it. Same
-              pill, same call, same book/chapter as BibleChapterView's; absent
-              when Settings' Bible Audio is off or the edition lacks the book. */}
+          {/* The player's "Open" can lead here, so it can be started here: the same call as BibleChapterView's. None when Bible audio is off or the
+edition lacks the book. */}
           {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, book.id) && (
             <HeroListen {...bibleHero(bibleAudio, book, chapter.num)} />
           )}
@@ -174,9 +150,8 @@ export function ChapterView(props) {
       <div className="page-wrapper">
         {/* data-copy-key: words copied here outside a verse block still name the chapter (utils/passage-copy.js). */}
         <div className="chapter-body" ref={bodyRef} data-copy-key={'study:' + book.id + '-' + chapter.num}>
-          {/* One drawing of a verse, wherever its notes stand. "At the end" (mode "pdf"): a verse with notes ends in a mark that
-              opens them under it, and all of them stand after the chapter. "In the text": they stand under their verse, and the
-              other verses a note belongs to end in the way up to it. */}
+          {/* One drawing of a verse. Notes "At the end" (mode "pdf"): it ends in a mark that opens them, and all stand after the chapter. "In the
+text": they stand under it, and the other verses a note belongs to end in the way up to it. */}
           <div className="verses-block">
             {verses.map((v, vi) => {
               const vHlKey = studyHlKey(book.id + '-' + chapter.num, v.n);
@@ -220,8 +195,7 @@ export function ChapterView(props) {
             <div className="study-panel-group study-further">
               <div className="study-panel-group-title ui-label">Further study</div>
               <div className="study-links ui-group">
-                {/* A page the app has opens here, with the way back; any other opens on the web (utils/study-links.js). A row
-                    of the book's last page names its study (`study`): the site's address for it is no name of ours. */}
+                {/* A page the app has opens here, with the way back; any other on the web (utils/study-links.js). A row of the last page names its study. */}
                 {chapter.links.map((link, i) => {
                   const at = goToScriptureRef ? link.study ? { screen: 'bible-study-index', studyId: link.study } : studyLinkEndpoint(link.url) : null;
                   return <ListLink key={i} title={link.label} href={link.url} onClick={at ? () => goToScriptureRef(at) : undefined} className="study-link" />;
@@ -238,24 +212,9 @@ export function ChapterView(props) {
       {/* Find in this chapter (idea 160): the ⋯ menu's field and the find pill, over the chapter's own blocks. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={book.id + '-' + chapter.num} mainRef={bodyRef} noun="chapter" keyPrefix={'study:' + book.id + '-' + chapter.num + ':'} />}
       <JournalHereMenu {...journal} />
-      {/* Read-along, on the same !inert contract as BibleChapterView and
-          LetterView: the swipe peek renders a REAL ChapterView clone, and two
-          live mounts would fight over the single global
-          ::highlight(vot-reading) registration.
-
-          ITS OWN hlKeyFn, and that is the whole of the wiring risk here. This
-          screen keys verses `studyHlKey(book.id + '-' + chapter.num, n)`; a
-          mount handed the Bible key fn would look up 'bible:matthew:1:1'
-          against a DOM that only ever carries 'study:matthew-1:1', paint
-          nothing, and read exactly like the missing timings this mount exists
-          to stop looking like. BRM already ships all 28 Matthew chapters.
-
-          Whether the timings belong to the recording playing is resolved
-          inside ReadAlongHighlight, from the track's own KEY, proved against the
-          manifest row that key names — NOT from the asset name, which is what
-          section 12 removed because it cannot see an edition whose assets are
-          Drive ids. This screen only says which book and which chapter are on
-          the page. */}
+      {/* Only on the page being read (!inert): two would fight over ::highlight(vot-reading). With its OWN key function: this screen's verses
+are 'study:matthew-1:1', and the Bible's keys would paint nothing. Whether timings belong to the recording playing is settled inside,
+by the track's key. */}
       {!inert && bibleAudio && (
         <ReadAlongHighlight
           volKey={bibleAudio.volKey}

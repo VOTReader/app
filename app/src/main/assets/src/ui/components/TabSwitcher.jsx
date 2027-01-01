@@ -1,37 +1,18 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   TabSwitcher — every open tab as a card, over the page
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-d.js. App keeps <TabSwitcher/> mounted; it draws
-   nothing until the tabs button opens it (utils/tab-switcher-state.js).
-   Lane tabs, 2026-12-22; it replaces TabsOverview and TabActionSheet.
-
-   A CARD is the whole screen its tab was left on (utils/page-picture.js), in
-   the screen's own shape, with the page's name and collection under it.
-   Nothing lies on the picture. The one you came from has a gold ring.
-
-   THE MOTION is the point. The page you are on shrinks into its card, and the
-   card you tap grows back into the page. What moves is a full-size copy of the
-   picture (the hero), and only its transform, so the browser's compositor
-   carries it while the main thread draws the other cards, or the page beneath.
-   Three things follow:
-     - opening touches nothing under the switcher: the page keeps its place,
-       its bars and its layout, and is there again the moment this goes;
-     - a tap starts the hero FIRST and changes the tab a frame later. Changing
-       it draws a whole page, and doing that first is what made a tap feel
-       late;
-     - the hero stays on top until the page under it stands (its text loaded,
-       its place found), so no blank page is ever seen.
-
-   HANDS: tap opens. A sideways swipe or the × closes, and Undo brings it back.
-   Hold lifts a card to move it (the list scrolls near its edges); let go
-   without moving and its actions open. Those are also on right-click, on the
-   menu key, and on a button a screen reader finds. Delete closes the card in
-   focus, the arrows walk from card to card.
-
-   MANY TABS: only the cards near the screen are drawn (see `near`), a few
-   milliseconds of them a frame, nearest first. The last dozen that left it
-   keep their pictures: going back up the list finds them there.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Every open tab as a card, over the page. Always mounted; it draws nothing until the tabs button opens it
+   (utils/tab-switcher-state.js).
+   A CARD is the whole screen its tab was left on (utils/page-picture.js), its name under it. The one you came from has
+   a gold ring.
+   THE MOTION: the page shrinks into its card, and the tapped card grows back into the page. What moves is a full-size
+   copy of the picture (the hero), and only its transform, so the compositor carries it while the main thread draws the
+   rest. So:
+   - opening touches nothing under the switcher: the page is there again the moment this goes;
+   - a tap starts the hero FIRST and changes the tab a frame later, as drawing a whole page first would feel late;
+   - the hero stays on top until the page under it stands, so no blank page is ever seen.
+   HANDS: tap opens. A sideways swipe or the × closes, with Undo. Hold lifts a card to move it; let go without moving,
+   and its actions open, as on right-click, the menu key, and a button for a screen reader. Delete closes the card in
+   focus, the arrows walk.
+   MANY TABS: only the cards near the screen are drawn (see `near`), a few milliseconds a frame, nearest first. The last
+   dozen that left it keep their pictures. */
 
 import { ActionSheet } from './SelectField.jsx';
 import { BarMenu, utilityNav } from './RootNav.jsx';
@@ -71,8 +52,10 @@ function move(el, frames, opts) {
 /** @param {() => void} fn */
 const afterPaint = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
 
-/** The browser may still send a click for a finger that held, dragged or swiped, to whatever lies there by then (the sheet
- *  that just opened): that one click goes nowhere. */
+/**
+ * After a hold, a drag or a swipe the browser may still send a click, to whatever lies there by then: that one goes
+ * nowhere.
+ */
 function eatClick() {
   const stop = (/** @type {Event} */ ev) => { ev.preventDefault(); ev.stopPropagation(); off(); };
   const off = () => { document.removeEventListener('click', stop, true); clearTimeout(t); };
@@ -142,7 +125,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
     const card = (id) => (grid.current ? grid.current.querySelector(`[data-tab="${id}"]`) : null);
     /** @param {string} id @returns {HTMLElement | null} */
     const pic = (id) => { const c = card(id); return c ? c.querySelector('.tab-tile-pic') : null; };
-    /** The picture a card shows. One from an older build's stylesheet is not shown when TabStage can draw the page anew. @param {any} t */
+    /** Not one from an older build's stylesheet when TabStage can draw the page anew. @param {any} t */
     const shown = (t) => { const p = pictureOf(t); return p && (sameStyles(p) || !canDrawInBackground(t)) ? p : null; };
     const bars = () => (now.current.active && now.current.active.screen === 'audio-library' ? [] : appBars());
     const size = (/** @type {HTMLElement} */ host, /** @type {number} */ scale) => host.style.setProperty('--pic-scale', String(scale));
@@ -286,11 +269,11 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       stageLights(true, r);
       a.finished.then(() => afterPaint(() => { if (e.hero === h) { h.el.remove(); e.hero = null; } }), () => {});
     } else move(L, [{ opacity: 0 }, { opacity: 1 }], { duration: 160 }).finished.then(() => {}, () => {});
-    // The phone turned: the page lies anew, so it is taken again, and its new picture has TabStage draw the others anew.
-    // By the width alone: a keyboard up for a tab's name takes only height.
+    // The phone turned: the page is taken again, and TabStage draws the others anew. By the width alone: a keyboard
+    // takes only height.
     const again = () => { const { active: on, look: as } = now.current; const had = pictureOf(on); if (had && had.w !== glassW() && !e.busy) takeLive(on, as); };
     /** @type {any} */ let turned = null;
-    // Turned back, every other card has its page as it lay before: TabStage draws one at a time, and among many tabs the last waits long.
+    // Turned back, every other card has its page as before: TabStage draws one at a time.
     /** @type {Map<string, any>} */ const lay = new Map();
     const back = () => {
       for (const t of now.current.tabs) {
@@ -321,10 +304,11 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       else if (Math.abs(a.left - r.left) > 0.5 || Math.abs(a.top - r.top) > 0.5) move(c, [{ transform: `translate(${a.left - r.left}px, ${a.top - r.top}px)` }, { transform: 'none' }], { duration: GLIDE_MS, fill: 'none' });
     }
     e.paint();
-    // The page of a tab that came on screen under the switcher (Home in place of the last tab, one brought back after the phone was turned) is there to be taken.
+    // A tab that came on the screen under the switcher (Home in place of the last one, one brought back) is there to be
+    // taken.
     const wants = () => { const p = pictureOf(active); return !p || p.w !== glassW(); };
     if (active && wants()) whenPageStands(() => { if (now.current.active && now.current.active.id === active.id && wants()) takeLive(active, now.current.look); });
-    // The button that closed the last tab is gone with it: the focus is on the card left, not on the page behind.
+    // The last tab's button is gone with it: the focus is on the card left, not on the page behind.
     if (blank) afterPaint(() => { const b = grid.current && /** @type {HTMLElement | null} */ (grid.current.querySelector('.tab-tile-open')); if (b && !(trapRef.current && trapRef.current.contains(document.activeElement))) b.focus({ preventScroll: true }); });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the list and the tab on screen are what it follows
   }, [tabs, activeTabIdx]);
@@ -339,7 +323,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
     const commit = () => {
       const at = now.current.tabs.findIndex((t) => t.id === id); if (at < 0) return;
       const held = !!c && c.contains(document.activeElement);
-      // Drawn at once: a card tapped or closed in the same frame counts its place in the list as it is now.
+      // Drawn at once: a card tapped in the same frame counts its place in the list as it is now.
       note(); ReactDOM.flushSync(() => now.current.actions.closeTab(at));
       if (held) afterPaint(() => { const n = cards()[Math.min(at, cards().length - 1)]; const b = n && /** @type {HTMLElement | null} */ (n.querySelector('.tab-tile-open')); if (b) b.focus({ preventScroll: true }); });
     };

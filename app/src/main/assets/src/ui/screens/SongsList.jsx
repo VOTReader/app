@@ -1,10 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SongsList — every list of Songs, one page for all of them (Corbin 2026-12-24)
-   ═══════════════════════════════════════════════════════════════════════
-   The strip in the bar is the list's name and the way to the next one: Folk, Country, Rock ... The list before it peeks in
-   at the left, the arrow at its end shows them all. Under it Play all, Shuffle and the list's size (what Download would
-   take, SongsDownload), then what it can be narrowed by, then its songs. A reader's own songs, one letter's songs, one person and
-   finding are the same page. */
+/* Every list of Songs, one page for all: the strip with the list's name and its neighbours, then Play all, Shuffle and
+   the list's size (SongsDownload), what it can be narrowed by, and its songs. A reader's own songs, one letter's, one
+   person and finding are the same page. */
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { nearFound } from '../../utils/list-find.js';
@@ -66,8 +62,9 @@ function PickSheet({ title, options, value, onPick, onClose }) {
 }
 
 /**
- * A list's name among its neighbors: they slide under the bar, the one before it peeking in at the left, and the arrow at
- * the end shows them all. One that stands alone (a letter's songs) is a plain title. @param {{ v: string, onGo: (v: string) => void }} props
+ * The name among its neighbours, the one before peeking in, the arrow at the end showing all. One that stands alone is
+ * a plain title.
+ * @param {{ v: string, onGo: (v: string) => void }} props
  */
 export function SongsStrip({ v, onGo }) {
   const group = groupOf(v), places = placesIn(group), at = places.findIndex((p) => p.v === v);
@@ -95,8 +92,10 @@ export function SongsStrip({ v, onGo }) {
   );
 }
 
-/** The playlists kept on this phone by name, over the songs themselves: how far each has got, and what joined it since.
- *  The x takes one off this list; its songs stay. @param {{ library: any, onPush: (f: any) => void }} props */
+/**
+ * The playlists kept here by name: how far each is, what joined since. The × takes one off this list; its songs stay.
+ * @param {{ library: any, onPush: (f: any) => void }} props
+ */
 function KeptPlaylists({ library, onPush }) {
   const keep = useSongKeep();
   const rows = keptSets(library);
@@ -221,8 +220,11 @@ export function SongsFindField({ value, onChange }) {
   return <div className="sg-bar-find" ref={ref}><h1 className="sr-only">Find a song</h1><ListSearch label="Find a song" placeholder="Song, letter, line or person" value={value} onChange={onChange} /></div>;
 }
 
-/** What is found: people, lists, then songs: the ones of just that name first, the ones that sing what is typed, with the line, and the ones
- *  of a letter that says it. @param {{ query: string, onPush: (f: any) => void }} props */
+/**
+ * People, lists, then songs: those of just that name, those that sing what is typed, with the line, those of a letter
+ * that says it.
+ * @param {{ query: string, onPush: (f: any) => void }} props
+ */
 export function SongsFind({ query, onPush }) {
   const near = useNear(), q = query.trim(), letters = typeof window.__votCorpus !== 'undefined' ? window.__votCorpus.getVersion() : 0;
   const line = lineOf(q), sings = useStoreVersion(SongLines);

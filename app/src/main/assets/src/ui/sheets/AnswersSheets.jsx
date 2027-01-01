@@ -1,21 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AnswersSheets — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The Answers landing's sheets (AOGCG final design f03, f12, O1, O4):
-
-     MoreQuestionsSheet  "What does The Lord say about…", the 12 questions
-     CommandmentSheet    one commandment: the site's heading, the NKJV verse,
-                         its topics in the site's order
-     AboutSheet          the site's "My wiki:About" page, its Sister Sites,
-                         Site Promotion and Trumpet Call card, word for word
-     ChartViewer         a chart, pinch and double-tap to zoom (offline: the
-                         images are precached)
-
-   Each is the kit sheet (.select-sheet, SheetHandle, useFocusTrap, the
-   modal registry for Escape and Android Back), one at a time: the
-   landing holds which one is open in its module memory, so Back from a
-   topic opened here comes back to the sheet (U5).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The Answers landing's sheets: MoreQuestionsSheet (the 12 questions), CommandmentSheet (the site's heading, the verse,
+   its topics), AboutSheet (the site's own page, word for word), ChartViewer. One at a time: the landing remembers which
+   is open, so
+   Back from a topic
+   opened here comes back to it. */
 
 import { ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
 import { ANSWERS_QUESTIONS, SEP, NBSP, answersRowSub, answersSizeWords, answersDomain, answersMediaSource, answersSisterRow, answersCopiedOn, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
@@ -27,13 +14,10 @@ import { byHand } from '../../utils/device-word.js';
 const ansSheetOf = (/** @type {HTMLElement} */ t) => /** @type {HTMLElement | null} */ (t.closest('.select-sheet'));
 
 /**
- * The kit sheet in the Answers dress: × close at the left of the sticky head, then the head's own
- * words; `tall` fills the screen under the top bar (Text Size 2+, About, the viewer).
+ * The app's sheet in the Answers dress; `tall` fills the screen under the bar.
  * @param {{ label: string, head?: any, tall?: boolean, viewer?: boolean, onClose: () => void, children?: any }} props
  */
 export function AnsSheet({ label, head, tall, viewer, onClose, children }) {
-  // hooks-1: Escape and Android Back reach the sheet through the modal registry (topmost first), not the
-  // retired window.__closeSheet slot.
   useModalRegistry({ id: 'ans-sheet:' + React.useId(), dismiss: onClose });
   const trapRef = useFocusTrap(true);
   return ReactDOM.createPortal(
@@ -53,7 +37,7 @@ export function AnsSheet({ label, head, tall, viewer, onClose, children }) {
 }
 
 /**
- * O1: the twelve questions (ours), each opening its topic.
+ * The twelve questions (ours), each opening its topic.
  * @param {{ byId: Map<string, any>, meta: any, onOpenTopic: Function, onSurprise?: () => void, onClose: () => void, tall?: boolean }} props
  */
 export function MoreQuestionsSheet({ byId, meta, onOpenTopic, onSurprise, onClose, tall }) {
@@ -74,12 +58,11 @@ export function MoreQuestionsSheet({ byId, meta, onOpenTopic, onSurprise, onClos
 }
 
 /**
- * f03: one commandment. The title is the site's sidebar heading word for word (C13), without its number
- * (WA2, a-cmd: "4 of 10" sits in the head); the verse is the app's NKJV, its quotation marks drawn by CSS so a
- * copy carries the words alone, then the reference (data-copy-ref: "Exodus 20:13 (NKJV)", whatever Settings
- * picks). With onStep, the foot steps to the commandment before and after without closing the sheet.
+ * One commandment: the site's heading word for word, without its number ("4 of 10" is in the head); the verse is the
+ * NKJV, its quotation marks by CSS so that a copy has the words alone. With onStep the foot goes to the one before and
+ * after.
  * @param {{ shelf: any, meta: any, onOpenTopic: Function,
- *   onGoToRef?: Function, onStep?: (n: number) => void, onClose: () => void, tall?: boolean }} props
+ * onGoToRef?: Function, onStep?: (n: number) => void, onClose: () => void, tall?: boolean }} props
  */
 export function CommandmentSheet({ shelf, meta, onOpenTopic, onGoToRef, onStep, onClose, tall }) {
   const cmd = shelf.commandment;
@@ -133,8 +116,8 @@ function linkSub(url) {
 }
 
 /**
- * f12: the site's About page, its Sister Sites (9), Site Promotion and Trumpet Call card, word for word
- * (ANSWERS_SITE_META), then the copyright, the captured date and which words are the app's.
+ * The site's About page, its Sister Sites, Site Promotion and Trumpet Call card, word for word (ANSWERS_SITE_META),
+ * then the copyright, the date it was taken, and which words are the app's.
  * @param {{ site: any, onOpenTopic: Function, onClose: () => void }} props
  */
 export function AboutSheet({ site, onOpenTopic, onClose }) {
@@ -200,9 +183,8 @@ const DOUBLE_TAP_ZOOM = 2.5;
 const TAP_SLOP = 8;
 
 /**
- * O4: a chart in a tall sheet. Pinch and pan live on the stage only (the page's own pinch stays
- * off); a double tap zooms to 2.5x at the finger, or back out; a mouse wheel zooms at the cursor and the
- * stage's keys zoom (+ - 0) and pan (arrows) (idea audit 10-23, s28.5). The image is precached.
+ * Pinch, pan, double tap (2.5x at the finger, or back out), the wheel, and the stage's keys (+ - 0, arrows), on the
+ * stage only.
  * @param {{ chart: { title: string, src: string }, onClose: () => void }} props
  */
 export function ChartViewer({ chart, onClose }) {
@@ -217,7 +199,7 @@ export function ChartViewer({ chart, onClose }) {
     /** @type {Map<number, { x: number, y: number }>} */
     const pts = new Map();
     let pinch = null, pan = null, lastTap = 0;
-    // the picture stays over the stage: no edge pulled inside it while there is more beyond; smaller than the stage, it stands in its middle
+    // No edge is pulled inside the stage while there is more beyond; a smaller picture stands in the middle.
     const hold = (/** @type {number} */ at, /** @type {number} */ size, /** @type {number} */ room, /** @type {number} */ from) => (
       size > room ? Math.min(-from, Math.max(room - size - from, at)) : (room - size) / 2 - from);
     const apply = () => {

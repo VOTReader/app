@@ -1,13 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   HistoryEntryCard — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 /** The Study Bible's name for a visit to it, '' for any other place. @param {any} entry */
 export const studyBibleOf = (entry) => (entry.type === 'chapter' && entry.bookId === 'matthew' ? 'Matthew Study Bible' : '');
 
-/* `chip` is the shared reading chip (components/ReadingMinChip.jsx), passed
-   in rather than derived here: the corpus lookup it needs belongs to the
-   screen, which can resolve one book per render instead of one per row. */
+/* `chip` (ReadingMinChip.jsx) is passed in: the screen resolves a book once per render, not once per row. */
 import { calendarDaysAgo, timeAgo } from '../../utils/dates.js';
 import { ListRow, whole } from './UiParts.jsx';
 import { itemNumber } from '../../utils/item-noun.js';
@@ -20,16 +14,13 @@ import { apostrophes, chapterHeading } from '../../utils/chapter-heading.js';
 export const headingOf = (entry) => chapterHeading(entry.bookId, entry.chapterNum) || apostrophes(entry.chapterTitle || '');
 
 /**
- * How a History row names a place, shared with the Read tab's Continue and the Library's Recently read
- * (continueLabel), so the three say the same words (visual2-8). A letter's number takes its collection's own noun:
- * "Entry 31" in Words To Live By, and no number for an Answers topic, whose number is only its place in the file
- * (reader-behaviour-n3, audit 11-23).
- * A Bible chapter is "John 3" there and here, with its heading in the line under it. Matthew stands in the app twice, so
- * the Study Bible's says so: both were "Matthew 5".
+ * How a History row, Continue and Recently read name a place. A letter's number takes its collection's noun ("Entry
+ * 31"); an Answers topic has none, as its number is only its place in the file. A Bible chapter is "John 3"; the Study
+ * Bible's Matthew says so.
  * @param {any} entry
  * @returns {{ title: string | null, label: string, num: string | null, fallback: string }}
- *   title: the place's own title (null when it has none); label: its collection, book or study ('' when unknown);
- *   num: "Letter 4", "Part 3", "Section Five" or "Chapter 23" (null for an Answers topic); fallback: what stands in for no title.
+ * title: the place's own title (null when it has none); label: its collection, book or study ('' when unknown);
+ * num: "Letter 4", "Part 3", "Section Five" or "Chapter 23" (null for an Answers topic); fallback: what stands in for no title.
  */
 export function historyEntryWords(entry) {
   const isLetter = entry.type === 'letter';
@@ -38,18 +29,14 @@ export function historyEntryWords(entry) {
   // A Bible chapter is named as readers name it, "John 3", its heading in the line under it.
   if (!isLetter && !isStudy && entry.bookTitle && n) return { title: chapterName(entry.bookTitle, n), label: [studyBibleOf(entry), headingOf(entry)].filter(Boolean).join('\u00a0· '), num: null, fallback: '' };
   const col = isLetter && entry.volumeScreen && typeof COL_BY_INDEX_SC !== 'undefined' ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
-  // A letter goes by the name and number it has now: a new letter before it moves its number, and the author may rename it.
-  // A study's page is what the page says of itself: "Section Five", "Chapter 13", not "Part 5" of a study in three parts.
+  // By the name and number it has NOW: a new letter moves the numbers, and the author may rename one. A study's page is
+  // what it says of itself
+  // ("Section Five", "Chapter 13").
   const now = col ? placeName({ kind: 'letter', col: col.volKey, id: entry.letterId })
     : isStudy && entry.studyId ? placeName({ kind: 'study', studyId: entry.studyId, chapterId: entry.studyChapterId }) : null;
   const title = (now && now.title) || (isLetter ? entry.letterTitle : entry.chapterTitle) || null;
-  /* C2-C [C2]: the collection line used to END at 'Volume Two' — every letter
-     row the registry could not resolve was labelled Volume Two on a screen
-     whose whole job is telling you what you read. Resolve through the
-     registry first (every row written since `volumeScreen` shipped carries
-     it); legacy rows carry only the numeric `volume`, which is a RECORDED
-     datum, not a guess, so 1 and 2 still name themselves. Anything left
-     shows no collection line at all rather than a confident wrong one. */
+  /* By the registry; an old row has only the numeric `volume`, which was recorded, so 1 and 2 name themselves. Anything
+     else shows no collection, never a wrong one. */
   const legacyVol = entry.volume === 1 ? 'Volume One' : entry.volume === 2 ? 'Volume Two' : '';
   const label = (isStudy
     ? (now && now.title && now.collection) || studyTitleParts(entry.studyTitle).head   // as its page says above its title
@@ -59,9 +46,8 @@ export function historyEntryWords(entry) {
 }
 
 /**
- * Where the read tracker files a History entry: its source (a Bible book's id, or a collection's readKey), the item in
- * it, and the record's key ("v1:genesis:17"). null for a study part (its index has no progress) and a legacy letter
- * row without its collection.
+ * Where the read tracker files it: source, item, key ("v1:genesis:17"). null for a study part and an old letter row
+ * without its collection.
  * @param {any} entry
  * @returns {{ sourceId: string, itemKey: any, key: string | null } | null}
  */
@@ -85,12 +71,8 @@ export function HistoryEntryCard({ entry, onSelect, chip = null, onRemove = null
   const fallback = words.fallback;
   // An untitled row whose stand-in holds its collection's name does not print that name twice.
   const cardLabel = title || !fallback.startsWith(words.label) ? words.label : '';
-  /* Mock v2 l-hist: one row per place (rule 12): the title, then one meta line "Volume One · Letter 1 · 40% read ·
-     5 min ago". The time stood at the right and took a third of the row from the title, which wrapped to three lines
-     (2026-12-23); a day that is past says itself in the heading over its rows, so they do not repeat it. An untitled row already says "John 3" as its title, so it names no number twice; an
-     unresolvable collection drops out of the line instead of printing '' (or 'undefined'). A day's repeats of a
-     reading are one row (HistoryScreen folds them). Half-baked 23 (main 66daf0de7): no visit count, no time estimate;
-     the chip is the tracker's "N% read" / "Read". */
+  /* The title, then one line "Volume One · Letter 1 · 40% read · 5 min ago"; the day stands in the heading above. An
+     untitled row is named by its number already, and a collection that can't be resolved drops out. */
   const numLabel = title ? words.num : null;
   const parts = [
     cardLabel ? <span key="l" className="history-entry-label">{cardLabel}</span> : null,

@@ -1,18 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   VolumeLetterIndex — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The contents page of every volume and collection (the seven Volumes,
-   Timothy, the Little Flock, The Lord's Rebuke, both parts of Words To Live
-   By, The Blessed, The Holy Days): one component, thirteen routes.
-
-   Built from the UI pass's parts as a study's contents page is (vot-ui,
-   2026-11-15): the contents hero with Listen in it, the card that says where
-   the reader is (once a letter has been read), then one grouped list. A row is the letter's number in gold down the left edge
-   (12-22: it was words in the meta line, and a list of 60 could not be scanned for one), its name, and one line of
-   facts under it, the date and the reading time. A collection without dates (Words To Live By, 149 and 203 entries) has
-   its reading time at the row's end, so a row is one line; where nearly every entry takes the same, the list says it once and a
-   row only what differs. Its longer recordings are on Listen's page of it ("In longer sittings"), not here. What has been read is not marked here (Corbin 12-22: no
-   "29 of 29 read", no check beside a letter); Settings > Reading progress has it, letter by letter. */
+/* The contents page of every volume and collection: the hero with Listen, where the reader is (once a letter has been
+   read), one list. A row: the number down the left edge, the name, the date and the reading time; without dates the
+   time stands at the row's end, and where nearly all take the same the list says it once. What has been read isn't
+   marked here (the owner's choice): Settings > Reading progress has it. Longer recordings are on Listen's page. */
 
 import { readingChipWpm, readingMinChip, usualMinutes } from './ReadingMinChip.jsx';
 import { ContentsHero, ListGroup, ListRow, NextCard } from './UiParts.jsx';
@@ -37,8 +26,7 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
   // The letter the reader is in is on the screen on the way in.
   useReadersRow(pageRef, volumeTitle, currentLetter, { drawn: !!React.useContext(BgDrawContext) });
 
-  // "N min" in a row's facts, or "N% read · M min left" for one the reader is part way through
-  // (the one shared chip, components/ReadingMinChip.jsx, keyed as the tracker records).
+  // "N min", or "N% read · M min left" (ReadingMinChip.jsx).
   const _wpm = readingChipWpm();
   const dated = letters.some((l) => !!letterDate(l.date));
   const usual = dated ? 0 : usualMinutes(letters, _wpm);

@@ -1,26 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AudioPlayerBar — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   THE app-wide mini-player: one fixed bar docked at the bottom, mounted
-   once (AppShellOverlays) and self-subscribing — no props, no owner, no
-   state threaded through App(). It reads the AudioPlayer store through
-   useSyncExternalStore (same contract as StorageHealthBanner), so a time
-   tick re-renders this bar and nothing else.
-
-   Renders NOTHING when the store is idle, which is the normal state: the
-   bar exists only while a letter is actually streaming. While it IS on
-   screen the body carries `audio-bar-open`, and :root carries the bar's
-   measured height (--audio-bar-h), which is how the reading surface
-   (.screen-scroll) and every control docked above it reserve room for it —
-   see the AUDIO PLAYER section of app.css.
-
-   The shape is the player brief's (2026-10-22, 3a and 3g; pictures
-   $SWARM/calls/player-mockups/01-04): 64 px at 100% text, a 3 px progress
-   line for a top edge, a type mark (the cover for a song, a book for the
-   rest), the title and one line under it, then Back 10 (the skip step) / Play / Close for
-   spoken word and Play / Next / Close for a song. No seek, previous or pull
-   tab on the bar: seeking lives in the listening controls the bar opens.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* THE mini player: one bar at the bottom, mounted once (AppShellOverlays), with no props: it reads the AudioPlayer
+   store itself, so a tick renders this bar and nothing else. Idle, it draws nothing. On the screen, the body has
+   `audio-bar-open` and
+   :root its measured
+   height (--audio-bar-h), by which the page and everything docked above it make room (AUDIO PLAYER in app.css). No seek
+   here: that is in the player it opens. */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { displayPartLabel, queuePlace, queuePlaceOnPhone, songIdOfKey } from '../../utils/audio-track.js';
@@ -42,8 +25,7 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { IconFrame } from './UiIcon.jsx';
 
 /**
- * Offline, the player plays a unit of the queue when some reading of it is on the phone (playableNow, the rule its
- * offline skip and _downloadedReading follow); a unit with no key plays when its own file is.
+ * Offline, a unit plays when some reading of it is on the phone (playableNow); one without a key when its own file is.
  * @param {any[]} unit @returns {boolean}
  */
 function unitOnPhone(unit) {
@@ -59,18 +41,14 @@ export const STOPPED_TOAST_ID = 'vot-toast-audio-stopped';
 const UNDO_MS = 5000;
 
 /**
- * A screen where audio does not play (Corbin 2026-10-22 23:5x: "Audio should not play in those two screens", the
- * Garden and the Scripture Web): entering it pauses the player where it is. The bar hides over it (app.css cz5) and
- * is back on leaving, paused at the same spot, one tap from resuming; nothing resumes by itself.
+ * In the Garden and the Scripture Web nothing plays (the owner's choice): entering pauses the player, the bar hides,
+ * and on leaving it is back, paused at the same place.
  */
 export function useNoAudioHere() {
   React.useEffect(() => { AudioPlayer.pauseIfPlaying(); }, []);
 }
 
-/**
- * Close (brief 3a): stop now, and say so with an Undo for 5 s that brings the session back where it was. Toasts
- * share one spot, and this one carries an action, so any other toast up steps aside.
- */
+/** Stops now, with an Undo for 5 s that brings the session back. */
 function closeWithUndo() {
   const token = AudioPlayer.stopWithUndo();
   if (!token) return;
@@ -80,8 +58,7 @@ function closeWithUndo() {
 export const SKIPPED_TOAST_ID = 'vot-toast-audio-skipped';
 
 /**
- * A 5 s toast whose one button puts things back. Toasts share one spot, and this one carries an action, so any
- * other toast up steps aside.
+ * A toast whose one button puts things back. There is one place for toasts, so any other steps aside.
  * @param {string} id @param {string} text @param {string} label @param {() => void} onUndo
  */
 function undoToast(id, text, label, onUndo) {
@@ -89,9 +66,8 @@ function undoToast(id, text, label, onUndo) {
 }
 
 /**
- * The bar's swipe left / right (brief 3a): the next or previous item, as the full player's buttons do, with a 5 s
- * "Back to Christmas 3:25" that returns to the item and the place it left. Nothing after the last item: the swipe
- * does nothing rather than end the session (Close is the way to end it, and has its own Undo).
+ * A swipe left or right: the next or previous, with a 5 s "Back to Christmas 3:25". After the last one it does nothing:
+ * ending the session is Close.
  * @param {1 | -1} dir @returns {boolean} whether it moved
  */
 export function skipWithUndo(dir) {
@@ -120,7 +96,7 @@ export function skipWithUndo(dir) {
   return true;
 }
 
-/** A light tick under the finger as a swipe lands: the phone's own haptic on the APK, a 10 ms buzz on the web. */
+/** A light tick as a swipe lands: the APK's haptic, or 10 ms of buzz on the web. */
 function tick() {
   try {
     if (typeof PlatformBridge !== 'undefined' && PlatformBridge.isAndroid) PlatformBridge.haptic(0);
@@ -128,7 +104,7 @@ function tick() {
   } catch (_e) { /* no haptics here */ }
 }
 
-/** Past this a touch is a swipe, not a tap; past SWIPE_PX (or a quick flick past FLICK_PX) the swipe acts. */
+/** past this a touch is a swipe; past SWIPE_PX, or a quick flick past FLICK_PX, it acts */
 const SLOP_PX = 10;
 const SWIPE_PX = 64;
 const FLICK_PX = 24;
@@ -183,9 +159,8 @@ function CloseGlyph() {
 }
 
 /**
- * The bar after the queue ran out (player brief 3g "Ended", picture 02 "Finished"): "Finished · Volume One" and "All 30
- * recordings played", or "Today's listening is done" for a plan's portion, with Replay and ✕, for 10 s. Nothing on it
- * opens the player: there is nothing playing to control.
+ * After the queue ran out: "Finished · Volume One", or "Today's listening is done" for a plan, with Replay and ✕, for
+ * 10 s.
  * @param {{ fin: { queue: any[], label: string, portion: boolean, title: string }, barRef: any }} props
  */
 function FinishedBar({ fin, barRef }) {
@@ -193,7 +168,7 @@ function FinishedBar({ fin, barRef }) {
   const last = queue[queue.length - 1] || {};
   const songId = songIdOfKey(last.key);
   const n = queuePlace(queue, queue.length - 1).of;
-  // A run that crossed into other collections (the site order continues by itself) is named by none of them.
+  // One that crossed into other collections is named by none of them.
   const crossed = !!queue[0] && queue[0].sub !== last.sub;
   const name = fin.portion || crossed ? '' : fin.label || (n < 2 ? fin.title : '');
   const head = fin.portion ? 'Today’s listening is done' : 'Finished';
@@ -225,25 +200,22 @@ function FinishedBar({ fin, barRef }) {
 
 export function AudioPlayerBar({ hidden = false } = {}) {
   useStoreVersion(AudioPlayer);
-  // The song skin says "Not on this phone" the moment the signal goes (and stops when it returns): the player only
-  // re-renders the bar on its own events, so the bar listens for online/offline itself. It also re-reads the keep
-  // store, so a song kept while it plays stops saying so.
+  // Listens for online and offline itself, as the player renders it only on its own events; and to the store of kept
+  // songs.
   const online = useSongsOnline();
   useStoreVersion(SongKeep);
   const st = AudioPlayer.getState();
   const open = st.status !== 'idle';
-  // The end of the order (player brief 3g "Ended"): the bar stays 10 s as Finished, with Replay. It never vanishes silently.
+  // 10 s as Finished: the bar never just vanishes.
   const fin = open ? null : AudioPlayer.finished();
   const finShown = !!fin;
-  // The Listen root's Continue card is the player there (listen.html au-root): no second bar under it.
+  // On the Listen root the Continue card is the player: no second bar under it.
   const shown = !hidden && (open || finShown);
   const [managerOpen, setManagerOpen] = React.useState(false);
   const barRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  // Swipes on the bar (brief 3a), each with a button that does the same: left / right = Next / Previous (the full
-  // player's), down = Close, up = open the player (the bar's tap). A swipe's own click never counts as a tap.
+  // Swipes, each with a button that does the same: left and right = Next and Previous, down = Close, up = the player.
   const drag = React.useRef(/** @type {{ id: number, x: number, y: number, t: number, axis: string | null } | null} */ (null));
-  // When the last swipe ended: only the click that lands right after it is the swipe's own. A flag kept until the
-  // next click ate the next keyboard Enter on the bar when a swipe ended with no click at all (S22, pl-l2b).
+  // Only the click right after a swipe is the swipe's own. A flag kept until the next click would eat a later Enter.
   const swipedAt = React.useRef(0);
   const settle = () => {
     const el = barRef.current;
@@ -297,19 +269,15 @@ export function AudioPlayerBar({ hidden = false } = {}) {
     e.preventDefault();
   };
 
-  // The one side effect this component owns. Kept above the early return so
-  // the hook order is stable, and it removes the class on unmount as well as
-  // on idle — a stale `audio-bar-open` would leave every screen padded for a
-  // bar that isn't there.
+  // Above the early return, and it takes the class off on unmount and when idle: left on, every screen would keep room
+  // for no bar.
   React.useEffect(() => {
     if (typeof document === 'undefined' || !document.body) return undefined;
     document.body.classList.toggle('audio-bar-open', shown);
     return () => document.body.classList.remove('audio-bar-open');
   }, [shown]);
 
-  // The bar grows with Text size (brief 3a), so the dock reads its real height rather than a constant: the rows
-  // above it (pills, toasts, the reading text's end) stand on it. The system inset under it is the dock floor's,
-  // not the bar's, so the bottom padding's share of it comes off.
+  // The bar grows with the text size, so its real height is measured, without the phone's own inset.
   React.useLayoutEffect(() => {
     const el = barRef.current;
     const root = typeof document !== 'undefined' ? document.documentElement : null;
@@ -326,19 +294,15 @@ export function AudioPlayerBar({ hidden = false } = {}) {
     return () => { if (ro) ro.disconnect(); root.style.removeProperty('--audio-bar-h'); };
   }, [shown, finShown]);
 
-  // Closing playback also closes its controller. It avoids leaving a modal
-  // mounted around an intentionally discarded queue when stop() is invoked
-  // from a headset, a native callback, or the mini-player's close control.
+  // When playback ends from elsewhere (a headset, the close button), the open player goes too.
   React.useEffect(() => {
     if (!open) setManagerOpen(false);
   }, [open]);
-  // The Listen root's Continue card opens the full player through here: the bar is hidden there, its sheet is not.
+  // The Listen root's Continue card opens the full player through here.
   React.useEffect(() => onFullPlayerRequest(() => { if (AudioPlayer.getState().status !== 'idle') setManagerOpen(true); }), []);
 
-  // U10.2 (UX sweep 2026-10-22): a recording that has not started yet (no length, the clock still at its start)
-  // says Loading… on line 2, and Still loading past STILL_LOADING_MS (8 s, brief 3g) with Cancel beside it: on a
-  // slow network the bar read 0:00 beside a Pause for 20 to 30 s. A stall mid-recording keeps the clock. A hook, so
-  // above the early return.
+  // Loading… while a recording hasn't started, and Still loading with Cancel after STILL_LOADING_MS. A hook, so above
+  // the early return.
   const head = (st.queue || [])[st.qi];
   const starting = st.status === 'loading' && !(st.duration > 0) && !((Number(st.time) || 0) >= 1);
   const lateStart = useStillLoading(starting, (head && head.url) || '');
@@ -350,62 +314,47 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   /** @type {Partial<import('../../utils/audio-player.js').Track>} */
   const track = queue[st.qi] || {};
   const part = displayPartLabel(track.title, track.partLabel);
-  // A WTLB compilation reads 19-31 letters from one file: the letter under the
-  // clock takes the title line and the section label moves beside it
-  // (2026-09-22). Null for a keyed track, during the file intro, and until the
-  // registry lands — the section label then titles the bar as before.
+  // In a compilation the letter being read is the title, and the section stands beside it. Null for any other track,
+  // and until the table is there.
   const live = AudioPlayer.liveLetter();
   const liveTitle = live && live.title ? live.title : null;
-  // The player continues into the next collection by itself (w-audio-continue, 2026-09-11); for the
-  // FIRST track after a crossing the title names the collection — "Volume Two · Solo Letter" — so the
-  // reader is informed rather than surprised, no toast and no confirm. Every other track keeps its plain
-  // title (the sub line names the collection on all of them). Read off the previous queue item, so it
-  // holds with the page follower off; after a restart the rebuilt queue starts at this track (qi 0) and
-  // the title is plain again — harmless, the crossing is behind the reader by then.
+  // The first track after the player went on into another collection names it in the title: "Volume Two · Solo Letter".
   const before = st.qi > 0 ? queue[st.qi - 1] : null;
   const crossed = !!(before && track.sub && before.sub !== track.sub);
-  // Buffering is an ACTIVE session: toggle() on a loading element pauses it,
-  // so the button must promise Pause — the same rule AudioManagerSheet
-  // applies. Splitting them told a screen reader the opposite of the truth
-  // for the whole cold start.
+  // Loading counts as playing: toggle() pauses it, so the button must say Pause (as in AudioManagerSheet).
   const active = st.status === 'playing' || st.status === 'loading';
   const dur = Math.max(0, Math.floor(st.duration || 0));
   const pct = dur ? Math.min(100, Math.max(0, (st.time / dur) * 100)) : 0;
-  // A boot-restored bar is NOT a queue of one: its single track is a placeholder
-  // for a queue rebuilt on the first tap, maybe a whole book (sweep v021).
+  // After a restart one track stands for a whole queue, which the first tap rebuilds.
   const restoring = !!st.restoring;
   const single = !restoring && queue.length < 2;
-  // The letter's place in its collection, "6 of 67" (placeWord): the number its own page has, on the cover too.
-  // With no signal the player passes over what is not on the phone (downloads brief 3j, picture 17): line 2 counts
-  // what it will play, and says how many it skips.
+  // "6 of 67" is its place in the collection. With no signal it counts what will be played, and says how many are
+  // passed over.
   const onPhone = !online && !restoring && !single && !songIdOfKey(track.key) ? queuePlaceOnPhone(queue, st.qi, unitOnPhone) : null;
-  // A Bible chapter's bar says the chapter (its title) and the time left; "1 of 19" counted the rest of the book's
-  // queue, which stays in Up next (half-baked 13).
+  // A Bible chapter says its title and the time left, not its place in the book's queue.
   const bibleChapter = /^Chapter \d+$/.test(String(track.partLabel || '').trim());
   const own = bibleChapter ? '' : placeWord(track, queue, st.qi);
   const skips = !!(onPhone && onPhone.skipped && onPhone.at);
   const place = onPhone && skips && onPhone.of > 1 ? onPhone.at + ' of ' + onPhone.of : own;
   const skippedLine = onPhone && skips ? 'Skipped ' + onPhone.skipped + deviceCopy(' not on this phone') : null;
-  // Why the last start failed (brief 3g), while the bar sits paused on it. Offline (player brief 3g): nothing ahead of
-  // it is on the phone either, or it was the last one.
+  // Why the last start failed, while it sits paused on it.
   const failed = st.status === 'paused' ? st.failed : null;
   const failLine = playerFailLine(st);
   const left = dur && !starting ? timeLeft(st.time, dur, st.rate) : null;
-  // Sleep and speed chips (brief 3a: a small moon "15m" when sleep is set, "1.5×" when speed isn't 1×).
+  // a small moon "15m" when sleep is set, "1.5×" when the speed isn't 1×
   const sleepSec = st.sleepEndsAt ? AudioPlayer.getSleepRemainingSeconds() : 0;
   const sleepChip = st.sleepAtTrackEnd || st.sleepAtQueueEnd ? 'End' : sleepSec > 0 ? Math.max(1, Math.ceil(sleepSec / 60)) + 'm' : null;
   const speedChip = st.rate && st.rate !== 1 ? rateLabel(st.rate) : null;
 
   const songId = songIdOfKey(track.key);
   const song = songId ? songById(songId) : null;
-  // Offline and NOT kept on this phone (K1): a kept song plays with no signal and says nothing of it.
+  // a song kept on this phone plays without a signal, and says nothing
   const songOffline = !!songId && !online && !active && !SongKeep.isKept(songId);
 
   const title = songId
     ? (track.title || '')
     : (crossed ? track.sub + ' · ' : '') + (liveTitle || track.title || '');
-  // Silent when it would only repeat the title: a per-chapter Bible track is
-  // titled "Genesis 2" AND labelled "Chapter 2" (see displayPartLabel).
+  // not when it only repeats the title ("Genesis 2", "Chapter 2": displayPartLabel)
   const titlePart = songId ? null : liveTitle ? track.title || null : part;
 
   /** @type {string} */
@@ -424,10 +373,8 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   } else if (songId) {
     line2 = [songCredit(track), sleepChip || speedChip ? null : left].filter(Boolean).join(' · ');
   } else {
-    // With a sleep or speed chip beside it, line 2 keeps the source and its place and gives up the time left
-    // (picture 02, "Sleep and speed set"): the full player has the clock.
-    // The time left first, the source last (A07.12): a narrow phone shows only the parts it has room for, whole, and
-    // the place in the run is on the cover too.
+    // The time left first, the source last: a narrow phone shows only the parts it has room for. With a chip beside it
+    // the time left goes.
     line2 = [skippedLine || (sleepChip || speedChip ? null : left), place, track.sub].filter(Boolean).join(' · ');
   }
 
@@ -443,9 +390,9 @@ export function AudioPlayerBar({ hidden = false } = {}) {
     speedChip ? 'speed ' + speedChip : null,
   ].filter(Boolean).join(', ') + '. Open listening controls.';
 
-  // Spoken word: Back (the skip step, 10 s unless Settings says) sits left of Play. While it cannot work (nothing loaded yet, or the load failed) its slot
-  // holds Cancel past 8 s of loading; after a failure Play itself reads Retry (it does the same) and the message has the room. A link inside line 2, as the picture draws
-  // it, would be a button inside the summary button, which no screen reader reaches.
+  // Back (the skip step) left of Play. While it can't work, its slot holds Cancel after 8 s of loading; after a failure
+  // Play reads Retry.
+  // Not a link in line 2: a button inside a button is out of a screen reader's reach.
   const skipSec = AudioPlayer.skipSeconds();
   const retry = failed && !songId;
   let slot = null;

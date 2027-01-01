@@ -6,22 +6,11 @@ import { GearMenuBtn } from './GearMenu.jsx';
 import { deviceWord } from '../../utils/device-word.js';
 import { IconFrame } from './UiIcon.jsx';
 
-/* `hide` drops individual icons: ['settings'|'history'|'search'|'theme'].
-   Settings/About/History used to hand-copy these SVGs inline purely to omit
-   one button. The title strings below are load-bearing — the Settings
-   visibility toggles select on them (`.nav-search-btn[title^="Search"]`,
-   `[title="History"]`, app.css ~434-447). Do NOT reword or normalise them.
-
-   C2-C [C8]: each button also carries an EXPLICIT aria-label with the same
-   word. These three were the only icon buttons in the top nav naming
-   themselves through `title` alone: a title is a last-resort fallback in the
-   accessible-name computation, it is not announced by every AT, and it never
-   appears on touch — where this app lives. The label is the name; the title
-   stays exactly as it is because CSS reads it. */
-/* Where the Settings gear sits in the DOM. ScreenLayout provides { host } (its slot after the Tabs button) on every
-   screen but a tab root, and the gear is drawn into it, so keyboard order on those screens is Back, Search, Tabs,
-   gear (the top-bar rule, 2026-11-10) with no CSS `order`. With no provider (a test, a harness) the gear renders
-   inline, first, as it always did. */
+/* `hide` drops single icons: ['settings'|'history'|'search'|'theme']. Don't reword the titles: app.css and the Settings
+   switches select on them (`.nav-search-btn[title^="Search"]`, `[title="History"]`). The aria-label is the name, as a
+   title isn't always read. */
+/* Where the gear goes: ScreenLayout gives { host }, its slot after Tabs, so the keyboard's order is the eye's without
+   CSS `order`. Without one it is drawn inline, first. */
 export const NavGearHost = React.createContext(null);
 
 /** The Search button's tooltip; at a computer it names the key that does the same (use-desktop-keyboard.js). */

@@ -1,19 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   BibleStudyChapterView — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The study-chapter screen — extracted from the inline `bible-study-chapter`
-   ROUTES entry in app.jsx (Phase 2 P9a). Wraps LetterView with study-
-   specific transforms: letterShim construction (chapter→study fallback
-   for resource fields) and the cross-study/in-app letter handlers.
-
-   Renders nothing (null) when studyId/studyChapterId aren't set, or when
-   the study/chapter lookup fails. Shows a centered "Loading…" placeholder
-   when studiesLoading is true and the lookup hasn't resolved yet.
-
-   Free-variable references (studyShortTitle, LetterView)
-   resolve from window at call time — same convention as the rest of this
-   cluster.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A study's chapter, drawn by LetterView. null without an id or when the lookup fails, "Loading…" while the studies
+   load. studyShortTitle and
+   LetterView are read as globals at call time. */
 
 import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 
@@ -33,11 +20,8 @@ export function BibleStudyChapterView({
   selectStudyChapter,
   // Nav helpers
   goStudiesHome,
-  // useFromLetterStack — a letter link below is a cross-screen link, so it
-  // raises the same "‹ Back to …" pill every other in-content link does. It
-  // pushes DIRECTLY rather than routing through navigateToLink, because that
-  // router nulls studyId/studyChapterId — which the `fromStudies` fallback
-  // still needs after the single-shot pill is pruned.
+  // A letter link here raises the "Back to" pill. It pushes DIRECTLY: navigateToLink would empty studyId and
+  // studyChapterId, which the way back still needs.
   pushFromLetter,
   // Common LetterView bundle (theme/search/history/settings/link/etc.)
   sharedViewProps,
@@ -49,10 +33,7 @@ export function BibleStudyChapterView({
   const study = getStudyById(studyId);
   const ch = getStudyChapter(study, studyChapterId);
   if (!study || !ch) return studiesLoading ? <div className="sc-sheet-loading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh' }}>Loading…</div> : null;
-  // Build the letter-shaped object expected by LetterView.
-  // Resource fields (audio/video/relatedTopics/etc.) fall back from
-  // chapter → study, so the study can declare them once and every
-  // chapter inherits. Chapter-level values override when present.
+  // The letter LetterView expects. What a chapter lacks (audio, video, related topics) comes from its study.
   const c = ch;
   const pick = (/** @type {string} */ field, /** @type {any} */ empty = null) => {
     const own = c[field];

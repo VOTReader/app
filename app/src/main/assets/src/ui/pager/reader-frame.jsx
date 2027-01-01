@@ -1,13 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   reader-frame — what stands around the pages of the reader, and one page of it standing still
-   ═══════════════════════════════════════════════════════════════════════
-   The frame is the bar over the pages, the box they turn in and the two floating arrows. It stands still while they turn
-   (ReaderPager.jsx). In a list with a bar of its own (a plan day) that bar takes the reader's place, and the frame says so in
-   its attributes: data-list = the list's kind, data-side on a side trip from it. The list's owner styles it (app.css).
-
-   ReaderStill is the same frame round one page that nothing moves: what a tab was left on, drawn out of sight for its card
-   (TabStage.jsx). Its page stands as a page beside does (page-context.js): all of it drawn, none of it acting.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* What stands around the reader's pages and is still while they turn: the bar, the box, the two arrows. In a list with
+   a bar of its own (a plan day) that bar takes its place, and the frame says so: data-list = the kind, data-side on a
+   side trip; app.css styles it.
+   ReaderStill is the same frame round one page that nothing moves, drawn out of sight for a tab's card (TabStage.jsx). */
 
 import { RouteSlot } from '../../components/RouteSlot.jsx';
 import { placeKey, placeOfKey } from '../../utils/reading-order.js';

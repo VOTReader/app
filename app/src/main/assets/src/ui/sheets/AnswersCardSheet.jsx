@@ -1,21 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AnswersCardSheet — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Share as a card (AOGCG final design O6), from the long-press menu on an
-   Answers topic (SelectionToolbar) and a topic's own share (AnswersTopic):
-   a theme control (Parchment · Ink · Night), the
-   card itself as a 4:5 preview in the app serif (the passage verbatim,
-   then its citation, its date and answersonlygodcangive.com), and Share.
-
-   The card is drawn on the device, on a 1080 x 1350 canvas, and leaves it
-   only when the reader shares it: the phone's share sheet (the APK's
-   PlatformBridge.shareImage, the web's navigator.share with the file), or,
-   where there is no share sheet for images, a download of the PNG
-   (utils/copy-share.js shareCanvasImage). No photos, nothing fetched.
-
-   A passage of more than 80 words is refused with "Choose a shorter
-   passage" and never cut (answers-extras.js).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Share as a card, from a selection or a topic's Share in Answers: a theme, the card as a 4:5 preview (the passage word
+   for word, its citation, date and site), and Share. Drawn on the device on a 1080 x 1350 canvas; it leaves only when
+   he shares it (utils/copy-share.js shareCanvasImage), or as a PNG download where images can't be shared. More than
+   80 words are refused, never cut (answers-extras.js). */
 
 import { AnsSheet } from './AnswersSheets.jsx';
 import {
@@ -38,7 +24,6 @@ function cardFamily() {
 }
 
 /**
- * Paint the card. False when the host has no 2D canvas.
  * @param {HTMLCanvasElement} canvas
  * @param {import('../../utils/answers-extras.js').AnswersCard} card
  * @param {{ bg: string, text: string, gold: string }} theme
@@ -96,9 +81,8 @@ export function AnswersCardSheet({ card, onClose }) {
       try { c.toBlob((b) => { if (live) pngRef.current = b; }, 'image/png'); } catch (_e) { /* Share makes it then */ }
     };
     paint();
-    // The faces may still be on their way: the passage's, the citation and date's italic, the site
-    // line's. Paint again once all three are in (a face never shown yet would draw as the fallback).
-    // Each is asked for with the words it draws, so a face split by unicode-range loads every part used.
+    // Painted again once its three faces are in, or a face never shown yet would be the fallback. Each is asked for
+    // with the words it draws, so a font split by unicode-range loads every part.
     const fonts = typeof document !== 'undefined' ? /** @type {any} */ (document).fonts : null;
     if (fonts && typeof fonts.load === 'function') {
       const faces = [['60px ', card.passage], ['italic 34px ', card.cite + ' ' + card.date], ['30px ', ANSWERS_CARD_SITE]]
@@ -136,9 +120,8 @@ export function AnswersCardSheet({ card, onClose }) {
     const next = e.currentTarget.parentNode && e.currentTarget.parentNode.children[j];
     if (next && typeof next.focus === 'function') next.focus();
   };
-  // The sheet fills the screen under the top bar, and the card is as large as leaves the theme control and Share in
-  // view (app.css .ans-card); on a short screen (a phone held sideways) it keeps a readable size and the sheet scrolls.
-  // Over 80 words there is no card: no theme control, and the sheet only as tall as its message.
+  // As large as leaves the theme and Share in view (app.css .ans-card); on a short screen it keeps a readable size and
+  // the sheet scrolls. Over 80 words, only the message.
   return (
     <AnsSheet label="Share as a card" onClose={onClose} head={<h2 className="ans-sh-t">Share as a card</h2>}>
       {fits ? (

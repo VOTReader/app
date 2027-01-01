@@ -1,34 +1,12 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   QuickSettings — the look and the doors out, one block (Cluster D, bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   GEAR1 (Corbin 2026-11-12: "I keep looking for it, primarily for the light
-   switch ... even on higher screens including home screen by tapping the
-   gear icon"). The reader's ⋯ sheet (MoreMenu.jsx) ends with a block that is
-   not about the page: Text size, Theme, then History, Reading plans and
-   Settings. The gear in every other top bar (GearMenu.jsx) opens a sheet of
-   exactly that block. Both draw it from here, so the two can never drift.
-
-   Both hosts are bottom sheets and this block is their last part, so the
-   Theme switch sits the same distance from the bottom edge in both: one spot
-   for the thumb. A row that makes no sense where the reader is (History on
-   History, Reading plans on the plans screen, Settings on Settings) is left
-   out, not shown dead.
-
-   THE PAGE WHILE THE WORDS GROW (2026-12-23). The old menu was a small box
-   and the letter stood in sight as A+ was tapped; the sheet covered it. The
-   first tap on a size button marks the group (`is-sizing`), and app.css takes
-   away all of the sheet but Text size and Theme, pinned where they stood
-   (`--pin`, their distance from the bottom edge), as one small panel with an
-   edge of its own: in a sheet that fills the screen each step moved A+ out
-   from under the thumb. A press anywhere else
-   closes it, as ever. A keyboard's press (detail 0) keeps the whole menu, as
-   its arrow keys walk all of it.
-
-   The block's controls are role=menuitem / menuitemradio, for the host's
-   role=menu (arrows, Home/End, Tab). The text size's spoken readout must sit
-   OUTSIDE a role=menu (axe aria-required-children): each host draws
-   <QuickSettingsLive> beside its sheet.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Text size, Theme, then History, Reading plans and Settings: the last block of the reader's ⋯ sheet (MoreMenu.jsx) and
+   all of the gear's (GearMenu.jsx), so Theme is at the same spot for the thumb in both. A row that leads where he is
+   already is left out.
+   WHILE THE WORDS GROW the sheet must not cover the page: the first tap on a size button marks the group (`is-sizing`),
+   and app.css leaves only Text size and Theme, pinned where they stood (`--pin`, from the bottom edge), or A+ would
+   move from under the thumb.
+   A key press (detail 0)
+   keeps the whole menu, as the arrows walk all of it.
+   The size's spoken readout may not stand inside a role=menu: each host draws <QuickSettingsLive> beside its sheet. */
 
 import { UiIcon } from './UiIcon.jsx';
 import { MenuRow } from './MenuRow.jsx';
@@ -40,8 +18,7 @@ export const MENU_SCALE_MAX = 3;
 const MENU_SCALE_STEP = 0.1;
 
 /**
- * The next text scale one step up or down, clamped to the slider's range and
- * rounded to two places so repeated steps never drift (1.1 + 0.1 = 1.2).
+ * One step, kept in the slider's range and rounded to two places, so steps never drift.
  * @param {string | number | undefined} current
  * @param {1 | -1} dir
  * @returns {string}
@@ -68,9 +45,8 @@ export function textSizeWord(fontScale) {
 const HERE = { history: 'history', 'reading-plans': 'plans', settings: 'settings' };
 
 /**
- * The block: a "Look" group (an optional `lookLead` row from the host, Text size, Theme) and a "More places" group
- * (History, Reading plans, Settings). `go(fn)` is the host's leave-the-screen wrapper (close the sheet, then act).
- * `onSettings` overrides the context's (a screen's own way to Settings).
+ * `lookLead`: a row of the host's own first; `go(fn)`: close the sheet, then act; `onSettings`: a screen's own way
+ * there.
  * @param {{ ctx: import('./MoreMenu.jsx').NavMenuValue, go: (fn: any) => () => void, lookLead?: any, onSettings?: (() => void) | null, onThemePicked?: (() => void) | null }} props
  */
 export function QuickSettingsRows({ ctx, go, lookLead = null, onSettings = null, onThemePicked = null }) {
@@ -116,8 +92,7 @@ export function QuickSettingsRows({ ctx, go, lookLead = null, onSettings = null,
   );
 }
 
-/** The text size's announcement, visually hidden, drawn beside (never inside) the host's role=menu.
- * @param {{ fontScale: string | undefined }} props */
+/** @param {{ fontScale: string | undefined }} props */
 export function QuickSettingsLive({ fontScale }) {
   return <span className="more-menu-live sr-only" aria-live="polite">{'Text size ' + textSizeWord(fontScale)}</span>;
 }

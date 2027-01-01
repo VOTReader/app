@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   JournalViewerScreen — Cluster B (esbuild bundle-b.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { useGoToRef } from '../../hooks/use-go-to-ref.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
@@ -40,8 +36,10 @@ function jrnInteractiveProps(activate, role) {
   };
 }
 
-/** Where a place in the drawn words stands in the text itself, the signs of the marks before it counted in.
- *  @param {string} text @param {number} drawn @returns {number} */
+/**
+ * From a place in the drawn words to the one in the text, with the signs of the marks counted in.
+ * @param {string} text @param {number} drawn @returns {number}
+ */
 export function jrnRawCaret(text, drawn) {
   var last = 0;
   for (var m of text.matchAll(JRN_MARKS)) {
@@ -75,18 +73,10 @@ export function jrnRenderInline(text, callbacks) {
       nodes.push(<em key={'i' + (keyCounter++)}>{jrnRenderInline(m[2], callbacks)}</em>);
     } else if (m[3] != null) {
       var ref = m[3].trim();
-      // A COMPOUND chip ("Isaiah 40:13; Romans 11:34" — live in the-blessed.js)
-      // used to be one span whose tap silently did nothing, because the handler
-      // called parseRefStr on the whole string. Each part is now its own tap
-      // target carrying its OWN single ref. The separators (and any junk chunk)
-      // stay PLAIN TEXT at their original offsets, so the block's textContent is
-      // character-identical — journal blocks are annotatable (journal:<id>:<idx>
-      // hlKeys) and highlight offsets walk this DOM.
+      // Each part of a compound chip ("Isaiah 40:13; Romans 11:34") is a tap of its own. What stands between stays
+      // plain text, so the block's textContent is the same: the marks count in it.
       var refParts = (typeof splitCompoundRef === 'function') ? splitCompoundRef(ref) : [];
-      // Take the per-chunk path only for an actual list AND only when the
-      // splitter resolved something — a ref whose ONLY comma lives inside a
-      // parenthetical ("John 3:16 (NIV, 1984)") resolves nothing chunk-wise and
-      // falls back to the whole-string chip, which parses it correctly.
+      // Only for a real list: in "John 3:16 (NIV, 1984)" the comma is inside the one reference.
       var refChunks = (refParts.length && /[;,]/.test(ref)) ? ref.split(/([;,])/) : null;
       if (refChunks) {
         refChunks.forEach(function(chunk, ci) {
@@ -109,10 +99,8 @@ export function jrnRenderInline(text, callbacks) {
           if (trail) nodes.push(trail);
         });
       } else {
-        // Single ref: label stays the source string, but the TAP carries the
-        // canonical part when there is one — so a cross-chapter span
-        // ("Revelation 21:1-22:5"), which parseRefStr alone returns null for,
-        // still opens at its start verse instead of doing nothing.
+        // The label stays as written, the tap takes the resolved reference: "Revelation 21:1-22:5" opens at its first
+        // verse.
         var soleRef = refParts.length === 1 ? refParts[0].ref : ref;
         nodes.push(
           <span
@@ -132,7 +120,7 @@ export function jrnRenderInline(text, callbacks) {
         var ctx = findEntryContext(parts[1], 'letter');
         if (ctx && ctx.title) label = ctx.title;
       } else if (kind === 'bookmark') {
-        // the words the link had when it was written (journal-mark-rekey.js counts on them), a new name once he gives one
+        // the words the link had when written (journal-mark-rekey.js counts on them), a new name once he gives one
         var b = BookmarkStore.records().find(function(r) { return !!r && r.id === data; });
         if (b) label = b.label || 'Bookmark';
       } else if (kind === 'journal') {
@@ -158,19 +146,23 @@ export function jrnRenderInline(text, callbacks) {
 /**
  * @param {{ key?: any, block: any, callbacks: any, entryId: any, blockIndex: any }} props
  */
-/** A passage longer than this folds away behind Show more; anything shorter stands whole, as it would in a book. */
+/** A longer passage folds behind Show more. */
 var LONG_PASSAGE = 1400;
 
-/** Where words or a picture in the entry come from; it opens the place when there is one to open.
- *  @param {{ name: string, onOpen?: (() => void) | null | false }} props */
+/**
+ * Where words or a picture come from; opens the place when there is one.
+ * @param {{ name: string, onOpen?: (() => void) | null | false }} props
+ */
 function Source({ name, onOpen }) {
   if (!name) return null;
   if (!onOpen) return <div className="jrn-source">{name}</div>;
   return <button type="button" className="jrn-source" onClick={onOpen}>{name}<UiIcon name="chev" size="sm" className="jrn-emb-arrow" /></button>;
 }
 
-/** Words that stand in the entry as they stand in their own place, with the place named under them.
- *  @param {{ text: string, draw?: (text: string) => any, name: string, onOpen?: (() => void) | null | false }} props */
+/**
+ * Words as they stand in their own place, with the place under them.
+ * @param {{ text: string, draw?: (text: string) => any, name: string, onOpen?: (() => void) | null | false }} props
+ */
 function Passage({ text, draw, name, onOpen }) {
   return (
     <div className="jrn-passage">
@@ -180,8 +172,10 @@ function Passage({ text, draw, name, onOpen }) {
   );
 }
 
-/** The verses of the chapter a card or a passage names, its Bible fetched where they are needed. `waits`: what to say until then.
- *  @param {any} b @param {boolean} need @returns {{ verses: any[], waits: string }} */
+/**
+ * The verses of the chapter a card or passage names; its Bible is fetched when needed. `waits`: what to say until then.
+ * @param {any} b @param {boolean} need @returns {{ verses: any[], waits: string }}
+ */
 export function useVerses(b, need) {
   var study = !!b.isStudy;
   useStoreVersionByName(study ? '__matthewCorpus' : '__bibleCorpus');
@@ -197,15 +191,17 @@ export function useVerses(b, need) {
     waits: !wanted ? '' : failed ? 'These verses open once you are online.' : 'Loading\u2026' };
 }
 
-/** What the key of every paragraph of a letter begins with, whichever collection it is in. @param {string} volKey @param {string} letterId */
+/** What the key of every paragraph of a letter begins with. @param {string} volKey @param {string} letterId */
 export function letterKeys(volKey, letterId) {
   var ep = JournalHelpers.refKeyToEndpoint('letter:' + volKey + '/' + letterId);
   return !ep || /letter/.test(ep.type) ? letterHlPrefix(letterId) : entryHlBase(ep.type, letterId, volKey) + ':';
 }
 
-/** A passage of Scripture, each verse with its number when there is more than one (utils/passage-verses.js). The words
- *  are the block's own; an old block that kept only its place gets them from the Bible.
- *  @param {{ block: any, onOpen?: (() => void) | null | false }} props */
+/**
+ * A passage of Scripture, numbered when there is more than one verse. The words are the block's own; an old block that
+ * kept only its place gets them from the Bible.
+ * @param {{ block: any, onOpen?: (() => void) | null | false }} props
+ */
 function VersePassage({ block, onOpen }) {
   var b = block;
   var vb = JournalHelpers.resolveVerseBlock(b.ref, b.text);
@@ -228,8 +224,10 @@ function VersePassage({ block, onOpen }) {
   return <Passage text={vb.text} draw={draw} name={vb.cite} onOpen={onOpen} />;
 }
 
-/** What the entry links to: its name, what it is, and the words that go with it.
- *  @param {{ title: string, meta?: string, onOpen?: (() => void) | null | false, gone?: boolean, children?: any }} props */
+/**
+ * What the entry links to: its name, what it is, and the words that go with it.
+ * @param {{ title: string, meta?: string, onOpen?: (() => void) | null | false, gone?: boolean, children?: any }} props
+ */
 function LinkCard({ title, meta, onOpen, gone = false, children }) {
   return (
     <div className={'jrn-embed' + (gone ? ' is-deleted' : '')} aria-disabled={gone || undefined} {...(onOpen && !gone ? jrnInteractiveProps(onOpen) : {})}>
@@ -243,15 +241,19 @@ function LinkCard({ title, meta, onOpen, gone = false, children }) {
   );
 }
 
-/** A letter's card while its file is still on the way (the first seconds after a start): its name out of the list of pages,
-    the chosen words out of the entry. @param {any} b */
+/**
+ * A letter's card before the letters' file is here: its name from the list of pages, the words from the entry. @param
+ * {any} b
+ */
 function cardWithoutItsFile(b) {
   var place = b.volKey === 'study' ? readingOrder().find(function(p) { return p.kind === 'study' && p.chapterId === b.letterId; }) : { kind: /** @type {const} */ ('letter'), col: b.volKey, id: b.letterId };
   var name = placeName(place || null), words = normalizeExcerptDisplay(b.excerpt || '');
   return { title: name.title || b.letterId, eyebrow: name.collection || 'Letter', body: words, date: '', isExcerpt: !!words.trim() };
 }
 
-/** The entry a part was taken from: its name as it stands now, or as it was if that entry is gone. @param {any} b @param {any} callbacks */
+/**
+ * The entry a part was taken from, by its name now, or as it was if it is gone. @param {any} b @param {any} callbacks
+ */
 function entrySource(b, callbacks) {
   var from = b.sourceJournalId ? JournalStore.get(b.sourceJournalId) : null;
   var name = from ? JournalHelpers.entryDisplayTitle(from) || 'Untitled' : b.sourceJournalTitle;
@@ -262,11 +264,8 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
   if (!block) return null;
   callbacks = callbacks || {};
   var b = block;
-  // Marks are keyed by the block's ID, never its position (v05-01): the editor
-  // moves positions (a photo inserted above, a paragraph deleted, a drag), and a
-  // position key slid every later mark onto another paragraph. The boot pass in
-  // stores/journal-mark-rekey.js moved the old position keys. A block without an
-  // id (none is made without one, journal-helpers newBlock) keeps its position.
+  // Marks are keyed by the block's ID, never its place, which the editor changes (stores/journal-mark-rekey.js moved
+  // the old ones). A block without an id keeps its place.
   var hlKey = entryId != null && blockIndex != null
     ? ('journal:' + entryId + ':' + (b.id ? b.id : blockIndex)) : null;
   var hlProps = hlKey ? { 'data-hl-key': hlKey, 'data-hl-dom': true } : {};
@@ -318,8 +317,7 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
   }
   if (b.type === 'journal-card') {
     var je = JournalStore.get(b.entryId);
-    // id-datasafe 127: a deleted entry's card is inert and says so (a tap opened 'This entry is gone').
-    // Not before the store has loaded: then the entry may only be on its way.
+    // A deleted entry's card says so and does nothing. Not before the store has loaded: it may only be on its way.
     if (!je && !(typeof JournalStore.isReady === 'function' && !JournalStore.isReady())) return <LinkCard title="This entry was deleted" gone />;
     var teaser = je && String(je.title || '').trim() ? JournalHelpers.previewText(je, 180) : '';   // an entry without a title is named by those words already
     return (
@@ -351,56 +349,17 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
 }
 
 /**
- * The three states a journal media block can be in — journal-3 clause (c).
- *
- * `JournalMediaStore.objectUrl` resolves null for BOTH "still looking" and
- * "there is no such record", so a block that keys off the url alone has to
- * pick one meaning and is wrong the other way round: treat null as missing
- * and every entry accuses the store of losing data on its first frame; treat
- * it as loading and a genuinely absent recording paints a full player that
- * does nothing when tapped. That second one is what shipped, and it is the
- * lie this hook exists to end. Both blocks share it so they cannot drift.
- *
- * No mediaId at all is MISSING: there are no bytes and no lookup coming.
- * An absent JournalMediaStore stays LOADING — that is an environment we
- * cannot see into, not evidence about the user's data, and accusing the
- * store on the strength of it would be the same overreach in the other
- * direction.
- *
- * MISSING IS DERIVED FROM THE RECORD, NEVER FROM THE URL. `objectUrl`
- * resolves null for three different facts, and only two of them are a loss:
- *
- *   1. no such record                                  → missing
- *   2. a record with no blob                           → missing
- *   3. URL.createObjectURL THREW on an intact blob     → NOT missing
- *      (journal-media-store.js catches it and returns null)
- *
- * Collapsing them would paint "This recording is missing" over bytes that are
- * perfectly fine — and the block's delete control sits right beside that
- * text, so it reads as a prompt to finish the job. The user removes the
- * block, the record goes unreferenced and unmarked, and the boot sweep
- * prunes it: real audio destroyed by a transient URL-minting failure. That
- * is this design's own loss class, reached through an affordance we
- * deliberately kept. The extra `get` only runs on the null path, where the
- * block is already broken, so the healthy path pays nothing.
- *
- * A rejection is not evidence either. `objectUrl` propagates failures out of
- * `get`/`openDb` — "IndexedDB not available", "database open blocked" are
- * both real — and without the catch, setState never fires and the block
- * spins forever.
- *
- * ponytail: case 3 renders as LOADING, i.e. a silently blank block, rather
- * than earning a third visual state. Wrong in this direction costs a blank
- * block; wrong in the other costs user data. The console.warn is what makes
- * it diagnosable — add the third state if it is ever seen in the wild.
- *
+ * The address of a photo or recording: loading, there, or missing. objectUrl gives null for several things, and only
+ * two are a loss:
+ * no such record, or one without a blob. When createObjectURL fails on a good blob it is NOT missing: told so, he would
+ * delete the block, and the sweep then the recording. So on null the record itself is looked at; anything else stays
+ * "loading", with a console.warn. No mediaId is missing; no store at all, or an error from it, is no evidence.
  * @param {string | undefined} mediaId
  * @returns {{ url: string | null, missing: boolean }}
  */
 function useMediaUrl(mediaId) {
   const [state, setState] = React.useState({ url: null, missing: false });
-  // W17: bumped when the store revokes this id's URL under us (delete, Clear All,
-  // an import), so the lookup below runs again for a fresh one.
+  // Counts up when the store takes back this address (a delete, Clear All, a restore), and it is looked up again.
   const [dropped, setDropped] = React.useState(0);
   const failed = React.useRef(0);
   React.useEffect(function() {
@@ -414,8 +373,7 @@ function useMediaUrl(mediaId) {
     if (!mediaId) { setState({ url: null, missing: true }); return undefined; }
     if (typeof JournalMediaStore === 'undefined') { setState({ url: null, missing: false }); return undefined; }
     setState({ url: null, missing: false });   // a new id is loading again, not missing
-    // W17: HOLD the URL while this block shows or plays it, so the store's LRU cap
-    // and the memory-trim purge never revoke it under the <img>/<audio>.
+    // Held while the block shows or plays it, so the store doesn't take it back.
     var holds = !!(JournalMediaStore.acquireUrl && JournalMediaStore.releaseUrl);
     (holds ? JournalMediaStore.acquireUrl(mediaId) : JournalMediaStore.objectUrl(mediaId)).then(function(url) {
       if (cancelled) return undefined;
@@ -431,7 +389,7 @@ function useMediaUrl(mediaId) {
       if (cancelled) return;
       console.warn('journal media lookup failed', mediaId, e);
       setState({ url: null, missing: false });
-      // Slow, or refused for a moment: asked again after 2, 4, 8 and 16 seconds, or the frame stayed empty until the entry was opened anew.
+      // Slow, or refused for a moment: asked again after 2, 4, 8 and 16 seconds.
       if (failed.current < 4) again = setTimeout(function() { setDropped(function(n) { return n + 1; }); }, 2000 << failed.current++);
     });
     return function() {
@@ -446,9 +404,7 @@ function useMediaUrl(mediaId) {
 export function JournalImageBlock({ mediaId, caption }) {
   var media = useMediaUrl(mediaId);
 
-  // The placeholder used to read "Image unavailable" for BOTH the in-flight
-  // lookup and a record that is gone. Only the second is a fact worth telling
-  // the user, and it has to reach the accessibility tree as text.
+  // Says it is missing only when it is, and in words, for a screen reader.
   return (
     <div className="jrn-embed-image">
       {media.url
@@ -480,12 +436,8 @@ export function JournalAudioBlock(props) {
     if (e) { e.stopPropagation(); }
     if (!audioRef.current) return;
     if (playing) { audioRef.current.pause(); return; }
-    // play() returns a promise that rejects when the memo cannot play: a codec
-    // this WebView cannot decode (a backup made on another device), a broken
-    // file. Dropped, the rejection went unhandled, the 'play' event already
-    // fired left the button on Pause over silence, and the reader was told
-    // nothing (v070). An AbortError only means a pause or a new load cut the
-    // start short, so it resets the button without a message.
+    // play() is refused when this phone can't play the file: said, and the button goes back. An AbortError is only a
+    // pause or a new load.
     var p = audioRef.current.play();
     if (p && typeof p.catch === 'function') {
       p.catch(function(err) {
@@ -520,9 +472,8 @@ export function JournalAudioBlock(props) {
     }
   }
 
-  // id-datasafe 125: a drag along the waveform scrubs (it only seeked on a tap). The pointer is
-  // captured so the drag keeps scrubbing past the bars' edges; pan-y leaves a vertical swipe
-  // to the page: a finger scrubs from the moment it goes sideways (a tap seeks by its click).
+  // A drag along the waveform moves through the recording; the pointer is captured, so it goes on past the edges. pan-y
+  // leaves an up-and-down swipe to the page.
   var scrubRef = React.useRef(/** @type {any} */ (null));
   function scrubStart(e) {
     if (e.button != null && e.button !== 0) return;
@@ -569,9 +520,7 @@ export function JournalAudioBlock(props) {
     );
   }
 
-  // Editable mode: a single × icon button at the right of the block; tap
-  // it to flip the parent's `confirming` prop on, which collapses the
-  // whole block to a ConfirmStrip banner (rendered below in the return).
+  // While editing: one ×, which puts the question in the block's place.
   var deleteUI = editable && !confirming ? (
     <button
       className="jrn-aud-delete"
@@ -587,28 +536,13 @@ export function JournalAudioBlock(props) {
     </button>
   ) : null;
 
-  // Same fallback chain as the seek handlers: a block with no persisted
-  // duration prop must not advertise aria-valuemax=0 while valuenow grows.
+  // an old block without a duration must not say aria-valuemax=0
   var dur = duration || (audioRef.current && audioRef.current.duration) || 0;
   var timeStr = JournalHelpers.formatDuration(curTime || 0) + ' / ' + JournalHelpers.formatDuration(dur);
 
-  // journal-3 clause (c) — the bytes are gone, so say so and offer nothing
-  // that would do nothing.
-  //
-  // What this deliberately does NOT render, and why: no play button (a control
-  // that does nothing is the defect); no duration, because `duration` is a
-  // claim about bytes that are gone; no waveform, and with it no role="slider"
-  // or tabIndex, because a slider over nothing is worse than no slider. The
-  // caption stays — the user's own words about the memo are still theirs — and
-  // "This recording is missing" is TEXT, not a visual difference, so a screen-reader
-  // user is not told a memo exists with no way to learn it does not.
-  //
-  // No recovery or discard affordance here either. Recovery lives in the
-  // Journal Hub banner, which sees every unclaimed record at once; a second
-  // path at the block is how "missing" quietly becomes "deleted". `deleteUI`
-  // below is NOT that — it removes this block from the entry the user is
-  // editing, and dropping it would strand a dead block with no way to clear
-  // it. The visual treatment is Design & Performance's; this is the contract.
+  // The recording is gone: it says so, in words, and offers nothing that would do nothing: no play, no length, no
+  // waveform. The caption stays, they are his words. Taking the block out (deleteUI) stays too. Getting a recording
+  // back is the Journal's own banner.
   var askDelete = <DeleteVoiceNote className="jrn-aud-confirm" onCancel={props.onCancelDelete} onConfirm={props.onConfirmDelete} />;
   if (media.missing) {
     return (
@@ -630,11 +564,7 @@ export function JournalAudioBlock(props) {
     );
   }
 
-  // When the user has tapped delete, the whole audio block collapses to a
-  // ConfirmStrip banner so the standardized Cancel / Yes, remove buttons
-  // are unambiguous. The <audio> element below the conditional STAYS
-  // rendered so playback state (currentTime, paused/playing) survives a
-  // Cancel — only the visible chrome changes.
+  // The question stands in the block's place, but the <audio> stays mounted, so a Cancel goes on where it was.
   return (
     <div className={'jrn-embed-audio' + (editable ? ' is-editable' : '')}>
       {editable && confirming ? (
@@ -700,8 +630,7 @@ export function JournalViewerScreen(props) {
   var onNavigateToLink = props.onNavigateToLink;
   var onOpenNotebook = props.onOpenNotebook;
   var onTurnTo = props.onTurnTo;   // the entry before or after: a page turned, so the way back stays what it was
-  // The cross-screen back-pill (useFromLetterStack). Non-null when the user
-  // arrived here from a notebook note, a Links row or a card in another entry.
+  // The way back when he came from a note, a link or another entry.
   var backHint = props.backHint;
   var tapThroughBack = props.tapThroughBack;
 
@@ -710,17 +639,15 @@ export function JournalViewerScreen(props) {
   var entry = entryId ? JournalStore.get(entryId) : null;
   useJournalStudies([entry]);
 
-  // Entry-options ⋯ sheet (pin/delete live there — the top nav only carries
-  // ONE extra icon; pin + delete as separate nav icons overflowed the bar on
-  // narrow Android screens).
+  // The ⋯ sheet: pin and delete, as the bar has room for one icon only.
   var _menuOpen = useState(false);
   var menuOpen = _menuOpen[0]; var setMenuOpen = _menuOpen[1];
   var _menuStep = useState(0);   // 1: the sheet opens on Delete's first confirm
   var menuStep = _menuStep[0]; var setMenuStep = _menuStep[1];
 
 
-  // A {{ref:}} tapped before the Bible is here waits for it, and goes nowhere once he has left the entry (use-go-to-ref.js).
-  // (Above the !entry early return below: hooks run unconditionally.)
+  // A reference tapped before the Bible is here waits for it, and goes nowhere once he has left (use-go-to-ref.js).
+  // Above the early return below, as hooks must be.
   var sourceMeta = { sourceLetterTitle: 'Journal · ' + (entry && JournalHelpers.entryDisplayTitle(entry) || 'Entry') };
   // A page turned is read from its title. (No ring round it, app.css: the next Tab shows its own.)
   var turned = React.useRef(false);
@@ -731,16 +658,14 @@ export function JournalViewerScreen(props) {
   }, [entryId]);
   var openRef = useGoToRef(onNavigateToLink && function(endpoint) { onNavigateToLink(endpoint, sourceMeta); });
 
-  // The nav-bar arrow, the pill and hardware back (use-android-back.js's journal-viewer branch) agree: where he came
-  // from, else the journal hub.
+  // The arrow, the pill and the phone's Back agree (use-android-back.js): where he came from, else the Journal.
   var backTo = 'Back to ' + (backHint ? (backHint.volumeLabel ? backHint.volumeLabel + ' · ' : '') + backHint.title : 'Journal');
   function jrnGoBack() {
     if (backHint && tapThroughBack) { tapThroughBack(); return; }
     onBack && onBack();
   }
 
-  // mock v2 l-jview: the utility bar. Back, Edit as a word, the entry's own menu (Edit / Pin /
-  // Delete with the three-step confirm: JournalCardMenu). No gear, no app-wide menu (rule 11).
+  // The bar: Back, Edit, and the entry's own menu (JournalCardMenu).
   function utilityBar(withEntry) {
     return {
       title: '', onBack: jrnGoBack, backLabel: backTo,
@@ -788,8 +713,7 @@ export function JournalViewerScreen(props) {
       if (eid && eid !== entry.id && onNavigateToLink) onNavigateToLink({ type: 'journal', entryId: eid }, { sourceLetterTitle: JournalHelpers.entryDisplayTitle(entry) || 'Untitled' });
     },
     onNotebookCard: function(nbId) {
-      // Pass the source label so the notebook screen can raise the same
-      // "Back to My Journal · <title>" pill the reading screens get.
+      // the label names the way back to this entry
       if (onOpenNotebook) onOpenNotebook(nbId, sourceMeta.sourceLetterTitle);
     },
     onWrittenRef: function(endpoint) { onNavigateToLink && onNavigateToLink(endpoint, sourceMeta); },
@@ -830,7 +754,7 @@ export function JournalViewerScreen(props) {
     ) : null;
   };
 
-  // An entry the reader gave no title goes by its date here: its first words, which name it in the list, stand right below.
+  // Without a title of its own it goes by its date: its first words stand right below.
   var ownTitle = String(entry.title || '').trim();
 
   return (

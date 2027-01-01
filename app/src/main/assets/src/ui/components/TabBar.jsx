@@ -1,24 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   TabBar — Read / Listen / Yours at the bottom (the layout pass, 2026-11-10)
-   ═══════════════════════════════════════════════════════════════════════
-   The kept Home mockup's bar (12-22): the page's own black or parchment
-   over a hairline, a 26 px icon and its word. Which tab a screen lights and
-   whether the bar shows at all is utils/app-sections.js, the one source of
-   truth; this file only draws it and answers taps.
-
-   While it shows, body.tabbar-on lifts the bottom dock above it (app.css,
-   BOTTOM DOCK: --dock-tabbar), so the mini player sits directly on the bar
-   and toasts, the tour strip and the selection toolbar clear both. At 1024
-   css px and wider it is a left rail instead (app.css), and the dock stays
-   at the bottom of the page column.
-
-   body.nav-tabbed marks every screen that has the bar (whether or not it is
-   up this moment, so the keyboard never reshapes the top bar): the top bar
-   there is Back, Search, Tabs and the Settings gear, and the Home icon and
-   the ⋯ menu are readers' only (app.css, ONE TOP-BAR RULE).
-   It reads two things the app keeps elsewhere: the first-run About
-   (AboutSeenFlagStore) and the keyboard (html.kb-up, use-keyboard-inset).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Read / Listen / Yours at the foot. Which one lights, and whether the bar shows, is utils/app-sections.js's.
+   body.tabbar-on lifts the bottom dock above it (app.css BOTTOM DOCK: --dock-tabbar); at 1024 px and wider it is a rail
+   at the left.
+   body.nav-tabbed marks every screen that has the bar, whether it is up or not, so the keyboard never reshapes the top
+   bar (app.css ONE TOP-BAR RULE). */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { TABS, TAB_LABELS, TAB_ROOTS, sectionOf, barShown, tabTap, litTab } from '../../utils/app-sections.js';
@@ -46,16 +30,17 @@ function scrollPageTop() {
   el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
 }
 
-/** The bar as it looks with `lit` on, and nothing else (TabStage.jsx draws it into a tab's picture).
- * @param {{ lit: string | null, onTab?: (tab: 'read' | 'listen' | 'library') => void }} props */
+/**
+ * The bar with `lit` on and nothing else, for a tab's picture (TabStage.jsx).
+ * @param {{ lit: string | null, onTab?: (tab: 'read' | 'listen' | 'library') => void }} props
+ */
 export function TabBarView({ lit, onTab = () => {} }) {
   return (
     <nav className="tabbar" aria-label="Sections">
       {TABS.map((tab) => (
         <button key={tab} type="button" className={'tabbar-tab' + (tab === lit ? ' is-on' : '')} aria-current={tab === lit ? 'page' : undefined}
           onClick={() => onTab(tab)}>
-          {/* the lit tab's icon is solid, the others are lines (UiIcon PLACE_ICONS); a page and a pen for Yours, what a reader
-              wrote and marked (the ribbon means only "bookmark", walk #5) */}
+          {/* the lit icon is solid (UiIcon PLACE_ICONS); a page and a pen for Yours, as the ribbon means only "bookmark" */}
           <UiIcon name={tab === lit ? tab + '-on' : tab} />
           <span className="tabbar-label">{TAB_LABELS[tab]}</span>
         </button>

@@ -1,21 +1,12 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   JournalEditorScreen — Cluster B (esbuild bundle-b.js)
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The page an entry of the journal is written on. */
 
-/* JRNL-1 — a synchronous localStorage draft of the in-progress entry. localStorage.setItem
-   is synchronous and survives the death of the page's process, so it is the only thing that reliably
-   persists the last edits when Android OOM-kills a BACKGROUNDED WebView before the async
-   IDB write lands (JournalStore.update -> _save is fire-and-forget). Written on
-   background-hide and, while the save waits for a pause, a beat after a key (2026-12-24: a crash
-   took what was typed since the last save); recovered + consumed on re-open. One draft PER ENTRY under the one key,
-   { v: 2, drafts: { <entryId>: { title, blocks, mood, ts } } } (sweep mw13: a single slot
-   let entry B's background draft overwrite entry A's before A was reopened after a kill,
-   and A's last words were gone). The pre-v2 single-slot shape { entryId, ... } still reads.
-   A draft is dropped for another entry's sake only once it is marked `durable`: the save
-   issued with it was confirmed on disk (JournalStore.whenSaved). The store's memory is no
-   proof: JournalStore.update changes it at once while its IDB write is still in flight or
-   failing (refuter r1). Until then a draft goes only when the quota leaves no room,
-   oldest first, the entry on screen last. */
+/* A draft of the open entry in localStorage, which is written at once: Android can kill the page in the background
+   before the store's write lands. Written as the page is hidden, and a beat after a key while a save waits; taken back
+   when the entry opens.
+   One draft PER ENTRY under the one key: { v: 2, drafts: { <entryId>: { title, blocks, mood, ts } } }; the older single
+   { entryId, ... } still reads. A draft gives way to another entry's only once it is `durable`: its save is known to be
+   on the disk (JournalStore.whenSaved). The store's memory is no proof. Until then it goes only when there is no room,
+   the oldest first. */
 import { pickupBuzz } from '../../utils/press-drag.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
@@ -37,13 +28,17 @@ import { JOURNAL_DRAFT_KEY, readJournalDrafts, storeJournalDrafts, clearJournalD
 import { isQuotaError } from '../../utils/disk-full.js';
 import { offerMs } from '../../utils/toast.js';
 
-/** The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has
- *  closed, over the same entry opened again. */
+/**
+ * The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has
+ * closed, over the same entry opened again.
+ */
 var _writing = /** @type {{ eid: string, put: (fn: (arr: any[]) => any[]) => void } | null} */ (null);
-/** Words typed without a pause are saved at least this often. Only the save outlives a kill of the whole browser: Chrome
- *  puts localStorage, and so the draft, on the disk many seconds later (killed after 16 s, it held the first two). */
+/**
+ * Words typed without a pause are saved at least this often. Only the save outlives a kill of the whole browser: Chrome
+ * puts localStorage on the disk many seconds later.
+ */
 var SAVE_BEHIND_MS = 2000;
-/** After 'Not saved', how often and how long the chip looks for the store's own retry (its schedule ends by ~2 min). */
+/** After 'Not saved', how often and how long the chip looks for the store's own retry (it gives up by about 2 min). */
 var SAVED_RETRY_LOOK_MS = 2000;
 var SAVED_RETRY_LOOKS = 75;
 function _readJournalDraft(eid) {
@@ -54,14 +49,15 @@ function _readJournalDraft(eid) {
 function _journalSig(o) {
   return JSON.stringify([(o && o.title) || '', (o && o.blocks) || [], (o && o.mood) || null]);
 }
-/** A draft is recovered only when it is at least as recent as the entry's last save AND
- *  its content differs (the open-time rule). */
+/** Only a draft as new as the entry's last save, and with other words, is taken back. */
 function _journalDraftRecoverable(draft, entry) {
-  // One that reached the disk has nothing to give back: what differs since was written later, in another window too.
+  // One that reached the disk has nothing to give back: what differs was written later, perhaps in another window.
   return !!entry && !draft.durable && (draft.ts || 0) >= (entry.updated || 0) && _journalSig(draft) !== _journalSig(entry);
 }
-/** The words of a draft for its entry, with what another window saved there after the page that wrote it had last looked:
- *  a crash just after a key put the old page over them (review of batch 54). */
+/**
+ * A draft's words for its entry, joined with what another window saved there since: taken alone they would overwrite
+ * that.
+ */
 function _draftWords(eid, d) {
   var words = { title: d.title, blocks: d.blocks, mood: d.mood }, merge = d.was && JournalStore.cameIn(eid, d.was);
   return merge ? Object.assign(words, merge(words)) : words;
@@ -70,14 +66,18 @@ function _draftWords(eid, d) {
 var _journalDraftPage = Math.random().toString(36).slice(2, 10);
 /** @param {any} d */
 function _draftPage(d) { return String(d.n).split('.')[2]; }
-/** By entry, the draft this page load recovered and goes on from: what a reload left behind. @type {Record<string, string>} */
+/** By entry, the draft this page took back and goes on from. @type {Record<string, string>} */
 var _recovered = {};
-/** Of a draft this page load wrote or goes on from, the words another tab's start has put into the library
- *  (_markJournalDraftDurableWhenSaved). @param {string} eid @param {any} d */
+/**
+ * Of such a draft, the words another tab's start has put into the library (_markJournalDraftDurableWhenSaved).
+ * @param {string} eid @param {any} d
+ */
 function _takenOf(eid, d) { return d && d.was && d.was.taken && (_draftPage(d) === _journalDraftPage || (d.n && d.n === _recovered[eid])) ? d.was : null; }
-/** Those words by entry, for as long as this tab is held: its store reads and writes nothing then, so `base` stays the same
- *  object. Heard of whichever entry stands open: the next draft of another one drops this one's.
- *  @type {Record<string, { was: any, base: any }>} */
+/**
+ * Those words by entry, while another tab's restore holds this one: its store reads and writes nothing then, so `base`
+ * stays the same object.
+ * @type {Record<string, { was: any, base: any }>}
+ */
 var _taken = {};
 function _heardTaken(drafts) {
   Object.keys(drafts).forEach(function(eid) {
@@ -91,11 +91,13 @@ function _listenForTaken() {
   _listens = true;
   window.addEventListener('storage', function(e) { if (e.key === JOURNAL_DRAFT_KEY && e.newValue) _heardTaken(readJournalDrafts()); });
 }
-/** Writes this entry's draft; returns its token `n` ('' when nothing could be stored). The
- *  token, not the ts, names one write: two hides can share a millisecond (refuter r2).
- *  @param {string} eid @param {string} title @param {any[]} blocks @param {any} mood
- *  @param {{ title: string, blocks: any[], taken?: true } | null} [was] the entry as the page last saw it, when that is known to be on the disk
- *  @param {number} [at] when the words last changed, if that is not now */
+/**
+ * Writes this entry's draft; returns its token `n`, '' when nothing could be stored. The token names one write: two can
+ * share a millisecond.
+ * @param {string} eid @param {string} title @param {any[]} blocks @param {any} mood
+ * @param {{ title: string, blocks: any[], taken?: true } | null} [was] the entry as the page last saw it, when that is known to be on the disk
+ * @param {number} [at] when the words last changed, if that is not now
+ */
 var _journalDraftSeq = 0;
 function _writeJournalDraft(eid, title, blocks, mood, was, at) {
   var entry = JournalStore.get(eid);
@@ -106,8 +108,7 @@ function _writeJournalDraft(eid, title, blocks, mood, was, at) {
   try { drafts = readJournalDrafts(); } catch (_e) { return ''; }
   Object.keys(drafts).forEach(function(id) { if (id !== eid && drafts[id].durable) delete drafts[id]; });
   drafts[eid] = mine;
-  // Over the quota: give up the oldest other draft and try again; the entry on screen
-  // is the last thing given up.
+  // No room: the oldest other draft goes first, the entry on the screen last.
   var others = Object.keys(drafts).filter(function(id) { return id !== eid; })
     .sort(function(x, y) { return (drafts[x].ts || 0) - (drafts[y].ts || 0); });
   for (;;) {
@@ -119,17 +120,13 @@ function _writeJournalDraft(eid, title, blocks, mood, was, at) {
     }
   }
 }
-/** Once the store's latest write is on disk, this entry's draft (the one named `n`, or
- *  whichever it holds now) can no longer save anything the store does not: mark it so the
- *  next draft write may drop it. The store's memory then equals its disk only if it is
- *  loaded (else its writes are queued and whenSaved answers for an older one) and its
- *  writes are not fenced (a fenced save starts no write, or resolves unwritten; refuter
- *  r2). A write that started meanwhile (the next entry's save, the fence coming down and
- *  re-saving) writes the whole store, these words included: wait for that one instead
- *  (refuter r3: giving up there left confirmed drafts behind for good).
- *  `took`: a start has put this draft into the library (restoreJournalDrafts). The page that wrote it may still stand
- *  open, held by another tab's restore, and write on: from there it goes on from these words (its `was`), not from what it
- *  read before. What was corrected since stood there twice, and what was deleted came back (second refuter, 2026-12-27). */
+/**
+ * Once the store's latest write is on the disk, the draft named `n` (or whichever the entry has now) is marked durable.
+ * That holds only when the store is loaded and its writes are not fenced: else whenSaved answers for an older write. A
+ * write begun meanwhile carries these words too, so that one is waited for.
+ * `took`: another tab's start has put this draft into the library (restoreJournalDrafts); the page that wrote it goes
+ * on from those words (its `was`), or a corrected word would stand there twice and a deleted one come back.
+ */
 /** @param {any} [store] the store a wait captured: a wait that lands late asks THAT object, not the
  *  global, which a test file's teardown may have removed by then (an unhandled rejection otherwise). */
 function _journalStoreSettled(store) {
@@ -159,11 +156,11 @@ function _markJournalDraftDurableWhenSaved(eid, n, took) {
   };
   wait();
 }
-/** At start (AppShellOverlays), what the editor does when an entry is opened, for every draft whose words are not in
- *  the store: they go into their entry, and an entry begun while nothing could be stored (a full phone, 2026-12-23),
- *  which no list could show, is there again. One that was on disk and is gone was deleted: its draft is `durable`, or the
- *  phone died before the disk had that, and the deletion is the later of the two. "Delete all my data" takes the journal's
- *  record too, so the start after it, with no draft left, writes it down anew (data-safety.js takes the word away next). */
+/**
+ * At the start, for every draft whose words are not in the store: they go into their entry, and an entry begun while
+ * nothing could be saved is there again. An entry that was on the disk and is gone was deleted, and stays so. After
+ * "Delete all my data" the next start, with no draft left, writes the journal's record anew.
+ */
 export function restoreJournalDrafts() {
   var drafts = readJournalDrafts(), ids = Object.keys(drafts);
   try { if (!ids.length && localStorage.getItem('vot-health-skip') === 'clear-all') JournalStore.allGone(); } catch (_e) { /* no storage */ }
@@ -183,29 +180,19 @@ export function restoreJournalDrafts() {
     _markJournalDraftDurableWhenSaved(id, d.n, inIt ? d : null);
   } catch (_e) { /* it waits in the draft: never the start of the app */ } });
 }
-/* v05-05 — the editor flushes on every blur, background, unmount and auto-save tick, and
-   JournalStore.update stamps `updated` to now, which is how the hub dates and orders its
-   cards. So write only when the content differs from what the store holds: opening an
-   old entry and leaving it (Back, switching apps, typing then undoing) keeps its date. */
+/* Writes only when something changed: the store stamps `updated` at every write, and the Journal dates and sorts its
+   cards by it. */
 function _saveIfChanged(eid, title, blocks, mood) {
   var stored = JournalStore.get(eid);
   if (stored && _journalSig({ title: title, blocks: blocks, mood: mood }) === _journalSig(stored)) return;
   JournalStore.update(eid, { title: title, blocks: blocks, mood: mood });
 }
 
-/* P1-5/P1-7 — the New-Entry flow (use-journal-mutations) no longer records
-   stats at creation: a backed-out blank entry still advanced the streak.
-   Creation now leaves this localStorage marker instead; the editor records
-   stats on the FIRST NON-EMPTY SAVE, and the
-   prune-on-exit path clears the marker when a blank entry dies. localStorage
-   (not a module variable) so the handoff survives a background-kill between
-   create and first save. The same key literal lives in use-journal-mutations.js. */
+/* A new entry is counted at its first save with something in it, not when it is made. Until then this mark stands for
+   it, in localStorage so that it outlives a kill. use-journal-mutations.js writes the same key. */
 var JRN_NEW_ENTRY_STATS_KEY = 'vot-journal-new-entry-stats';
 
-/* True when a block list carries any user content: non-empty text/cite on a
-   text block, or ANY non-text block (image, audio, card, divider — an entry
-   that is only a voice note is content). The default single empty paragraph
-   is NOT content. Shared by the first-save stats trigger and prune-on-exit. */
+/* Has it any words, or anything that is no text (a photo, a voice note, a card, a divider)? */
 function _blocksHaveContent(blocks) {
   var arr = Array.isArray(blocks) ? blocks : [];
   for (var i = 0; i < arr.length; i++) {
@@ -224,8 +211,10 @@ function _partsNotIn(blocks, parts) {
   return parts.filter(function(p) { return !blocks.some(function(b) { return b.id === p.id; }); });
 }
 
-/** The card a new entry opened with (the page it was begun on): not yet something he wrote. An entry nobody has changed since
- *  it was made is as old as its last edit. @param {string} eid @returns {Set<string>} */
+/**
+ * The card a new entry opened with (the page it was begun on) is nothing he wrote. An entry nobody has changed since it
+ * was made is as old as its last edit. @param {string} eid @returns {Set<string>}
+ */
 function _begunWith(eid) {
   var ids = new Set();
   try {
@@ -243,8 +232,7 @@ function _holdsHisOwn(blocks, begunWith) { return _blocksHaveContent((blocks || 
 /** Which of Undo ('u') and Redo ('r') has a step to take. @param {import('../../utils/edit-history.js').EditHistory} h */
 function _stepsLeft(h) { return (h.past.length ? 'u' : '') + (h.future.length ? 'r' : ''); }
 
-// Abnormal-path trace for the block drag — console.warn + DiagnosticLog so a
-// failing device names itself (same pattern as [tabdrag]/[thumb]).
+// For a drag that goes wrong: console.warn and DiagnosticLog, so a phone can name itself.
 function _jrnDragTrace(msg) {
   try { console.warn('[jrndrag] ' + msg); } catch (_e) { /* ignore */ }
   try {
@@ -254,8 +242,11 @@ function _jrnDragTrace(msg) {
   } catch (_e) { /* ignore */ }
 }
 
-/** Brings the caret's line into sight: setting a selection shows nothing by itself, and a paragraph can be longer than the
- *  screen. The words before the caret, in a box like the field's own, say how far down it stands. @param {any} field @param {number} at */
+/**
+ * Brings the caret's line into sight: setting a selection doesn't scroll, and a paragraph can be longer than the
+ * screen. The words before the caret, in a box like the field's own, tell how far down it is. @param {any} field @param
+ * {number} at
+ */
 function _showCaret(field, at) {
   var grow = field.parentNode, column = field.closest('.screen-scroll');
   if (!column) return;
@@ -275,8 +266,11 @@ function _putCaret(field, at, end) {
   try { field.focus(); field.setSelectionRange(at, end != null ? end : at); _showCaret(field, at); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
 }
 
-/** A card in the entry being written. That of a page brings the page up over the entry, to look at (JournalPageSheet); closed,
- *  the caret is back (the sheet's focus trap) and its line in sight. The others do nothing here. @param {{ block: any, still: boolean }} props */
+/**
+ * A card in the entry being written. A page's card opens the page over the entry (JournalPageSheet); closed, the caret
+ * is back.
+ * The others do nothing here. @param {{ block: any, still: boolean }} props
+ */
 function WrittenCard({ block, still }) {
   const [up, setUp] = React.useState(false), left = React.useRef(null);
   var isPage = !still && (block.type === 'chapter-card' || (block.type === 'letter-card' && !block.excerpt && unitOfKey(block.volKey + ':' + block.letterId)));
@@ -293,8 +287,10 @@ function WrittenCard({ block, still }) {
   );
 }
 
-/** A part that carries marks, while nobody writes in it: its words as they are read, not "**grace** {{ref:John 1:16}}". A tap
- *  puts the caret at that word, and the part shows its text with the signs. A screen reader has the field itself. */
+/**
+ * A part with marks that nobody is writing in shows its words as they are read, not "**grace** {{ref:John 1:16}}". A
+ * tap puts the caret at that word and shows the signs. A screen reader has the field itself.
+ */
 function DrawnWords({ text }) {
   return (
     <div className="jrn-drawn" aria-hidden="true" onClick={function(e) {
@@ -320,17 +316,13 @@ export function JournalEditorScreen(props) {
   var entryId = props.entryId;
   var onBack = props.onBack;
 
-  // id-datasafe 80: a store that loads late must not remount the app under an open entry
-  // (its unmount flush would write into a store that has not loaded). Not the update
-  // reload: the editor saves as it goes, and the reload's restore brings it back.
+  // A store that loads late must not remount the app under an open entry: the last save would go into a store that
+  // hasn't loaded.
+  // An update's reload may: the editor saves as it goes.
   useUpdateHold(true, 'journal', { remountOnly: true });
 
-  // JRNL-1: on open, recover a background-draft whose edits never reached IDB. Restore
-  // ONLY when the draft is for THIS entry, is at least as recent as the last durable save
-  // (draft.ts >= entry.updated), AND its content actually differs — so a stale or
-  // already-saved draft can never clobber newer stored content. A recovered draft is KEPT
-  // (a 2nd kill before the recovered edits are re-saved recovers again); a stale/identical
-  // one is consumed by the effect below.
+  // Takes back a draft that never reached the store, by the rule of _journalDraftRecoverable. It is KEPT, in case the
+  // page is killed again before its words are saved; an old one is cleared by the effect below.
   var loaded = useMemo(function() {
     var entry = entryId ? JournalStore.get(entryId) : null;
     if (!entryId) return { initial: entry, draftAction: 'none' };
@@ -344,8 +336,7 @@ export function JournalEditorScreen(props) {
   }, [entryId]);
   var initial = loaded.initial;
 
-  // Local working state — we don't re-derive from JournalStore on every
-  // render because that would clobber in-progress edits.
+  // Not read from the store again at each render: that would overwrite what is being written.
   var _title = useState((initial && initial.title) || '');
   var title = _title[0]; var setTitle = _title[1];
 
@@ -353,17 +344,13 @@ export function JournalEditorScreen(props) {
   var blocks = _blocks[0]; var setBlocks = _blocks[1];
 
   var _mood = useState((initial && initial.mood) || null);
-  // mood is a deliberately READ-ONLY field (CQ8): the editor preserves an
-  // existing entry's mood across the save round-trip but exposes no picker UI
-  // to change it — no mood-picker feature is planned. The setter is therefore
-  // unused (underscore-marked); wire it from a picker if one is ever added.
+  // An old entry's mood is kept through a save; nothing here changes it.
   var mood = _mood[0];
 
-  // id-datasafe 76 (refuter r1): an entry opened before the store has loaded lives only in
-  // its queue: not 'Saved' until it settles (the mount effect below watches for that).
+  // Until the store has loaded, an entry lives only in its queue: not 'Saved' yet.
   const [savedLabel, setSavedLabel] = useState(_journalStoreSettled() ? 'Saved' : 'Saving…');
-  // lw-check-7 #12: the chip is no live region (every autosave pause said "Saving… Saved"); only a failure and
-  // the 'Saved' that clears it are said, through a visually hidden status.
+  // The chip is not read aloud, or every pause would say "Saving… Saved". Only a failure, and the 'Saved' after it,
+  // are.
   const [savedSaid, setSavedSaid] = useState('');
   const saveFailedRef = useRef(false);
   useEffect(function() {
@@ -379,15 +366,7 @@ export function JournalEditorScreen(props) {
   var _showRec = useState(false);
   var showRec = _showRec[0]; var setShowRec = _showRec[1];
 
-  // W1.5(a.2) — Escape-key dispatch registrations for the two screen-local
-  // sheets owned here (insert sheet + voice recording sheet). Both render
-  // conditionally further down; we register/unregister via `active` so
-  // the hook calls stay unconditional at the top of the component body.
-  // (JournalRecordingSheet registers ITSELF with the modal registry — its
-  // dismissal is stateful (the discard confirm for an in-progress take),
-  // so Escape/Android-back must route through the component's own
-  // requestDiscard, not a bare setShowRec(false) here. NoteSheet precedent,
-  // 2026-07-12 / P1-6.)
+  // Escape and Back close the insert sheet. The recording sheet registers itself: it may have to ask first.
   useModalRegistry({
     id: 'journal-insert-sheet',
     dismiss: function() { setShowInsert(false); },
@@ -397,26 +376,17 @@ export function JournalEditorScreen(props) {
   var _confirmAudioDelete = useState(null);  // idx of audio block awaiting delete confirm
   var confirmAudioDelete = _confirmAudioDelete[0]; var setConfirmAudioDelete = _confirmAudioDelete[1];
 
-  // Per-block delete confirmation (any non-audio block) — holds the index
-  // currently awaiting confirm, or null. Audio uses confirmAudioDelete
-  // because its inline waveform layout has its own compact confirm strip
-  // sized for the play-button row.
+  // The block whose delete waits for a yes, or null. A voice note has its own strip (confirmAudioDelete).
   const [confirmDelIdx, setConfirmDelIdx] = useState(null);
-  // id-datasafe2 161: { idx, start, end } while a text block holds a selection;
-  // it brings the slim B / I row under that block.
+  // { idx, start, end } while words are selected: the row with B and I shows.
   const [fmtSel, setFmtSel] = useState(null);
   const [writing, setWriting] = useState('');   // the part the caret is in: it alone shows the signs of its marks
-  // The page is for writing: a part's handle and × show only while the reader arranges the parts (the bar's ⋯).
+  // A part's handle and × show only while the parts are being arranged (the ⋯ menu).
   const [arranging, setArranging] = useState(false);
   useModalRegistry({ id: 'journal-arrange', dismiss: function() { setArranging(false); }, active: arranging });
 
-  // ─── Block drag-to-reorder (grip handle) ────────────────────
-  // Block drag rides the SHARED pointer-events lifecycle (utils/press-drag.js
-  // — createPressDrag, extracted from the tabs v2 redesign) with holdMs:0 —
-  // the grip is an explicit affordance (touch-action:none), so the grab
-  // starts the instant it's touched. This screen owns only the variable-
-  // height geometry, the edge autoscroll, and the seamless commit; the
-  // factory owns listeners, pointer identity, pointercancel, force-reset.
+  // Moving a part by its handle: utils/press-drag.js with holdMs 0, as the handle takes no other touch. This screen has
+  // only the heights, the scrolling at the edges and the drop.
   var _dragIdx = useState(-1);
   var dragIdx = _dragIdx[0]; var setDragIdx = _dragIdx[1];
   var blockRefs = useRef([]);
@@ -432,8 +402,7 @@ export function JournalEditorScreen(props) {
   var dragZoneRef = useRef({ top: 0, bottom: 800, zone: 110 });  // visible scroll box + zone size, derived per move
   var dragZoneEnterTsRef = useRef(0);   // when the finger entered the current edge zone (speed ramp)
   var dragCtl = useRef(null);           // the shared createPressDrag instance
-  // Keyboard reorder (sweep mw10): an arrow key on a grip moves its block one place; focus follows
-  // the moved block's grip once the new order has rendered.
+  // An arrow key on a handle moves its part one place; focus follows it after the render.
   var gripFocusRef = useRef(-1);
   React.useLayoutEffect(function() {
     var i = gripFocusRef.current;
@@ -444,30 +413,20 @@ export function JournalEditorScreen(props) {
     if (grip && document.activeElement !== grip) grip.focus();
   }, [blocks]);
 
-  // Is this screen still on-screen? The block-delete Undo toast is body-level
-  // and lives 6 s, so it OUTLIVES the editor whenever the reader taps Done /
-  // Home / Search inside the window — and its Undo button stays live over the
-  // next screen. React state setters on an unmounted fiber are silent no-ops,
-  // so restore() needs this to know which of its two paths to take (see
-  // deleteBlock).
+  // The Undo toast outlives the screen: restore() must know whether the editor is still there (deleteBlock).
   var mountedRef = useRef(true);
-  // W16: how many block-delete Undo windows are still open, and what the exit
-  // prune removed while one was. Undo past Done re-adds the entry from it.
+  // How many Undos are open, and what leaving the page removed while one was: Undo past Done re-adds the entry from it.
   var undoOpenRef = useRef(0);
   // The Saved chip's pending re-look (awaitRetry / awaitSettled), stopped on unmount.
   var savedLookRef = useRef(/** @type {any} */ (null));
   var prunedRef = useRef(/** @type {{ entry: any, newEntry: boolean, counted: boolean } | null} */ (null));
-  // h1104-16: photos picked and still compressing or saving. One on its way is
-  // content to the exit prune: it lands in the stored entry (onFileChosen).
+  // Photos still being made smaller or saved: one on its way keeps a blank entry from being removed (onFileChosen).
   var photosInFlightRef = useRef(0);
   var latePhotoRef = useRef(/** @type {string | null} */ (null));   // the photo now going in (recordEdit keeps what Redo holds)
 
-  // Unmount mid-gesture: one call tears down listeners, timers, ghost, and
-  // landing. The reorder itself commits SYNCHRONOUSLY at release now, so
-  // nothing can be parked; commitSave() still flushes any debounced edit.
+  // Left in the middle of a drag: one call takes down its listeners, timers and the flying copy.
   useEffect(function() {
-    // id-datasafe 76 (refuter r1): opened on an unsettled store, the chip says 'Saving…' (its
-    // initial state) and turns to 'Saved' once the store settles and its write lands.
+    // 'Saving…' until the store has loaded and its write has landed.
     if (!_journalStoreSettled()) showSavedWhenDurable();
     var me = _writing = { eid: entryId, put: function(fn) { setBlocks(fn); scheduleSave(); } };
     var letEntryGo = holdEntry(entryId);
@@ -487,8 +446,7 @@ export function JournalEditorScreen(props) {
   usePressOutside(confirmDelIdx !== null, ['.jrn-block-confirm'], function() { setConfirmDelIdx(null); });
 
   var fileInputRef = useRef(null);
-  // activeTextareaRef tracks { idx, el, caret } so insertion knows where to
-  // split. caret stays current via onSelect/onKeyUp/onClick on the textarea.
+  // { idx, el, caret }: where an insert goes.
   var activeTextareaRef = useRef(null);
   var saveSeqRef = useRef(0);          // ds5 s20.3: which save the 'Saved' chip is waiting on
   var blocksContainerRef = useRef(null);
@@ -496,14 +454,12 @@ export function JournalEditorScreen(props) {
   var putBelowRef = useRef({ anchor: '', ids: /** @type {string[]} */ ([]) });   // what went in below one paragraph (insertBlockBelow)
   var fmtPressRef = useRef(false);     // a finger is on the B / I row
   var firstRunRef = useRef(true);
-  // Set true right before inserting a media block so the next auto-save is
-  // IMMEDIATE (not the 1.2s debounce) — see the auto-save effect below and
-  // onFileChosen / onRecordingSaved.
+  // Set before a photo or voice note goes in: that save must not wait (see the auto-save).
   var immediateSaveRef = useRef(false);
   var beatRef = useRef(0);             // the next draft of the words not saved yet (writeDown)
   var draftRef = useRef('');           // the last one it wrote (its token)
   var behindRef = useRef(0);           // the save that comes though he writes on (saveNow)
-  // New photos and recordings keep their `unlinked` marker until the entry that holds them is on disk (review 11-26).
+  // New photos and recordings keep their `unlinked` mark until the entry that holds them is on the disk.
   var pendingLinkRef = useRef(/** @type {Set<string>} */ (new Set()));
   function linkPendingMedia() {
     if (!pendingLinkRef.current.size || !JournalStore.linkMediaWhenSaved) return;
@@ -512,8 +468,7 @@ export function JournalEditorScreen(props) {
       copyBehind(linked);
     });
   }
-  // What reached its entry behind another app: the copy of the library made as he left lacks it, and after Chrome's clearing the photo
-  // stood in no entry (B15, 12-27).
+  // What reached its entry while another app was in front: the copy of the library made as he left lacks it.
   /** @param {string[]} linked */
   function copyBehind(linked) { if (linked.length && document.hidden) DataSafety.saveLatest(); }
 
@@ -523,29 +478,24 @@ export function JournalEditorScreen(props) {
   var cutPartsRef = useRef(/** @type {any[]} */ ([]));
   var toastPartRef = useRef('');            // the part the "Deleted." toast is about
 
-  // Always-fresh refs that mirror the latest state. Used by the unmount
-  // cleanup to flush, since useEffect cleanup closures capture stale state.
+  // The latest state, for cleanups and listeners whose closures are old.
   var titleRef = useRef(title); titleRef.current = title;
-  // POL3: the title the entry opened with. A new entry that opened titled (a plan day's note) and is left with that
-  // title and nothing written is pruned like a blank one, so a tap on "Write a note" alone keeps nothing.
+  // A new entry that opened with a title (a plan day's note) and was left with nothing else is removed like a blank
+  // one.
   var openedTitleRef = useRef(title);
   var blocksRef = useRef(blocks); blocksRef.current = blocks;
   var moodRef = useRef(mood); moodRef.current = mood;
   var entryIdRef = useRef(entryId); entryIdRef.current = entryId;
-  // The entry's creation timestamp, captured once — the first-save stats
-  // trigger (_maybeRecordNewEntryStats) dates the streak with it.
+  // When the entry was made: its streak day.
   var createdRef = useRef((initial && initial.created) || 0);
-  // W16 refuter: is this entry counted in the journal stats? It is when it had
-  // content when opened (counted at creation or at its first non-empty save) or
-  // when this editor recorded it; a blank one never was (an entry orphaned blank
-  // by a kill included), nor one whose New-Entry marker is still pending.
+  // Is this entry in the journal's count? Yes when it had content as it opened, or this editor counted it; not a blank
+  // one, nor one still marked as new.
   var begunWithRef = useRef(/** @type {Set<string>} */ (null));
   if (!begunWithRef.current) begunWithRef.current = _begunWith(entryId);
   var countedRef = useRef(!!initial && (!!(initial.title || '').trim() || _holdsHisOwn(initial.blocks, begunWithRef.current)));
 
-  // Auto-save: debounce 1.2s after any title/blocks/mood change, but never more than
-  // SAVE_BEHIND_MS behind the keys (2026-12-23: who wrote without a pause was saved only at the
-  // first one). That one says nothing in the bar: 'Saved' would blink there every two seconds.
+  // Saves 1.2 s after the last change, and never more than SAVE_BEHIND_MS behind the keys. That second kind doesn't
+  // show in the bar: 'Saved' would blink every two seconds.
   useEffect(function() {
     if (!entryId) return;
     if (firstRunRef.current) {
@@ -556,9 +506,7 @@ export function JournalEditorScreen(props) {
     saveSeqRef.current++;   // ds5 b34-r1: a newer edit voids an older write's 'Saved'
     setSavedLabel('Saving…');
     if (immediateSaveRef.current) {
-      // A media block (image / voice memo) was just inserted — persist its
-      // entry reference NOW, not after the 1.2s debounce, so a background-kill
-      // in the window can't lose the block (and orphan its already-durable blob).
+      // A photo or voice note was put in: its entry is saved at once, or a kill would leave a photo no entry names.
       immediateSaveRef.current = false;
       commitSave();
       return;
@@ -570,34 +518,24 @@ export function JournalEditorScreen(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- commitSave and saveWords read the always-fresh refs: the latest words whichever render they are called from
   }, [entryId, title, blocks, mood]);
 
-  // Final flush on real unmount. Reads from refs so the latest state
-  // is written, not the initial-render closure.
+  // The last save, as the page is left.
   useEffect(function() {
     return function() {
       var eid = entryIdRef.current;
       if (!eid) return;
       var t = titleRef.current;
       var bs = blocksRef.current;
-      // P1-7 prune-on-exit: backing out of a brand-new entry without writing
-      // anything must not leave an empty "Untitled" card in the hub. Title
-      // blank AND no block content → remove instead of save. skipStats unless
-      // the entry was counted (countedRef): a blank new entry's stats were never
-      // recorded (recording moved to the first non-empty save), so a
-      // recordDeletion would under-count the real entries, while one that was
-      // counted and then emptied gives its count back (W16 refuter). The
-      // first-save stats marker and any JRNL-1 draft for
-      // this entry die with it. Deliberately NOT done in the pagehide flush:
-      // backgrounding keeps the editor mounted, and removing the entry under
-      // it would orphan the user's next keystroke.
+      // A new entry left with nothing in it is removed, not saved, with its draft and its mark. skipStats unless it was
+      // counted: one that was counted and then emptied gives its count back. Not when the page is only hidden: the
+      // editor is still there, and the next letter typed would have no entry.
       var photoComing = photosInFlightRef.current > 0;
       var untouchedNew = false;
       // eslint-disable-next-line react-hooks/exhaustive-deps -- a string set once at mount, not a node: the cleanup wants that first title
       try { untouchedNew = !!(t || '').trim() && t === openedTitleRef.current && localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === eid; } catch (_e) { /* best-effort */ }
       if ((!(t || '').trim() || untouchedNew) && !_holdsHisOwn(bs, begunWithRef.current) && !photoComing) {
-        // W16: blank because a block delete's Undo is still on screen? Keep what
-        // that Undo needs to re-add the entry (deleteBlock's restore), and leave
-        // its marks until the window closes.
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- a counter, not a node: the cleanup needs its value AT unmount (a window opened since mount counts)
+        // Blank only because a part's Undo is still open? Keep what that Undo needs, and its marks, until the window
+        // closes.
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- a counter, not a node: its value AT unmount is wanted
         var undoOpen = undoOpenRef.current > 0;
         var newEntry = false;
         try { newEntry = localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === eid; } catch (_e) { /* best-effort */ }
@@ -615,8 +553,8 @@ export function JournalEditorScreen(props) {
       }
       saveWords(eid);
       letPartsGo();
-      // While another tab restores, that save reaches no disk, and the draft has the words up to the last key alone:
-      // not a photo, a voice note or a card put in after it.
+      // While another tab restores, that save reaches no disk, and the draft has only the words up to the last key: not
+      // a photo, a voice note or a card put in after it.
       if (!_journalStoreSettled()) keepNew(eid);
       // Everything this entry holds is in that save: its draft goes once it is on disk.
       _markJournalDraftDurableWhenSaved(eid);
@@ -625,20 +563,10 @@ export function JournalEditorScreen(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- commitSave and saveWords read the always-fresh refs: the latest words whichever render they are called from
   }, []);
 
-  // Flush pending edits when the page is BACKGROUNDED / hidden. On Android the
-  // WebView can be OOM-killed while backgrounded WITHOUT firing React unmount,
-  // so the unmount flush above never runs — the debounced save (1.2s) would
-  // lose the last edits, and a just-inserted media block would lose its blob
-  // reference, orphaning the (already-durable) blob, which the boot orphan-sweep
-  // then deletes. pagehide + visibilitychange give a synchronous flush point
-  // that survives the kill. (Mirrors use-scroll-memory's pagehide flush;
-  // commitSave is hoisted and reads always-current refs, so these mount-only
-  // listeners never capture stale state.)
+  // Saves as the page is hidden: Android can kill it there without an unmount, and a new photo would be left without
+  // its entry, which the next start clears away.
   useEffect(function() {
-    // JRNL-1: on background-hide, the best-effort async save (commitSave) AND a SYNCHRONOUS
-    // localStorage draft that survives an OOM-kill of the backgrounded WebView (commitSave's
-    // IDB write may not land). onHide reads always-current refs, so the mount-only []-deps
-    // listeners never capture stale state.
+    // The save, and the draft as well: the draft is written at once, the save perhaps too late.
     function onHide() {
       commitSave();
       var eid = entryIdRef.current;
@@ -656,36 +584,28 @@ export function JournalEditorScreen(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only listener attach: onHide calls commitSave + reads entryIdRef/titleRef/blocksRef/moodRef via .current (call-time fresh per the always-fresh-refs pattern above), so the listeners can never capture stale state.
   }, []);
 
-  // JRNL-1: consume a draft that was stale/identical at open. A RECOVERED draft (see
-  // `loaded`) is deliberately KEPT so a kill before the recovered edits are re-saved can
-  // recover again; only stale/already-saved drafts for THIS entry are cleared here.
+  // Clears a draft that had nothing new. One that was taken back stays (see `loaded`).
   useEffect(function() {
     if (loaded.draftAction === 'clear' && _journalStoreSettled()) clearJournalDraft(entryId);   // in a held tab the store has the words, the disk does not
-    // lw-data-13 refuter r2: media a recovered draft holds may still carry its unlinked marker
-    // (a kill before the entry save that would clear it); clear it once this entry is on disk.
+    // Photos and recordings in a draft taken back may still be marked `unlinked`: the mark goes once the entry is on
+    // the disk.
     if (loaded.draftAction === 'keep' && loaded.initial && loaded.initial.blocks) {
       loaded.initial.blocks.forEach(function(b) { if (b && b.mediaId) pendingLinkRef.current.add(b.mediaId); });
     }
-    // Its words are what this page goes on from: a start that put them in after the page had looked seemed to be another
-    // window's, and a word corrected in them stood there twice.
+    // This page goes on from its words. Without this a start in another tab would put them in again, as if from another
+    // window.
     if (loaded.draftAction === 'keep' && _journalStoreSettled()) saveWords(entryId);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- saveWords reads the always-fresh refs
   }, [loaded, entryId]);
 
-  // P1-5 — record New-Entry stats (entry count, journal streak) on the FIRST
-  // NON-EMPTY save of an entry created via the New-Entry flow (previously
-  // fired on the New-Entry tap, before a word was written). Marker-gated
-  // (JRN_NEW_ENTRY_STATS_KEY, set by use-journal-mutations) so an old entry
-  // opened from the hub never re-records, and consumed on success so it
-  // fires exactly once. Runs inside the data-safety save paths, so it must
-  // never throw — stats are best-effort next to the save itself.
+  // Counts a new entry (entries, streak) at its first save with something in it, once: the mark is used up. It runs
+  // inside the save, so it must never throw.
   function _maybeRecordNewEntryStats(eid, titleNow, blocksNow) {
     try {
       if (!eid) return;
       var marker = localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY);
       if (!marker || marker !== eid) return;
-      // Still blank — keep waiting. A plan day's note that opened titled counts once its title changes or it holds
-      // something (POL4: Done used to count it here, so the exit prune never saw the marker and kept it).
+      // Still blank. A plan day's note that opened with a title counts once the title changes or it holds something.
       if ((!(titleNow || '').trim() || titleNow === openedTitleRef.current) && !_holdsHisOwn(blocksNow, begunWithRef.current)) return;
       try { localStorage.removeItem(JRN_NEW_ENTRY_STATS_KEY); } catch (_e) { /* ignore */ }
       JournalStatsStore.recordNewEntry(createdRef.current || Date.now());
@@ -693,12 +613,11 @@ export function JournalEditorScreen(props) {
     } catch (_e) { /* never break a save */ }
   }
 
-  // The entry as this page last saw it in the store. What differs there now was written in another window, and a save's
-  // merge brought it here (store-merge.js mergeJournalStore): it comes into the page, and into the steps Undo goes back
-  // to, before the page is saved over it.
+  // The entry as this page last saw it in the store. What differs there now came from another window (store-merge.js
+  // mergeJournalStore): it is taken into the page, and into Undo's steps, before the page is saved over it.
   var seenRef = useRef(/** @type {any} */ (undefined));
   if (seenRef.current === undefined) seenRef.current = entryId ? JournalStore.get(entryId) : null;
-  // The same, once it is known to be on the disk: only by that can a draft be joined to what another window saves after.
+  // The same, once known to be on the disk: only with that can a draft be joined to what another window saves later.
   var keptRef = useRef(/** @type {any} */ (null));
   function keepSeen() {
     var store = /** @type {any} */ (JournalStore), seen = seenRef.current, write = store._lastWrite;   // that store, though the wait lands late
@@ -724,9 +643,11 @@ export function JournalEditorScreen(props) {
   // While another tab's restore holds this one: its words that a start there has put into the library.
   useEffect(function() { _listenForTaken(); _heardTaken(readJournalDrafts()); }, []);
 
-  /** What the words on the page go on from, when that is known to be on the disk. A tab another one's restore holds saves
-   *  nothing and takes nothing in: there it is what of them another tab has put there, or what its store last read from the
-   *  disk, or wrote there, and no words at all for an entry the disk never had. */
+  /**
+   * What the page's words go on from, when that is known to be on the disk. In a tab held by another one's restore:
+   * what of them that tab has put there, or what this store last read or wrote there; nothing for an entry the disk
+   * never had.
+   */
   function goneOnFrom() {
     var base = /** @type {any} */ (JournalStore)._base;
     var taken = _taken[entryIdRef.current];
@@ -740,8 +661,10 @@ export function JournalEditorScreen(props) {
     return (draftRef.current = _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, goneOnFrom(), at));
   }
 
-  /** The page into this entry's draft, unless it holds nothing the disk does not: after "Delete all my data" in another
-   *  tab, such a draft put the entry back when this tab was loaded again. */
+  /**
+   * The page into its draft, unless it holds nothing the disk doesn't: after "Delete all my data" in another tab, such
+   * a draft would bring the entry back.
+   */
   function keepNew(eid) {
     var kept = goneOnFrom(), last = _readJournalDraft(eid);
     if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })
@@ -751,9 +674,7 @@ export function JournalEditorScreen(props) {
   }
 
   function commitSave() {
-    // Synchronous immediate save — Done nav, textarea blur, or page background.
-    // Reads from refs so it's correct even when invoked from a long-lived
-    // (mount-time) listener whose closure would otherwise be stale.
+    // Saves now. From the refs, so an old listener saves the latest words too.
     if (saveNow()) showSavedWhenDurable();
   }
   function saveNow() {
@@ -768,27 +689,24 @@ export function JournalEditorScreen(props) {
     return true;
   }
 
-  // ds5 s20.3: 'Saved' only once the store's last write has committed; a failed write says
-  // 'Not saved' instead of a false success. The newest save's answer wins.
-  // ds5 b34 re-check: a failed write is retried by the store on its own (cached-store
-  // _scheduleWriteRetry, 5-60 s apart, no bump), so after 'Not saved' the chip watches for the
-  // store's next write and asks again: a retry that lands says 'Saved'.
+  // 'Saved' only once the store's last write is on the disk, 'Not saved' when it failed. The store tries again by
+  // itself without telling, so the chip looks for its next write. The newest save's answer counts.
   function showSavedWhenDurable() {
     var seq = ++saveSeqRef.current;
     function ask() {
-      // id-datasafe 76: before the store has loaded, or while its writes are fenced, a save is
-      // only queued and whenSaved answers for an older write: keep 'Saving…' until it settles.
+      // Before the store has loaded, or while its writes are fenced, a save is only queued, and whenSaved answers for
+      // an older one.
       if (!_journalStoreSettled()) { setSavedLabel('Saving…'); awaitSettled(); return; }
       var write = JournalStore._lastWrite;
       JournalStore.whenSaved().then(function(ok) {
         if (!mountedRef.current || seq !== saveSeqRef.current) return;
-        // Refuter r1: the fence can rise while the write waits on its lock, which then resolves
-        // unwritten; and a write started meanwhile carries these words too: wait for that one.
+        // The fence can rise while the write waits for its lock, and then it ends unwritten; a write begun meanwhile
+        // has these words too.
         if (!_journalStoreSettled()) { setSavedLabel('Saving…'); awaitSettled(); return; }
         if (ok && JournalStore._lastWrite !== write) { ask(); return; }
         setSavedLabel(ok ? 'Saved' : 'Not saved');
         if (ok) takeIn(entryIdRef.current);
-        // The draft holds the words from here, not only from the next hide on: a kill now loses nothing.
+        // The draft holds the words from here on, so a kill now loses nothing.
         if (!ok) { writeDown(); awaitRetry(write, 0); }
       });
     }
@@ -816,9 +734,7 @@ export function JournalEditorScreen(props) {
     setSavedLabel('Saving…');
   }
 
-  // ─── Undo and Redo (utils/edit-history.js) ──────────────────
-  // Everything done to the page since it was opened can be taken back: words typed, pasted or rubbed out, parts put in,
-  // deleted, joined or moved.
+  // Undo and Redo (utils/edit-history.js): everything done to the page since it was opened.
   React.useLayoutEffect(function() {
     recordEdit(historyRef.current, { title: title, blocks: blocks }, performance.now(), latePhotoRef.current);
     latePhotoRef.current = null;
@@ -836,7 +752,7 @@ export function JournalEditorScreen(props) {
     setTitle(is.title); setBlocks(is.blocks);
     setConfirmDelIdx(null); setConfirmAudioDelete(null); setFmtSel(null);
     activeTextareaRef.current = idx >= 0 ? { idx: idx, el: null, caret: to.caret } : null;
-    // Who is writing goes on writing where the change was; who is only looking gets no keyboard, just the place.
+    // Who is writing goes on writing where the change was; who is only looking gets the place, and no keyboard.
     pendingFocusRef.current = to && Object.assign({ look: !(on && /^(TEXTAREA|INPUT)$/.test(on.tagName)) || to.caret < 0 }, to);
     scheduleSave();
     if (is.blocks.some(function(b) { return b.id === toastPartRef.current; })) hideToast('vot-toast-undo-journal');
@@ -848,9 +764,9 @@ export function JournalEditorScreen(props) {
     e.preventDefault();
     if (e.currentTarget.contains(e.target)) step(k === 'y' || e.shiftKey ? 1 : -1);   // not from a page up over the entry
   }
-  // Parts deleted and past their toast: until the page is left Undo can still bring one back whole, after a call too.
-  // Then what it took with it goes. Killed in the background, the next open takes the marks (noteCutParts,
-  // use-journal-media-sweep.js) and the week's sweep the picture.
+  // Parts deleted and past their toast: Undo can bring one back until the page is left. Then what belonged to it goes.
+  // After a kill the next opening takes the marks (noteCutParts, use-journal-media-sweep.js) and the week's sweep the
+  // picture.
   function letPartsGo() {
     var eid = entryIdRef.current;
     var now = (!mountedRef.current && (JournalStore.get(eid) || {}).blocks) || blocksRef.current || [];
@@ -864,7 +780,7 @@ export function JournalEditorScreen(props) {
       if ((p.type !== 'image' && p.type !== 'audio') || !p.mediaId || p.sourceJournalId) return;
       if (now.some(function(b) { return b.mediaId === p.mediaId; })) return;
       try {
-        // Or another tab has put it in an entry of its own, or written under it (the disk says so), or shows this entry still (dropMedia).
+        // Another tab may have put it in an entry of its own, or still show this one (dropMedia).
         if (!JournalStore.isMediaReferencedElsewhere(p.mediaId, eid)) dropMedia(p.mediaId, true, eid).catch(function() { /* the week's sweep has it */ });
       } catch (_e) { /* best-effort */ }
     });
@@ -880,14 +796,10 @@ export function JournalEditorScreen(props) {
     scheduleSave();
   }
   function deleteBlock(idx) {
-    // [16] SESSION UNDO: a confirmed block delete (text, image, or voice
-    // memo) gets an Undo toast (6 s, a key or TalkBack 20) — snapshot the
-    // removed block + index, splice it back on Undo. The media blob's
-    // cleanup is DEFERRED past the undo window (a restored block must not
-    // point at a deleted blob) and re-evaluated at fire time against the
-    // CURRENT blocks (blocksRef), so a re-add inside the window survives.
+    // A deleted part has an Undo toast: 6 s, 20 for a key or TalkBack. Its photo or recording goes only after that, and
+    // only if the parts of then don't show it.
     var removedSnap = null;
-    var stays = offerMs(6000);       // asked here: in the timer below the press is over, and a key or TalkBack got a finger's 6 s
+    var stays = offerMs(6000);       // asked here: in the timer below the press is over, and a key or TalkBack would get a finger's 6 s
     var before = historyRef.current.now;
     setBlocks(function(arr) {
       var next = arr.slice();
@@ -896,8 +808,7 @@ export function JournalEditorScreen(props) {
     });
     setConfirmDelIdx(null);
     setConfirmAudioDelete(null);
-    // ds5 s20.2: the caret's block index follows the splice, or a FAB insert after deleting a
-    // block above the caret lands one block off.
+    // The caret's part moves up with the rest, or the next insert lands one too low.
     var caretInfo = activeTextareaRef.current;
     if (caretInfo && caretInfo.idx != null && caretInfo.idx >= idx) {
       activeTextareaRef.current = caretInfo.idx === idx ? null : Object.assign({}, caretInfo, { idx: caretInfo.idx - 1 });
@@ -909,10 +820,8 @@ export function JournalEditorScreen(props) {
       var removed = removedSnap;
       if (!removed) { undoOpenRef.current--; return; }
       var expired = false;          // n4-06: past the window the marks are gone; Undo must not bring back a bare block
-      // Splice `removed` back in at its old index, replacing the pristine
-      // default paragraph that deleting the LAST block left behind (restoring
-      // alongside it would leave a stray empty block). Shared by both restore
-      // paths so they can never drift apart.
+      // Puts the part back in its place, instead of the empty paragraph that deleting the LAST part left. Both ways
+      // back use it.
       var withRestored = function(arr) {
         if ((arr || []).some(function(b) { return b.id === removed.id; })) return arr;   // the bar's Undo was quicker
         var next = (arr || []).slice();
@@ -930,13 +839,8 @@ export function JournalEditorScreen(props) {
           if (caretNow && caretNow.idx != null && caretNow.idx >= idx) activeTextareaRef.current = Object.assign({}, caretNow, { idx: caretNow.idx + 1 });
           setBlocks(withRestored); scheduleSave(); return;
         }
-        // TWO PATHS because the toast outlives the screen BY DESIGN: the
-        // reader may tap Done/Home/Search and still reach for Undo over the
-        // next screen. This editor is gone, so setBlocks would be a silent
-        // no-op — and the unmount flush has already written the block-less
-        // entry durably. Restore through the store instead; its bump re-renders
-        // the hub and the viewer. Read the CURRENT entry rather than the
-        // pre-delete snapshot so nothing written since is clobbered.
+        // The toast may be tapped when this editor is gone, its page saved without the part: then the part goes back
+        // through the store, into the entry as it is NOW, so nothing written since is lost.
         var eid = entryIdRef.current;
         var cur = eid ? JournalStore.get(eid) : null;
         if (cur) {
@@ -944,9 +848,9 @@ export function JournalEditorScreen(props) {
           if (_writing && _writing.eid === eid) _writing.put(withRestored);   // opened again: that page holds its own list
           return;
         }
-        // W16: gone because this editor's exit prune removed it (the delete left
-        // it blank): re-add it, block back in, under its own id and date. Gone
-        // any other way (deleted from the hub): nothing to restore into.
+        // Gone because leaving the page removed it as blank: it comes back with the part, under its own id and date.
+        // Deleted in the
+        // Journal: nothing to put it into.
         var pr = prunedRef.current;
         if (!eid || !pr || pr.entry.id !== eid) return;
         prunedRef.current = null;
@@ -962,8 +866,7 @@ export function JournalEditorScreen(props) {
       var label = removed.type === 'audio' ? 'Voice note deleted.'
         : removed.type === 'image' ? 'Photo deleted.' : 'Deleted.';
       showToast({
-        // ds5 L2.7: its own id. A tab close's Undo (use-tab-actions) shares the look, not the toast:
-        // one id let either replace the other's button mid-window.
+        // Its own id: a closed tab's Undo looks the same and must not replace it.
         id: 'vot-toast-undo-journal',
         className: 'vot-toast vot-toast-undo',
         html: label + ' <button type="button" class="vot-undo-btn">Undo</button>',
@@ -973,16 +876,15 @@ export function JournalEditorScreen(props) {
       var el = (typeof document !== 'undefined') && document.getElementById('vot-toast-undo-journal');
       var btn = el && el.querySelector('.vot-undo-btn');
       if (btn) btn.addEventListener('click', restore, { once: true });
-      // n4-06: its marks (highlights, notes, bookmarks, link ends) go with it, and its photo or recording, once no Undo
-      // can bring it back: after this window when the editor has closed, else when the page is left (letPartsGo).
+      // Its marks go with it, and its photo or recording, once no Undo can bring it back: after this window if the
+      // editor has closed, else when the page is left (letPartsGo).
       setTimeout(function() {
         expired = true;
         cutPartsRef.current.push(removed);
         if (!mountedRef.current) letPartsGo();
       }, stays + 500);
-      // W16: the window closes (armed last, so it runs after the timers above):
-      // this Undo is dead, and once no window is open an entry the exit prune
-      // removed in one is gone for good, so its kept marks go too.
+      // The window closes; set last, so it runs after the timers above. With none open, an entry removed as blank is
+      // gone for good, and its marks go.
       setTimeout(function() {
         expired = true;
         if (btn) btn.removeEventListener('click', restore);
@@ -1009,9 +911,7 @@ export function JournalEditorScreen(props) {
   // ─── Block drag-to-reorder mechanics ────────────────────────
   var setBlockRef = function(i) { return function(el) { blockRefs.current[i] = el; }; };
 
-  // The dragged block's full slot delta (height + inter-block spacing) —
-  // what its neighbors must shift by. Blocks have VARIABLE heights, so
-  // this is measured from adjacent captured rects, not assumed uniform.
+  // How far the others move: the part's height and the space after it. Measured, as parts differ in height.
   function _dragSlotDelta() {
     var rects = dragRectsRef.current;
     var from = dragIdxRef.current;
@@ -1022,10 +922,7 @@ export function JournalEditorScreen(props) {
     return r0.h;
   }
 
-  // FLIP the siblings between the drag origin and the current target out
-  // of the way. Exact for variable heights: removing block `from` shifts
-  // everything after it up by its slot delta; re-inserting after/before
-  // `to` cancels that shift for blocks outside the affected span.
+  // Moves the parts between the old place and the new one out of the way.
   function _applyBlockShifts(to) {
     var from = dragIdxRef.current;
     var D = _dragSlotDelta();
@@ -1039,9 +936,8 @@ export function JournalEditorScreen(props) {
     });
   }
 
-  // Insertion index = how many OTHER blocks' centers sit above the dragged
-  // block's center (container coordinates, so mid-drag autoscroll doesn't
-  // invalidate the comparison). Handles variable heights cleanly.
+  // The new place: how many other parts have their middle above the dragged one's, in the container's coordinates, as
+  // the page may scroll meanwhile.
   function _updateDragTarget(clientY) {
     var rects = dragRectsRef.current;
     var from = dragIdxRef.current;
@@ -1062,16 +958,10 @@ export function JournalEditorScreen(props) {
     }
   }
 
-  // Edge autoscroll: a long entry must keep scrolling while the finger
-  // parks near the top/bottom of the VISIBLE scroll area. Zones derive from
-  // the scroller's own rect — the old window-edge zones buried most of the
-  // top zone under the top nav, which is why long-distance drags felt
-  // impossible. Speed = depth² curve × a time ramp (holding in the zone
-  // accelerates, capped ~48px/tick ≈ 3000px/s) so top↔bottom drags across
-  // very long entries are practical. 16ms timeout loop (~rAF cadence on a
-  // visible page, but unlike rAF it still fires in hidden/headless test
-  // hosts); re-derives the target each step because the content moves
-  // under a stationary finger.
+  // Near the top or bottom of what can be SEEN of the page, a drag scrolls it: faster the nearer the edge and the
+  // longer it lasts, up to 48 px a step. Zones from the scroller's own box: the top bar covers the window's edge. A 16
+  // ms timer, not rAF, which stops in a hidden page. The place is found anew at each step, as the page moves under a
+  // still finger.
   function _updateAutoScroll(clientY) {
     var vh = window.innerHeight || 800;
     var top = 0, bottom = vh;
@@ -1108,13 +998,8 @@ export function JournalEditorScreen(props) {
     }
   }
 
-  // Drop commit — SYNCHRONOUS at release (the factory's onCommit): the
-  // transforms clear + the reorder land in ONE paint of the final
-  // arrangement (blocksRef is written in the same tick, so a pagehide/
-  // unmount flush persists the NEW order immediately — the old parked-
-  // commit window is gone), while the clone glides into its slot above the
-  // hidden real block (blocks are keyed by id — the grabbed NODE persists
-  // across the reorder and is the reveal target at landing).
+  // The drop, at once as the finger lifts: the new order is drawn and saved in one go, while the flying copy glides
+  // into place over the part. Parts are keyed by id, so the part's node is the same one afterwards.
   function commitBlockDrop() {
     dragAutoDirRef.current = 0;
     if (dragScrollRafRef.current) { clearTimeout(dragScrollRafRef.current); dragScrollRafRef.current = 0; }
@@ -1136,8 +1021,7 @@ export function JournalEditorScreen(props) {
       if (to !== from) {
         var moved = JournalHelpers.moveBlock(blocksRef.current, from, to);
         if (moved !== blocksRef.current) {
-          // Write the ref synchronously too: a pagehide/unmount flush in
-          // the same tick must persist the NEW order, not wait a render.
+          // In the ref at once too: a save in this very tick must have the new order.
           blocksRef.current = moved;
           setBlocks(moved);
           activeTextareaRef.current = null; // caret index is stale after a move
@@ -1170,8 +1054,7 @@ export function JournalEditorScreen(props) {
         if (!container || !el) return; // nothing to drag — release no-ops (to===from)
         var scroller = container.closest('.screen-scroll') || document.documentElement;
         dragScrollerRef.current = scroller;
-        // Open confirm strips target blocks BY INDEX — close them before the
-        // indices move (and before their banner height skews the rect capture).
+        // An open question names its part by place: closed before the places change.
         setConfirmDelIdx(null);
         setConfirmAudioDelete(null);
         var st = scroller.scrollTop;
@@ -1186,9 +1069,7 @@ export function JournalEditorScreen(props) {
         dragIdxRef.current = idx;
         dragTargetRef.current = idx;
         setDragIdx(idx);
-        // Flying clone — framed card that follows the finger. React renders a
-        // textarea's text via the value PROPERTY, which cloneNode does not
-        // copy, so mirror form-field values onto the clone by hand.
+        // The copy that follows the finger. cloneNode doesn't take a field's typed words, so they are copied by hand.
         var clone = el.cloneNode(true);
         var srcFields = el.querySelectorAll('textarea, input');
         var dstFields = clone.querySelectorAll('textarea, input');
@@ -1235,32 +1116,20 @@ export function JournalEditorScreen(props) {
     dragCtl.current.start(idx, clientX, clientY, pointerId, blockRefs.current[idx]);
   }
 
-  // ─── Insert below — a new block NEVER splits an existing one ─
-  // Item 9 (UX-BATCH session 3): picking a media/card from the FAB + used
-  // to split the focused paragraph in half at the caret. Now the new block
-  // always lands BELOW the block the caret is in — the paragraph stays
-  // whole. If the insert becomes the last block, one trailing empty
-  // paragraph is appended so there is always somewhere to write below it.
-  // Who had finished the paragraph (the caret at its end) goes on writing in
-  // that empty one, under what was put in; who was in the middle of it stays
-  // at that letter. `writing`: he has gone on writing while a photo was
-  // saved, and is left alone where he is.
-  //
-  // sweep v4/v24: the insert is a setBlocks UPDATER over the live list, never
-  // a copy of this render's `blocks`. onFileChosen inserts only after the
-  // async compressImage + put chain, from the render the photo was picked in;
-  // a copy of that render's list replaced everything typed, moved or deleted
-  // while the photo saved, and the immediate save then stored the snapshot.
-  // The updater stays pure: the caret and the tail paragraph's id are read
-  // and minted out here, so a re-run computes the same list and focus.
-  // It goes below the paragraph the caret is in, and below what was put in there before it, so three photos stand in
-  // the order they were added. An empty paragraph is where the writing goes on: that one stays below it.
+  // What is put in goes BELOW the paragraph the caret is in and never splits it, and below what was put in there just
+  // before, so three photos stand in their order. An empty paragraph stays below it: that is where the writing goes on.
+  // If nothing stands below, one empty paragraph is added. Whoever had finished the paragraph goes on in that one;
+  // whoever was in the middle stays at that letter.
+  // `writing`: he wrote on while a photo was saved, and is left where he is.
+  // It changes the live list by an updater, never a copy of this render's blocks: a photo comes back later, and the
+  // copy would undo what was typed meanwhile. The updater may run twice, so the caret is read and the id made outside
+  // it.
   /** @param {any} block @param {boolean} [writing] */
   function insertBlockBelow(block, writing) {
     var writesHere = block.type === 'p';   // a new paragraph is where the caret goes next
     var tailId = JournalHelpers.blockId();
     setBlocks(function(arr) {
-      // Read here, not before: of two photos put in at once the second must see where the first one went.
+      // Read here: of two photos put in at once, the second must see where the first one went.
       var info = activeTextareaRef.current;
       var put = putBelowRef.current;
       var idx = info && info.idx != null ? info.idx : -1;
@@ -1284,10 +1153,7 @@ export function JournalEditorScreen(props) {
           else if (caret >= JournalHelpers.fieldText(here).length && below.type === 'p' && !(below.text || '').trim()) focusTarget = { id: below.id, caret: 0 };
         }
       } else {
-        // No caret context (e.g. picker insert with no focused textarea).
-        // Append, then ensure EXACTLY ONE trailing empty paragraph to keep
-        // writing in — never one-per-insert, which previously littered the
-        // entry with blank gaps after several embeds.
+        // No caret: it goes to the end, with exactly ONE empty paragraph after it.
         var last = next[next.length - 1];
         if (last && last.type === 'p' && !(last.text || '').trim()) {
           if (!writesHere) next.splice(next.length - 1, 0, block); // insert before the blank p
@@ -1308,8 +1174,8 @@ export function JournalEditorScreen(props) {
     scheduleSave();
   }
 
-  // An entry just begun opens ready to write: the caret stands in its first, empty paragraph (under the card of the page it was begun on).
-  // One gone on with from that page ("Write in your journal" again the same day): after its last words.
+  // A new entry opens ready to write, the caret in its first empty paragraph. One gone on with from a page ("Write in
+  // your journal" again the same day): after its last words.
   useEffect(function() {
     var last = window.navHandoff && window.navHandoff.take('journalWriteOn') === entryId && blocksRef.current.filter(function(b) { return b.type === 'p' || b.type === 'h2'; }).pop();
     if (last) { pendingFocusRef.current = { id: last.id, caret: (last.text || '').length }; return; }
@@ -1319,8 +1185,8 @@ export function JournalEditorScreen(props) {
     }
   }, [entryId]);
 
-  // A keyboard that comes up over the line just tapped: Safari brings a line up from behind the keyboard, not from under the
-  // bar that stands on it. Only as it comes: later the page is the reader's to scroll.
+  // The keyboard comes up over the line just tapped: Safari brings a line up from behind the keyboard, not from under
+  // the bar on top of it. Only as it comes: later the page is the reader's to scroll.
   useEffect(function() {
     var vv = window.visualViewport, tall = vv ? vv.height : 0, until = 0;
     if (!vv) return undefined;
@@ -1335,8 +1201,7 @@ export function JournalEditorScreen(props) {
     return function() { vv.removeEventListener('resize', show); vv.removeEventListener('scroll', show); };
   }, []);
 
-  // After every render, if pendingFocusRef is set, focus that block's
-  // textarea and put the caret back where the insert flow left it.
+  // After a render: focus and caret where the insert left them.
   useEffect(function() {
     var pf = pendingFocusRef.current;
     if (!pf) return;
@@ -1355,10 +1220,9 @@ export function JournalEditorScreen(props) {
   function handleBlockInsert(block) {
     insertBlockBelow(block);
   }
-  // An app update waits for a photo (B14, 12-27): the picker of a page that has gone hands it to nobody, and while it is made smaller it
-  // is in memory alone. From the tap on Photo until the last one picked is in the entry, or until the picker has closed without one:
-  // it says so itself since Chrome 113. Before that a touch of the page does, but not at once: he touches it while the picker is slow to
-  // come, or as it closes and the photos are on their way.
+  // An app update waits for a photo: once the page has gone, the picker hands it to nobody. From the tap on Photo until
+  // the last one is in the entry, or the picker has closed without one: Chrome says so since 113; before, a touch of
+  // the page does, but not at once, as he also touches it while the picker is slow to come.
   var photoHoldRef = useRef(/** @type {(() => void) | null} */ (null));
   function letUpdateGo() {
     if (photosInFlightRef.current || !photoHoldRef.current) return;
@@ -1379,14 +1243,8 @@ export function JournalEditorScreen(props) {
     setShowRec(true);
   }
 
-  // ─── File picker (image) ────────────────────────────────────
-  // h1104-16: the reader tapped Done or Back while the photo compressed and saved
-  // (a second or two on a budget phone). setBlocks went with the editor, and a
-  // stored photo no entry names is swept as an orphan 4 s into the next launch,
-  // so the photo was gone. It goes into the stored entry instead, the route
-  // deleteBlock's Undo takes past Done: the CURRENT entry, so nothing written
-  // since is clobbered. Above a trailing empty paragraph, where the editor would
-  // have put it. The entry gone (deleted from the hub): nothing to put it in.
+  // He left while the photo was still being saved: it goes into the stored entry as it is NOW, above an empty last
+  // paragraph. A photo no entry names is cleared away at the next start. The entry deleted meanwhile: nothing to do.
   function addPhotoAfterExit(mid) {
     var eid = entryIdRef.current;
     var cur = eid ? JournalStore.get(eid) : null;
@@ -1401,8 +1259,7 @@ export function JournalEditorScreen(props) {
     if (JournalStore.linkMediaWhenSaved) JournalStore.linkMediaWhenSaved([mid]).then(copyBehind);
   }
 
-  // The photo failed after the reader left, and the entry it kept from the exit
-  // prune is still blank: prune it now, as the exit would have (P1-7).
+  // The photo failed after he left, and the entry kept for it is still blank: it goes now.
   function dropIfLeftBlank() {
     var eid = entryIdRef.current;
     var cur = eid ? JournalStore.get(eid) : null;
@@ -1414,7 +1271,7 @@ export function JournalEditorScreen(props) {
     clearJournalDraft(eid);
   }
 
-  // One or several, one after another: they keep the order they were picked in, and one big picture is in memory at a time.
+  // One after another: they keep their order, and one big picture at a time is in memory.
   function onFileChosen(e) {
     var files = Array.from(e.target.files || []);
     e.target.value = '';  // reset so same file can be re-picked later
@@ -1448,19 +1305,16 @@ export function JournalEditorScreen(props) {
     }).catch(function(err) {
       settle();
       if (!mountedRef.current && !photosInFlightRef.current) dropIfLeftBlank();
-      // Wave-0: only QUOTA-shaped failures belong to StorageHealth — this
-      // catch also covers decode/resize failures, and reporting those flipped
-      // the app to READONLY with the misleading "storage may be full" toast.
+      // Only a full phone is StorageHealth's business, not a picture that can't be read: it would say "storage may be
+      // full".
       if (isQuotaError(err) && typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
-      // Wave-0: was showToast('…') — a bare string; showToast requires opts.id
-      // and the call silently no-oped, so the user saw nothing at all.
+      // showToast needs an id, or it shows nothing.
       showToast({ id: 'vot-toast-journal-image-save', className: 'vot-toast', text: 'Couldn’t save that photo. Try again.', ariaLive: 'assertive' });
     });
   }
 
-  // ─── A take kept while it recorded (lw-data-13) ─────────────
-  // A reload or a kill mid-recording leaves the take so far as an unlinked record naming this entry
-  // (utils/memo-draft.js). It is offered back here, where it was recorded; the Journal Hub lists it too.
+  // A reload or a kill during a recording leaves what there is of it, marked with this entry (utils/memo-draft.js). It
+  // is offered here; the Journal lists it too.
   var _kept = useState(/** @type {any[]} */ ([]));
   var keptMemos = _kept[0]; var setKeptMemos = _kept[1];
   useEffect(function() {
@@ -1477,13 +1331,12 @@ export function JournalEditorScreen(props) {
     window.addEventListener(MEMOS_RECOVERED_EVENT, look);   // a take there was no room for, saved now
     return function() { gone = true; window.removeEventListener(MEMOS_RECOVERED_EVENT, look); };
   }, [entryId, setKeptMemos]);
-  // Never a take the entry on screen already holds: the crash-recovery copy (JRNL-1) can carry a
-  // finished take's block before the entry save that would link it landed (refuter r2), and
-  // Discard there would delete the audio that block plays. Checked each render, after recovery.
+  // Not one the entry already holds: a draft taken back can have it before the save that would take its mark off, and
+  // Discard would then delete what that part plays.
   var keptOffer = keptMemos.filter(function(r) {
     return !blocks.some(function(b) { return b && b.mediaId === r.id; });
   });
-  // Asked again at the tap, as the Hub does: another window may have deleted it since, or put it in an entry.
+  // Asked again at the tap: another window may have deleted it or put it in an entry.
   function dropKept(rec) { setKeptMemos(function(list) { return list.filter(function(r) { return r.id !== rec.id; }); }); }
   function addKeptMemo(rec) {
     dropKept(rec);
@@ -1510,7 +1363,7 @@ export function JournalEditorScreen(props) {
   function trackCaret(idx, el) {
     if (!el) return;
     activeTextareaRef.current = { idx: idx, el: el, caret: el.selectionStart };
-    // A tap on the row can collapse the selection before its click lands: hold the row meanwhile.
+    // A tap on the row can end the selection before its click comes: the row stays meanwhile.
     if (fmtPressRef.current) return;
     var s = el.selectionStart, e = el.selectionEnd;
     setFmtSel(function(prev) {
@@ -1526,10 +1379,8 @@ export function JournalEditorScreen(props) {
     commitSave();
   }
 
-  // ─── B / I (id-datasafe2 161) ────────────────────────────────
-  // Marks the selection in the markup the viewer renders (jrnRenderInline);
-  // the same button on marked words takes the marks off. The selection comes
-  // back over the words, so a second mark can follow.
+  // B and I: puts the viewer's own signs (jrnRenderInline) round the selection, or takes them off. The words stay
+  // selected, so the other one can follow.
   function applyFormat(kind) {
     var sel = fmtSel;
     var cur = sel && blocks[sel.idx];
@@ -1540,10 +1391,9 @@ export function JournalEditorScreen(props) {
     pendingFocusRef.current = { id: cur.id, caret: out.start, end: out.end };
     setFmtSel({ idx: sel.idx, start: out.start, end: out.end });
   }
-  // It stands in the bottom bar's place, at the thumb and above the keyboard: under its block it lay far below the
-  // words in a long paragraph.
+  // In the bottom bar's place, above the keyboard: under a long paragraph it would be far below the words.
   function formatBar() {
-    // Pressing a button, or beside one, must not take focus (and the selection) from the textarea.
+    // The press must not take the focus, and the selection, from the field.
     var keep = function(e) { e.preventDefault(); };
     var press = function() { fmtPressRef.current = true; };
     var lift = function() { setTimeout(function() { fmtPressRef.current = false; }, 0); };
@@ -1560,9 +1410,8 @@ export function JournalEditorScreen(props) {
     setWriting(blocks[idx].id);
   }
 
-  // ─── Writing across parts ───────────────────────────────────
-  // Backspace before a paragraph's first letter does what it does on any page: an empty paragraph goes, and one with
-  // words joins the text above it. A paragraph that carries marks stays its own part (its marks are keyed to it).
+  // Backspace before the first letter: an empty paragraph goes, one with words joins the text above. Not one that
+  // carries marks: they are keyed to it.
   function joinBack(idx) {
     var arr = blocksRef.current;
     var cur = arr[idx], above = arr[idx - 1];
@@ -1590,7 +1439,7 @@ export function JournalEditorScreen(props) {
     var el = e.target;
     if (e.key === 'Backspace' && el.selectionStart === 0 && el.selectionEnd === 0 && joinBack(idx)) e.preventDefault();
   }
-  // A heading is one line: Enter in it starts the paragraph under it (a pasted heading of several lines splits there too).
+  // A heading is one line: Enter in it starts the paragraph under it, and so does a pasted line break.
   function changeText(idx, b, value) {
     var cut = b.type === 'h2' ? value.indexOf('\n') : -1;
     if (cut < 0) { patchBlock(idx, { text: value }); return; }
@@ -1604,8 +1453,7 @@ export function JournalEditorScreen(props) {
     });
     scheduleSave();
   }
-  // Two photos or cards with nothing between them, or one that opens the page: the space there takes a tap (or Enter) and
-  // becomes a line to write on. Text beside it needs none, its own first and last line are there.
+  // The space between two photos or cards, or above one that opens the page: a tap or Enter makes a line to write on.
   function gapUI(idx) {
     var above = blocks[idx - 1];
     if (arranging || (above && (above.type === 'p' || above.type === 'h2' || above.type === 'quote'))) return null;
@@ -1615,7 +1463,7 @@ export function JournalEditorScreen(props) {
       insertBlockAt(idx - 1, para);
     }} />;
   }
-  // The title wraps as it does when read. It holds no line breaks: Enter goes on to the words.
+  // The title wraps but holds no line break: Enter goes on to the words.
   function changeTitle(value) {
     if (value.indexOf('\n') < 0) { setTitle(value); scheduleSave(); return; }
     if (value.replace(/\n/g, '') === title) { focusFirstText(); return; }
@@ -1626,13 +1474,8 @@ export function JournalEditorScreen(props) {
     if (ta) { ta.focus(); ta.setSelectionRange(0, 0); }
   }
 
-  // ─── Shared delete affordance ─────────────────────────────
-  // Renders a small × in the corner of every editable block. Tap once →
-  // a ConfirmStrip banner flips to the top of the block (order: -1 on
-  // .jrn-block-confirm keeps that positioning). Audio blocks route
-  // through their own onRequestDelete callback (the waveform layout
-  // owns the strip), so we don't render a duplicate × on audio.
-  // n4-06: a block that holds marks says so before it goes (they go with it).
+  // The × of a part, and its question above the part (order: -1 in .jrn-block-confirm). A voice note has its own. A
+  // part with marks says that they go with it.
   function blockDeleteQuestion(idx) {
     var b = blocks[idx];
     var eid = entryIdRef.current;
@@ -1668,11 +1511,7 @@ export function JournalEditorScreen(props) {
     );
   }
 
-  // ─── Shared drag affordance ─────────────────────────────────
-  // A grip in the left gutter of every block (only when there are at
-  // least two — a lone block has nowhere to go). Opposite corner from
-  // the delete x, mirroring the tab cards' grab-left / destroy-right
-  // separation. Grabbing it starts the drag immediately (no long-press).
+  // The handle of a part, when there are at least two; on the other side from the ×.
   function moveBlockByKey(idx, delta) {
     if (dragIdxRef.current >= 0) return; // a pointer drag owns the order until it lands
     var to = idx + delta;
@@ -1719,8 +1558,8 @@ export function JournalEditorScreen(props) {
 
   // ─── Block render — editable variants ───────────────────────
   function renderEditableBlock(b, idx) {
-    // Text (p/h2/quote) carries no control while it is written: the page looks as it does when it is read, and a
-    // paragraph goes by its own Backspace. A photo, a voice note or a card keeps its ×. Arranging shows every × and handle.
+    // Text has no controls while it is written: it looks as it does when read, and goes by its own Backspace. A photo,
+    // a voice note or a card keeps its ×. Arranging shows every × and handle.
     var isText = b.type === 'p' || b.type === 'h2' || b.type === 'quote';
     var textDeleteUI = arranging && (blocks.length > 1 || b.text || b.cite) ? blockDeleteUI(idx) : null;
     var text = isText ? JournalHelpers.fieldText(b) : '';
@@ -1732,14 +1571,9 @@ export function JournalEditorScreen(props) {
       ref: setBlockRef(idx)
     };
     if (b.type === 'p' || b.type === 'h2') {
-      // Auto-growing textarea via the CSS grid-replica wrapper (.jrn-grow):
-      // the wrapper's ::after renders data-rep invisibly in the same grid
-      // cell, so the cell is always exactly as tall as the text. No JS
-      // measuring — the old per-render height:auto collapse forced a layout
-      // at the SHORT height, which clamped the scroller's scrollTop on long
-      // entries (the Android "scroll keeps jumping while editing" glitch).
-      // id-datasafe 178: every text block invites more and is named by its place, so a screen
-      // reader can tell them apart ("Paragraph 3", "Heading 1").
+      // The field grows with its text by CSS alone (.jrn-grow): a hidden copy of the words in the same grid cell gives
+      // the height. Setting the height from here would make the page short for a moment and lose its place on Android.
+      // Each is named by its place ("Paragraph 3", "Heading 1") for a screen reader.
       var sameKind = 0;
       for (var k = 0; k <= idx; k++) if (blocks[k] && blocks[k].type === b.type) sameKind++;
       var invites = idx === 0 || (idx === 1 && begunWithRef.current.has(blocks[0].id)) ? 'Start writing…' : b.type === 'h2' ? 'Heading' : 'Keep writing…';
@@ -1865,10 +1699,7 @@ export function JournalEditorScreen(props) {
         </div>
       );
     }
-    // Everything else (letter-card, chapter-card, verse-block, bookmark-card,
-    // note-card, journal-card, journal-excerpt, notebook-card) renders via
-    // JournalBlockView for parity with the viewer, then gets the unified
-    // delete button AND the same left-gutter drag grip as every other block.
+    // Every other kind is drawn as the viewer draws it (JournalBlockView), with the same × and handle.
     return (
       <div {...common}>
         {gapUI(idx)}
@@ -1881,8 +1712,8 @@ export function JournalEditorScreen(props) {
 
   // ─── A tap on the blank paper → the words nearest to it ─────
   function focusNearest(e) {
-    // The paper only: a part of the entry takes its own taps. Words still selected were drawn with the mouse, which was let
-    // go over the paper: they stay.
+    // The paper only: a part takes its own taps. Words still selected with the mouse, let go over the paper, stay
+    // selected.
     var on = /** @type {any} */ (document.activeElement), parts = blocksContainerRef.current;
     if (arranging || !parts || !e.target.matches('.jrn-editor, .jrn-blocks, .jrn-block.is-text') || (on && on.selectionStart !== on.selectionEnd)) return;
     var last = blocks[blocks.length - 1], near = /** @type {any} */ (null), far = Infinity;
@@ -1893,28 +1724,24 @@ export function JournalEditorScreen(props) {
       });
     }
     if (near) { _putCaret(near.field, near.at); return; }
-    // Nothing to write on there (no words at all, or a photo or card stands last): a fresh paragraph under it.
+    // Nothing to write on there (no words yet, or a photo or card stands last): a new paragraph under it.
     var newId = JournalHelpers.blockId();
     pendingFocusRef.current = { id: newId, caret: 0 };
     setBlocks(function(arr) { return arr.concat([{ id: newId, type: 'p', text: '' }]); });
     scheduleSave();
   }
 
-  // Drop stale refs when the block count shrinks (delete) so a future
-  // drag's rect capture never reads a dead node. Ref callbacks repopulate.
+  // Without the nodes of deleted parts, which the next drag would measure.
   blockRefs.current.length = blocks.length;
 
-  // Pressing one leaves the caret (and a phone's keyboard) where it is, one with no step left too: a button that is
-  // `disabled` hears no press, and the tap past the last step put the keyboard away.
+  // A press leaves the caret and the keyboard where they are, also with no step left: a `disabled` button hears no
+  // press, and the tap would put the keyboard away.
   function stepButton(label, icon, on, dir) {
     return <button type="button" className="bar-action" aria-disabled={steps.indexOf(on) < 0} title={label} aria-label={label}
       onMouseDown={function(e) { e.preventDefault(); }} onClick={function() { step(dir); }}><UiIcon name={icon} /></button>;
   }
 
-  // ─── The bar (mock v2 l-jedit) ──────────────────────────────
-  // Done where Back sits (commitSave() first, as before), then the Saved chip, then the
-  // entry's own menu when the entry is stored (Pin to the top / Unpin). No gear, no app-wide
-  // menu (rule 11): Search, History and Settings left the bar with LibraryNav.
+  // The bar: Done, the Saved chip, and the entry's own menu once it is stored.
   var storedEntry = entryId ? JournalStore.get(entryId) : null;
   useJournalStudies([{ blocks: blocks }]);
   var written = !!title || (begunWithRef.current.size ? _holdsHisOwn(blocks, begunWithRef.current)
@@ -1934,8 +1761,7 @@ export function JournalEditorScreen(props) {
       <div className="jrn-editor" onKeyDown={stepKeys} onClick={focusNearest}>
         <input ref={fileInputRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={onFileChosen} />
         <div className="jrn-editor-meta">
-          {/* The screen's heading for a screen reader's heading list; the title
-              field below is what the eye reads as one (sr-only paints nothing). */}
+          {/* The heading for a screen reader; the eye has the title field. */}
           <h1 className="sr-only">Journal entry</h1>
           <div className="jrn-grow jrn-grow-title" data-rep={title || 'Title (optional)'}>
             <textarea
@@ -1966,7 +1792,7 @@ export function JournalEditorScreen(props) {
           {blocks.map(function(b, idx) { return renderEditableBlock(b, idx); })}
         </div>
       </div>
-      {/* mock v2 l-jedit: Insert and the three quick picks along the bottom (the + FAB is gone). */}
+      {/* Insert and the three quick picks */}
       {showRec ? null : arranging ? (
         <div className="jrn-ebar">
           <span className="jrn-ebar-say">{blocks.length > 1 ? 'Drag a part by its handle to move it.' : 'Tap × to delete a part.'}</span>
@@ -1975,11 +1801,11 @@ export function JournalEditorScreen(props) {
       ) : fmtSel ? formatBar() : (
         <div className="jrn-ebar" role="toolbar" aria-label="Add to the entry"
           onMouseDown={function(e) { if (e.target === e.currentTarget) e.preventDefault(); }}>
-          {/* pressed beside the buttons (the second of a double click on New entry), it leaves the caret where it is */}
+          {/* pressed beside the buttons, it leaves the caret where it is */}
           <button type="button" className="ui-btn is-primary is-small jrn-ebar-insert" onClick={openInsertSheet}><UiIcon name="plus" size="sm" />Insert</button>
           <button type="button" className="ui-btn is-small" onClick={handleInsertImage}><UiIcon name="img" size="sm" />Photo</button>
           <button type="button" className="ui-btn is-small jrn-ebar-voice" onClick={handleInsertAudio}><UiIcon name="mic" size="sm" />Voice</button>
-          {/* intuit-fix #68: Excerpt is an icon with its name, so the four fit at 360 px (it is also inside Insert) */}
+          {/* an icon with its name, so four fit at 360 px (also in Insert) */}
           <button type="button" className="ui-btn is-small jrn-ebar-excerpt" aria-label="Excerpt" title="Excerpt" onClick={function() { openJournalLinkPicker('excerpt', handleBlockInsert); }}><UiIcon name="quote" size="sm" /></button>
         </div>
       )}

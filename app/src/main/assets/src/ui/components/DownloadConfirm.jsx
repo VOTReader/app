@@ -1,14 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   DownloadConfirm — the one download confirm sheet (listen side job, 2026-12-15)
-   ═══════════════════════════════════════════════════════════════════════
-   Both doors ask here before anything is fetched or removed: a collection's
-   Download button (CollectionDownload) and the Downloads chooser's Apply
-   (DownloadChooser). The sheet says what is added and what removed, the size,
-   the room left after, and the voice the letters come in (a row that opens
-   the one voice sheet). Off Wi-Fi, past 100 MB, the same sheet says so and its
-   buttons become Wait for Wi-Fi (gold, held4 #52) and Download now: no second
-   sheet stacks after it. Waiting hands the store Wi-Fi-only items, which start
-   by themselves once Wi-Fi comes (h1104-19). Cluster D (bundle-d.js). */
+/* The one sheet that asks before anything is downloaded or removed, for a collection's Download (CollectionDownload)
+   and the chooser's Apply. It says what is added and removed, the size, the room left after, and the voice. Off Wi-Fi,
+   past 100 MB, its buttons become Wait for Wi-Fi and Download now: no second sheet. */
 
 import { ActionSheet } from './SelectField.jsx';
 import { ListGroup, ListRow, Notice, UiButton } from './UiParts.jsx';
@@ -26,12 +18,8 @@ export function TrashIcon() {
 }
 
 /**
- * A plan held for Wi-Fi ("Wait for Wi-Fi", brief 3e). h1104-19: it goes to the store at once as Wi-Fi-only items
- * (wifi: true), the same saved queue the plan's automatic downloads use: it outlives a close (on the phone it starts
- * with the app closed), and a second plan adds to it. It used to wait in this variable, so a close or a second Wait
- * lost it and nothing ever downloaded. What stays here is only what the chooser says: how many of the plan's
- * recordings still wait while the connection is mobile data. Whichever chooser is open subscribes (subscribeHeld),
- * never the Apply's own callback (#60, item 4: a reopened chooser said "Waiting for Wi-Fi" after they had started).
+ * "Wait for Wi-Fi": the items go to the store at once as Wi-Fi only, so they outlive a close. Kept here is only what
+ * the chooser says: how many still wait while the connection is mobile. The open chooser subscribes (subscribeHeld).
  */
 let _held = /** @type {null | { off: any, urls: Set<string> }} */ (null);
 /** @type {Set<() => void>} */
@@ -95,22 +83,18 @@ export function DownloadConfirmSheet({ open, onClose, title, add = [], remove = 
   const removing = remove.length > 0;
   const size = addBytes != null ? (addBytes ? formatBytes(addBytes) : '') : addKnown ? 'at least ' + formatBytes(addKnown) : '';
   const after = free >= 0 && addBytes != null ? free - addBytes + removeBytes : -1;
-  // One thing added and nothing removed (a collection's own Download, or one row ticked): its row already says its size
-  // and the button says it again, so no lone "Add" heads the row and the summary says only what is new, the room left
-  // (picture review 12-15: the size was said three times).
+  // One thing, nothing removed: its row and the button say the size, so the summary says only the room left.
   const single = add.length === 1 && !removing;
   const summary = [
     adding && size && !single ? 'Downloads ' + size : '',
     removing && removeBytes ? 'frees ' + formatBytes(removeBytes) : '',
     after > 0 ? formatBytes(after) + ' left after' : '',
   ].filter(Boolean).join(' · ');
-  // held4 #52 (Corbin 11-28, the hub's ruling): off Wi-Fi past 100 MB, waiting is the gold button and "Download now"
-  // the plain one, naming the size it spends.
+  // Off Wi-Fi past 100 MB waiting is the gold button, and "Download now" names the size it spends.
   const wifi = adding && (addBytes || 0) > MOBILE_ASK_BYTES && networkType() === 'cellular';
   const spend = formatBytes(addBytes || addKnown);
-  // The button says what it does (walk #49): "Download 238 MB", "Remove", "Download and remove". The size's number and
-  // unit stay on one line when the label wraps (a nowrap run, so the name and formatBytes keep an ordinary space; one
-  // span, because .ui-btn is inline-flex and bare text beside the run would be two flex items that never wrap).
+  // The button says what it does: "Download 238 MB", "Remove", "Download and remove". Number and unit in one nowrap
+  // span: .ui-btn is inline-flex, so bare text beside it would be two items that never wrap.
   const go = adding && removing ? 'Download and remove'
     : removing && !adding ? 'Remove'
       : <span>Download{size && addBytes != null ? <>{' '}<span className="ui-nowrap">{size}</span></> : null}</span>;

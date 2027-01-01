@@ -1,36 +1,12 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   TabStage — draws, out of sight, the page of a tab that has no picture
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-d.js. App keeps it mounted while tabs are on.
-   Lane tabs, 2026-12-22; it replaces TabSnapDrawer (TABS6, 2026-11-12).
-
-   WHY. A tab's picture (utils/page-picture.js) is taken as the reader leaves
-   it. A tab left by an older build has none, and one taken at another text
-   size, in another font or under an older stylesheet no longer shows the page
-   he would land on. Those are drawn here, so no card is ever blank.
-
-   WHEN. As the switcher opens, at once; and before that, at a quiet moment
-   (no touch, key or scroll for a while, the page in view, one tab at a time,
-   in idle time), so that after an update the pictures are usually there when
-   he first looks. When every tab has its picture this does nothing.
-
-   WHERE. In a page of its own (page-picture.js openPage): a shadow root with
-   the app's stylesheet and the body classes that belong to THAT page, so it
-   is laid out as it would be on screen, its tab bar included, and no query in
-   the app can find it (a second Psalm 23 in the document would be marked
-   read, followed by a recording, or found by "find in page").
-
-   HOW. The tab's own route, built from the app's route deps with the tab's
-   fields and every action a no-op, under BgDrawContext (bg-draw.js: it claims
-   none of the app's singletons). When it stands still it is marked with the
-   reader's highlights, put at the tab's saved place and copied, exactly as a
-   page on screen is.
-
-   Which tabs: the reading screens and the plain list screens. A screen that
-   acts on the whole app when it mounts (Settings, Search, the journal editor,
-   About, the listening desk, the Garden, the Scripture Web) is not drawn: its
-   card has the picture taken when it was left, or its name on a quiet page.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Draws, out of sight, the page of a tab that has no picture (utils/page-picture.js), or one of another text size, font
+   or stylesheet, so no card in the switcher is blank. At once when the switcher opens; before that one at a time in
+   quiet moments.
+   In a page of its own (page-picture.js openPage): a shadow root with the app's stylesheet and THAT page's body
+   classes, so no query in the app finds it; a second Psalm 23 in the document would be marked read, or found by "find
+   in page". It is the tab's own route with every action a no-op, under BgDrawContext (bg-draw.js), marked with his
+   highlights, put at the tab's place and copied.
+   Only reading and plain list screens: one that acts on the whole app as it mounts (Settings, Search, the journal's
+   editor, the Garden…) keeps the picture taken when it was left. */
 
 import { BgDrawContext } from './bg-draw.js';
 import { TabBarView } from './TabBar.jsx';
@@ -75,10 +51,9 @@ const TAB_FIELDS = ['screen', 'bookId', 'chapterNum', 'letterId', 'studyId', 'st
   'headingsFocusHidden', 'fromWtlb', 'fromSearch', 'fromSurprise', 'fromSearchIndex', 'searchLanding', 'searchQuery',
   'searchScope', 'searchContext', 'navOrigin', 'gardenPage'];
 /**
- * The function deps a drawing keeps: the ones that only READ (look something up and return it). Every other function
- * dep is a no-op, so a dep added to App's route deps later draws inert until it is named here. (heart-5, audit
- * 2026-11-23: this was a regex of action verbs, and every function it did not match, whatever it did, ran from the
- * drawing.) TabStage.test.jsx holds this list against the real deps in app.jsx.
+ * The functions a drawing keeps, as they only READ. Any other is a no-op, so one added to App's route deps draws inert
+ * until it is named here
+ * (TabStage.test.jsx holds this against app.jsx).
  */
 export const BG_READERS = new Set(['isRead', 'getReadKey', 'getStudyById', 'getStudyChapter', 'studyReadKey']);
 const NOOP = () => {};
@@ -86,8 +61,9 @@ const NOOP = () => {};
 const NO_BACK = () => ({ backHint: null, backActive: false });
 
 /**
- * The app's route deps, turned to another tab: its fields, its resolved letter/book/chapter, every action a no-op and no
- * tap-through back pill (that rides the active tab's history). Its end cards are its own: they come from its place.
+ * The app's route deps turned to another tab: its fields, its letter, book or chapter, its own end cards; every action
+ * a no-op, and no
+ * "Back to" pill.
  * @param {Record<string, any>} deps the deps App builds its own routes from
  * @param {any} tab
  * @param {(name: string) => (...args: any[]) => any} [act] what stands for an action (ui/pager/beside.js); nothing, where the drawing is only a picture
@@ -103,8 +79,7 @@ export function bgRouteDeps(deps, tab, act = () => NOOP) {
   const c = resolveActiveContent({ screen: out.screen, bookId: tab.bookId || null, chapterNum: tab.chapterNum ?? null, letterId: tab.letterId || null });
   out.book = c.book; out.chapter = c.chapter; out.activeLetter = c.activeLetter; out.activeVolKey = c.activeVolKey;
   out.backHint = null; out.backActive = false; out.backAt = NO_BACK;
-  // The route build skips what it would tell the app about the screen on show (screen-routes: the plan session's
-  // place and host, the plan pages' kept place).
+  // screen-routes then tells the app nothing about the screen on show
   out.bgDraw = true;
   out.fromMatthewChRef = { current: tab.fromMatthewCh || null };
   return out;
@@ -122,7 +97,9 @@ const OPEN_MS = 340;
 /** The rows of closed tabs go this long after the first look. */
 const SWEEP_MS = 20000;
 
-/** Everything a drawing depends on: a tab given up on is tried again when one of these moves. @param {any} t @param {string} look */
+/**
+ * All a drawing depends on: a tab given up on is tried again when this changes. @param {any} t @param {string} look
+ */
 const stampOf = (t, look) => [tabContentKey(t), look, stylesName(), window.innerWidth].join('|');
 
 /**
@@ -138,8 +115,8 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
   const latest = React.useRef(/** @type {{ tabs: any[], look: string, saved: any }} */ ({ tabs, look, saved: null }));
   latest.current.tabs = tabs; latest.current.look = look;
 
-  // The kept pictures and the stylesheet's text, read at a quiet moment after the first page; the switcher asks for both
-  // itself if it opens sooner. What is owed is written before the app is put away.
+  // The kept pictures and the stylesheet's text, read in a quiet moment after the first page; what is owed is written
+  // before the app is put away.
   React.useEffect(() => {
     const stop = onIdle(() => { Promise.all([loadPictures(latest.current.tabs), readyPictures()]).then(() => setReady(true)); }, { timeout: 4000, fallbackDelay: 1200 });
     const t = setTimeout(() => {
@@ -194,7 +171,7 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
       const t = drawn();   // one with a picture that fits by now (the phone turned back) keeps that
       if (t && !fits(pictureOf(t), latest.current.look)) {
         if (picture) keepPicture(t, picture, latest.current.look);
-        // Given up on until something moves, unless it moved already: a drawing the phone was turned under is drawn anew, now and when it is turned back.
+        // Given up on until something changes, unless it has already: one the phone was turned under is drawn anew.
         if (fits(pictureOf(t), latest.current.look)) tried.current.delete(id); else if (!picture || stamp === stampOf(t, latest.current.look)) tried.current.set(id, stamp);
       }
       setCur(null);
@@ -230,7 +207,7 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
     };
     timer = setTimeout(() => requestAnimationFrame(look3), 40);
     return () => { stopped = true; clearTimeout(timer); };
-    // Re-arms only for a new tab; the page it waits on draws itself again as its text arrives.
+    // Only for a new tab; the page it waits on draws itself again as its text comes.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- everything else is read through `latest` when it runs
   }, [cur]);
 

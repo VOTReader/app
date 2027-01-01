@@ -1,51 +1,28 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   LibraryNav — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   THE shared top-nav for every screen that renders through ScreenLayout.
-   Before 2026-07-30 there were 19 hand-rolled navs across 54 routes; the
-   back arrow was only enlarged on the ones that happened to spell the
-   class list right. This module owns the left slot (back + Home), the
-   optional reading arrows, and the right icon cluster (NavButtons).
-
-   Called as a plain FUNCTION returning a fragment — `LibraryNav({…})`, not
-   `<LibraryNav …/>`. Every call site and several test stubs depend on that
-   opts-object convention, so it must never hold hooks.
-
-   ScreenLayout appends ResumeReadingNavBtn + TabsNavBtn itself — this
-   module must never render either, or every screen gets duplicates.
-
-   Load-bearing details, do not "clean up":
-   - the back button keeps BOTH classes: `nav-home` (the right-cluster
-     margin-right:auto anchor, app.css:318-319) and `nav-back-icon` (its
-     44 px target, app.css + the px pin at the end of app.css). Since vot-ui
-     1b it is the kit's bar back (`bar-back`, UiIcon back), as RootNav draws
-     it: no text glyph.
-   - HomeBtn's title="Home" is the anchor selector on screens that have it.
-   - NavButtons' title strings ("Settings"/"History"/"Search") are what the
-     Settings visibility toggles select on (app.css:320-338).
-
-   Options (all optional):
-     onBack, backLabel   destination NAME → title "← X", aria "Back to X"
-     backTitle           legacy raw string for title+aria (backLabel wins)
-     hideBack            omit the back button entirely (home screen)
-     showHome            default true; false omits HomeBtn (hub landings)
-     onHomeBefore        HomeBtn beforeGo (overlay hosts dismiss first)
-     leftExtras / rightExtras   free JSX either side of the cluster
-     arrows              { onPrev, onNext, prevDisabled, nextDisabled,
-                           prevTitle, nextTitle, prevLabel, nextLabel }
-     reading             NavButtons reading flag (history btn accent)
-     chapterBookmark     { hlKey, label } → ChapterBookmarkBtn
-     hide                ['settings'|'history'|'search'|'theme']
-     onSettings / onHistory / onSearch / theme / onThemeChange
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The bar of every screen drawn through ScreenLayout: back and Home, the optional reading arrows, the icons at the
+   right (NavButtons). Called as a plain FUNCTION, `LibraryNav({…})`, so it must never hold hooks. ScreenLayout adds
+   ResumeReadingNavBtn and TabsNavBtn itself.
+   Don't "clean up":
+   - the back button's two classes: `nav-home` (its margin-right:auto keeps the icons at the right) and `nav-back-icon`
+   (its 44 px);
+   - HomeBtn's title="Home", and NavButtons' "Settings" / "History" / "Search": app.css selects on them.
+   Options:
+   onBack, backLabel the destination's NAME: title "← X", read as "Back to X"
+   backTitle an old raw string for both (backLabel wins)
+   hideBack no back button (the home screen)
+   showHome false leaves HomeBtn out
+   onHomeBefore before going Home (an overlay closes itself first)
+   leftExtras / rightExtras anything at either side of the icons
+   arrows { onPrev, onNext, prevDisabled, nextDisabled, prevTitle, nextTitle, prevLabel, nextLabel }
+   reading NavButtons' reading flag
+   chapterBookmark { hlKey, label } → ChapterBookmarkBtn
+   hide ['settings'|'history'|'search'|'theme']
+   onSettings / onHistory / onSearch / theme / onThemeChange */
 
 import { UiIcon } from './UiIcon.jsx';
 
 export function LibraryNav(opts) {
   opts = opts || {};
-  // Two historical conventions reconciled: backLabel names the DESTINATION
-  // ("← Volumes" / "Back to Volumes"), backTitle is the raw legacy string
-  // ("Back", "Done"). backLabel wins when both are given.
+  // backLabel names the destination, backTitle is the old raw string; backLabel wins.
   const raw = opts.backTitle || "Back";
   const backTitle = opts.backLabel ? "← " + opts.backLabel : raw;
   const backAria = opts.backLabel ? "Back to " + opts.backLabel : raw;

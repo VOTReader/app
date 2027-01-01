@@ -1,22 +1,15 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   LongList — a list of thousands opens like a list of ten. Cluster D
-   ═══════════════════════════════════════════════════════════════════════
-   A reader with 4,000 highlights waited 10 seconds for his Highlights on a slow phone (12-22): every row was drawn and
-   measured before the first was shown. Only the rows on the screen and a few screens around it are in the page; the room
-   the others take is kept above and below them, so the scrollbar, a fling and Back to the same row are what they were.
-
-   A LIST OF UP TO `PLENTY` ROWS IS DRAWN WHOLE, with nothing around it: the page is the one it always was.
-
-   HOW HIGH A ROW IS. A row that has been on the page is as high as it was (kept per list while the app runs, so Back
-   lands on the same row); one that has not is as high as the first ones were on average. That guess is made once: a guess
-   that kept changing would move the rows. Scrolling up into rows never seen, the browser's own scroll anchoring holds the
-   line he looks at; Safari has none before 27, and there the room above gives or takes the difference (hold, below). A row drawn at another height than before means another text size or width: every height is let go.
-
-   THIS FILE FOLLOWS: the column scrolls, or a restorer puts it somewhere and says so (`vot:placed`,
-   utils/scroll-place.js), and then the rows for that place are there before the next frame is drawn. TabStage says so too
-   before it takes a tab's picture. It writes scrollTop in one case, as the browser's anchoring does elsewhere (the lease,
-   hooks/use-autoscroll.js): in a Safari without it, once the column is at rest, by exactly what the room above changes.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A list of thousands opens like a list of ten: only the rows on the screen and a few screens around it are in the
+   page, and the room of the others is kept above and below, so the scrollbar, a fling and Back are the same. Up to
+   `PLENTY` rows are drawn whole.
+   HOW HIGH A ROW IS: as it was when last on the page (kept per list while the app runs); never seen, the average of the
+   first ones, guessed once, as a guess that changed would move the rows. Scrolling up into rows never seen, the
+   browser's scroll anchoring holds his line;
+   Safari has none before 27, and there the room above gives or takes the difference (hold, below). A row at another
+   height than before means another text size: all are forgotten.
+   It follows the column's scroll, and `vot:placed` from a restorer (utils/scroll-place.js), so the rows are there
+   before the next frame;
+   TabStage says it too. It writes scrollTop in one case (the lease, hooks/use-autoscroll.js): in a Safari without
+   anchoring, at rest, by exactly what the room above changes. */
 
 import { hearAll, FINGER } from '../../utils/reader-hand.js';
 
@@ -31,8 +24,10 @@ const REST_MS = 150;
 /** Does the browser hold the line that is looked at when what is above it changes height? Safari does not before 27. */
 const anchors = () => typeof CSS === 'undefined' || typeof CSS.supports !== 'function' || CSS.supports('overflow-anchor', 'auto');
 
-/** What a list knows of its rows' heights, and where each row begins by that (made again when a height is learned).
-    @typedef {{ high: Map<string, number>, guess: number, of: string[] | null, at: Float64Array }} Known */
+/**
+ * The heights it knows, and where each row begins by them.
+ * @typedef {{ high: Map<string, number>, guess: number, of: string[] | null, at: Float64Array }} Known
+ */
 /** @type {Map<string, Known>} */
 const known = new Map();
 
@@ -151,7 +146,8 @@ export function LongList({ name, items, keyOf, row, list, reach = null }) {
   }, [long, keys, from, to, name, reach]);
 
   if (!at) return list(items.map(row));
-  // The two rooms are no anchor for the browser: a jump far down stands in the lower one alone, and it was held on to, away to the end of the list.
+  // The two rooms are no anchor: after a jump far down only the lower one is in view, and the browser would hold on to
+  // it.
   return (
     <>
       <div ref={headRef} aria-hidden="true" style={{ height: at[from] + 'px', overflowAnchor: 'none' }} />

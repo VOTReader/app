@@ -1,9 +1,5 @@
-/* selection-word — a selection with no letter or digit in it (a lone comma, a dash) grows to the nearest word.
-
-   Half-baked 14: a long-press that landed on a comma raised the colour bar over a selection with nothing to mark, so
-   a colour tap saved nothing and said nothing. The bar now opens over a word: the one the comma follows, or, when
-   the comma opens the text, the one after it. Only inside the same text node; anywhere else the selection is left
-   as it was. */
+/* A selection with no letter or digit in it (a comma, a dash) grows to the nearest word, or a colour would have nothing
+   to mark: the word before it, else the one after. Only inside the same text node. */
 
 const WORD_CHAR = /[\p{L}\p{N}\p{M}]/u;
 const APOSTROPHE = /['’]/;
@@ -28,8 +24,7 @@ function wordAround(text, at) {
 }
 
 /**
- * A range over the word nearest a selection that holds no letter or digit, or null when there is nothing to grow to
- * (a selection that already has a word, one that starts outside a text node, a node with no word in it).
+ * null when there is nothing to grow to: it has a word already, starts outside a text node, or the node has none.
  * @param {Range} range
  * @returns {Range | null}
  */
@@ -56,11 +51,11 @@ export function nearestWordRange(range) {
 }
 
 /**
- * The words of a selection as a mark keeps them: whole words, and with the end of a sentence its close, the period and
- * the quotation mark or bracket beside it when the one that opens it is chosen too. Not where only the last part of the
- * sentence is chosen, nor where it goes on ("His ways... are"). A quotation, and a line of a poem, is whole as a sentence
- * is. Where the choice goes on in the next verse or paragraph (`goesOn`) every sign at this one's end is inside it. `bare` is the
- * last word's end, where marks kept before 12-23 end.
+ * The words a mark keeps: whole words, and with a sentence's end its close (the period, and the quotation mark or
+ * bracket if its opening is chosen too).
+ * Not where only the sentence's last part is chosen, nor where it goes on ("His ways... are"). A quotation, and a
+ * poem's line, is whole as a sentence is. `goesOn`: the choice goes on in the next verse, so every sign at this one's
+ * end is inside. `bare`: the last word's end, where older marks end.
  * @param {Element | null} container @param {string} text its textContent @param {number} start @param {number} end @param {boolean} [goesOn]
  * @returns {{ start: number, end: number, bare: number }}
  */

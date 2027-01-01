@@ -1,22 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   CopyFallbackSheet — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The passage a Copy or Share could not deliver (A15, 2026-09-22). When
-   the browser refuses the clipboard (utils/copy-share.js resolves
-   'failed'), the reader's quote must not vanish with the selection
-   toolbar: this bottom sheet keeps it on screen in a read-only, selectable,
-   scrollable box, says how to copy it by hand, and offers "Try again".
-
-   Try again runs copyFromSelection() synchronously inside the tap, with
-   the box's text selected, so execCommand('copy') can succeed where the
-   async Clipboard API was refused, and the async API gets a fresh user
-   activation. A second refusal changes the instruction to the manual
-   route (press and hold, Select all, Copy) instead of looping.
-
-   Design: Codex mockup variant 2A (lanes/docs/out/a15-mockups.html).
-   Participates in the modal registry (Escape / Android back close it
-   first) and traps focus while open. Mounted by SelectionToolbar.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The words a refused Copy or Share couldn't deliver (utils/copy-share.js 'failed'), kept on the screen in a box to
+   select from, with "Try again". That runs copyFromSelection() inside the tap with the text selected, so
+   execCommand('copy') can work where the Clipboard API was refused. Refused again, it says how to do it by hand. */
 
 import { copyFromSelection } from '../../utils/copy-share.js';
 import { SheetHandle } from '../components/SheetHandle.jsx';

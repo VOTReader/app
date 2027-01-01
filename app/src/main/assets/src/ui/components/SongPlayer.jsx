@@ -1,18 +1,12 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SongPlayer — a song's page, which is the player while it plays (Corbin 2026-12-24: "having to go to a song then tap
-   the song page at the open feels odd"; the design is number five of songs2). Cluster D; AudioManagerSheet puts it on
-   its full screen in a reading's place and hands it the controls.
-
-     above the cover   its name, and the letter it sings: the versions of a letter can each have a name of their own
-     the covers        side by side: sideways is always another version, made by this person or another, the whole letter first
-     under it          who made it, how it sounds, how long, whether it is a part; "20 versions ⌄" lays all of them out
-     the people        a cover for each, the one playing ringed
-     the words         on the letter's own lines, the sung one gold. A change of version goes on at that line
-                       (utils/song-words.js). Scroll them and they take the page; pull down and the cover is back
-     after the words   what is not a version of it: more from this letter, by whose words they are, and another song of this name
-
-   Next and Previous go through the list it plays in: from a letter, its versions. The page is always the one that sounds.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A song's page, which is the player while it plays (AudioManagerSheet shows it in a reading's place):
+   above the cover its name, and the letter it sings
+   the covers side by side: sideways is always another version, the whole letter first
+   under it who made it, how it sounds, how long, whether it is a part; "20 versions ⌄" lays them all out
+   the people a cover for each, the one playing ringed
+   the words on the letter's own lines, the sung one gold; a change of version goes on at that line
+   (utils/song-words.js). Scrolled, they take the page; pulled down, the cover is back after the
+   words more from this letter, and another song of this name
+   Next and Previous go through the list it plays in. The page is always the one that sounds. */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
@@ -57,9 +51,10 @@ const _letters = new Map();
 /** @type {WeakMap<object, Map<string, SongWords | null>>} */
 const _words = new WeakMap();
 
-/** A version's words on the letter's lines, worked out once. Those of a song that came without times, or without any, stand in the
- *  app's own table (song-times.js), so they are there before its words file is, or in its place.
- *  @param {Song} song @param {any} lyrics @returns {SongWords | null} */
+/**
+ * A version's words on the letter's lines, worked out once. Those without times of their own stand in song-times.js.
+ * @param {Song} song @param {any} lyrics @returns {SongWords | null}
+ */
 function wordsOf(song, lyrics) {
   const sung = SongCatalog.isWordOnly(song) ? sungTimes(song.id) : null;
   if (!lyrics && (!sung || sung.inside)) return null;
@@ -77,7 +72,6 @@ function wordsOf(song, lyrics) {
 const WORDS_WAIT_MS = 1500;
 
 /**
- * Another version of the song that plays, at the line being sung.
  * @param {Song} from @param {Song} to @param {() => boolean} still whether it is still wanted once the words are here
  * @returns {Promise<void>}
  */
@@ -92,15 +86,17 @@ async function changeVersion(from, to, still) {
 /** What a version is, said whole: a letter read aloud without music has no sound to name. @param {Song} s @param {string} [by] */
 const said = (s, by = ', ') => [personName({ name: s.cr || '' }), versionWord(s), songClock(s.d), songPart(s)].filter(Boolean).join(by);
 
-/** What a version says where the next may say something longer: each stands in the room of the longest, so the page keeps still.
- *  @param {{ all: string[], now: string, end?: any }} props  end: a sign after it */
+/**
+ * Each stands in the room of the longest, so the page keeps still from one version to the next.
+ * @param {{ all: string[], now: string, end?: any }} props  end: a sign after it
+ */
 const Steady = ({ all, now, end }) => (
   <span className="sp-steady">{[...new Set([now, ...all])].map((t) => <span key={t} aria-hidden={t === now ? undefined : 'true'}><Name end={end}>{t}</Name></span>)}</span>
 );
 
 /* ── the covers side by side ────────────────────────────────────────────── */
 
-/** The large cover: the one the lists hold (kept on the phone with a downloaded song) under the sharp one. @param {{ song: Song }} props */
+/** The small cover the lists hold (kept with a downloaded song) under the sharp one. @param {{ song: Song }} props */
 function BigCover({ song }) {
   const [bad, setBad] = React.useState('');
   const url = songThumbUrl(song, 512);
@@ -241,8 +237,9 @@ function personPage(name) {
 /* ── what stands after the words ────────────────────────────────────────── */
 
 /**
- * The songs that are not versions of this one, and yet belong beside it, each with its versions: from its letter, the ones in
- * the letter's own words (read aloud, in another language), partly in them, in the flock's own; then others of its name.
+ * Songs that are no versions of this one but belong beside it: from its letter, the ones in its own words, partly in
+ * them, in the
+ * flock's own; then others of its name.
  * @param {Song | null} song @returns {Song[][][]}
  */
 function besideSong(song) {
@@ -335,7 +332,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const names = React.useMemo(() => [...new Set(versions.map(SongCatalog.songTitle))], [versions]);
   const sayAs = (/** @type {Song} */ s) => (names.length > 1 ? SongCatalog.songTitle(s) + ', ' : '') + said(s);
 
-  /** The version asked for while its words are looked up; '' when the one that plays is the one shown. */
+  /** The version asked for while its words are looked up; '' when the one shown is the one playing. */
   const [want, setWant] = React.useState('');
   const asked = React.useRef('');
   asked.current = want;
@@ -345,7 +342,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   /** Each person's version that was heard last: a tap on them comes back to it. */
   const last = React.useRef(/** @type {Record<string, string>} */ ({}));
   if (song) last.current[song.cr || ''] = song.id;
-  /** The one a person's cover stands for and plays: heard last, else the first; with no signal, one that is on the phone. */
+  /** The one a person's cover stands for: heard last, else the first; with no signal, one that is on the phone. */
   const theirs = (/** @type {string} */ name, /** @type {Song[]} */ songs) => {
     const can = songs.filter((s) => !isOff(s));
     return can.find((s) => s.id === last.current[name]) || can[0] || songs[0];
@@ -390,7 +387,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const time = Number(state.time) || 0;
   const now = useLiveIndex(find, time);
 
-  /* The words take the page when they are scrolled, or from the start where the letters are large. */
+  /* The words take the page when scrolled, or from the start at large text. */
   const page = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const room = useRoom(page);
   const large = room.scale >= 1.4;
@@ -453,13 +450,13 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const tight = large || room.h < 800;
   const byPerson = people.length > 1;
   const nearPerson = near ? near.cr || '' : '';
-  /** One cover for each who made it, theirs that plays or was heard last; for one person's versions, each of them. */
+  /** One cover for each who made it; for one person's versions, each of them. */
   const row = !rowed ? [] : byPerson
     ? people.map((p) => ({ key: p.name, song: (near && nearPerson === p.name && near) || theirs(p.name, p.songs), name: personName(p), songs: p.songs, on: nearPerson === p.name }))
     : versions.map((s) => ({ key: s.id, song: s, name: names.length > 1 ? SongCatalog.songTitle(s) : versionWord(s) || songClock(s.d), songs: [s], on: !!near && near.id === s.id }));
   const versionsOf = (/** @type {{ songs: Song[] }} */ c) => (c.songs.length > 1 ? c.songs.length + ' versions' : '');
   const rowLabel = (/** @type {{ name: string, songs: Song[] }} */ c) => [c.name, versionsOf(c)].filter(Boolean).join(', ');
-  /** A tap goes to that one; on the person who is playing already it shows what else there is of theirs. */
+  /** On the person who is playing already, a tap shows what else there is of theirs. */
   const pick = (/** @type {{ on: boolean, song: Song, songs: Song[] }} */ c) => { if (!c.on) go(c.song); else if (c.songs.length > 1) setSheet('versions'); };
   const strip = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const onKey = (row.find((c) => c.on) || {}).key;
@@ -471,7 +468,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const [sheet, setSheet] = React.useState(/** @type {'' | 'versions' | 'menu'} */ (''));
   const close = React.useCallback(() => setSheet(''), []);
   const place = song ? songPlace(song) : null;
-  // A song by another name than its letter's says which letter it sings, unless that name is a paragraph.
+  // A song named otherwise than its letter says which letter it sings, unless that name is a paragraph.
   const byName = !!place && place.title.length > 0 && place.title.length <= 64 && !!song && SongCatalog.isWordOnly(song) && plainTitle(place.title) !== plainTitle(title);
   const fromLine = byName && place ? place.title : songFromLine(song);
   const unit = !song ? '' : song.src.k === 'bible' ? 'passage' : songUnit(song);
@@ -569,8 +566,9 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
 }
 
 /**
- * What Next will bring, between the two times: by its name, or where that is the one playing, by who made it, or how it sounds
- * and how long it is. The player says which (comesNext: with no signal the next one on this phone). A tap shows Up next.
+ * What Next will bring: by its name, or where that is the one playing, by who made it or how it sounds. The player says
+ * which
+ * (comesNext). A tap shows Up next.
  * @param {{ song: Song | null, queue: any[], qi: number, onOpen: () => void }} props
  */
 export function SongNext({ song, queue, qi, onOpen }) {
@@ -587,10 +585,11 @@ export function SongNext({ song, queue, qi, onOpen }) {
 /* ── its sheets ─────────────────────────────────────────────────────────── */
 
 /**
- * All versions, by who made them, the sung line over them; those that sing a part stand under that word. A tap plays one at that
- * line and the sheet stays, to try the next.
+ * All versions, by who made them; those that sing a part stand under that word. A tap plays one at the line being sung,
+ * and the sheet
+ * stays.
  * @param {{ title: string, named: boolean, versions: Song[], now: string, line: string, first: string, isOff: (s: Song) => boolean, sayAs: (s: Song) => string,
- *   onGo: (s: Song) => boolean, openPerson: (name: string) => (() => void) | null, onClose: () => void }} props  named: they go by names of their own
+ * onGo: (s: Song) => boolean, openPerson: (name: string) => (() => void) | null, onClose: () => void }} props  named: they go by names of their own
  */
 function VersionsSheet({ title, named, versions, now, line, first, isOff, sayAs, onGo, openPerson, onClose }) {
   // Between two lines the last one stands on, in quiet ink; before anything is sung, the first.

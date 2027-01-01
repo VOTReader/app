@@ -1,26 +1,16 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SelectField — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { ListRow, UiButton, whole } from './UiParts.jsx';
 import { useSettingsFind } from './settings-find.jsx';
 import { SetRowText } from './SettingsRow.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
-/* Options are { id, label, desc? } plus optional presentation fields
-   added for the Reading Font picker (2026-07-31), ignored elsewhere:
-   - labelStyle: inline style for the option's label span (the font picker
-     renders each font's NAME in that font via its preview family);
-   - meta: small right-aligned status text ("Built in" / "~77 KB" / …).
-   - group: a heading drawn above the first option of each run (A09.4).
-   `valueStyle` does the same for the closed row's current-value span.
-   `heard` (lw-check-a11y): the row's name for a screen reader when its shown label repeats on the same page (Sharing's
-   When I copy / When I share rows); the words shown stay `label`. `sheetNote` is the sheet's muted line under the options. */
+/* A row that opens its choices. An option: { id, label, desc?, labelStyle? (a font's name in that font), meta? (small,
+   at the right), group? (a heading above the first of its run) }. `valueStyle`: for the value in the closed row;
+   `heard`: the row's name for a screen reader where its label stands twice on the page; `sheetNote`: one muted line
+   under the options. */
 export function SelectField({ title = '', label, desc, value, options, onChange, valueStyle = null, valueLabel = null,
   find = '', about = null, aboutTitle = '', aboutSub = null, sheetSub = null, sheetFoot = null, sheetTop = null, heard = null, sheetAs = null, sheetNote = '' }) {
   const [open, setOpen] = React.useState(false);
-  // A page about the choice itself (`about`, titled aboutTitle) opens from the foot of the picker, so the row is one thing
-  // to press like every other row.
+  // `about`, a page on the choice itself, opens from the sheet's foot, so the row is one thing to press.
   const [more, setMore] = React.useState(false);
   const fieldId = React.useId();
   const sheetId = `select-sheet-${fieldId}`;
@@ -58,11 +48,8 @@ export function SelectField({ title = '', label, desc, value, options, onChange,
   );
 }
 
-/* SelectSheet — SelectField's bottom sheet on its own, for a picker opened
-   from somewhere other than a Settings row (mw17, 2026-10-22: the Bible
-   translation from the Scriptures home eyebrow and a chapter's ⋯ menu).
-   Renders nothing while closed; picking an option calls onChange, then
-   onClose. `portal` moves it to <body> for callers inside the top bar. */
+/* SelectField's sheet by itself, for a picker opened from somewhere else. Picking calls onChange, then onClose.
+   `portal`: into <body>, for callers inside the bar. */
 /** @param {{ id?: string, open: boolean, onClose: () => void, title: string, value: string, many?: string[], stays?: string[], back?: () => void,
      options: any[], onChange: (v: string) => void, portal?: boolean, note?: string, sub?: any, top?: any, children?: any, className?: string }} props
    `many`: the options are checks, these are on, and a tap leaves the sheet open (TranslationSheet). `stays`: those of them that no tap takes out.
@@ -75,8 +62,8 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
   const titleId = `select-sheet-title-${ownId}`;
   useModalRegistry({ id: sheetId, dismiss: back || onClose, active: open });
   const trapRef = useFocusTrap(open), role = many ? 'checkbox' : 'radio', hasTop = !!top;
-  // A long list opens at what is picked: two years of months, and he is in the last of them. Not where that takes the buttons over the
-  // rows out of sight: with large text they do not stay (app.css .trans-lists).
+  // A long list opens at what is picked, unless that takes the buttons over the rows out of sight (large text: app.css
+  // .trans-lists).
   React.useEffect(() => {
     const sheetEl = open ? /** @type {HTMLElement | null} */ (trapRef.current) : null, on = sheetEl && sheetEl.querySelector('[role="radio"][aria-checked="true"]');
     if (hasTop && document.documentElement.classList.contains('vot-large-text')) return;
@@ -84,9 +71,8 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
   }, [open, trapRef, hasTop]);
 
   if (!open) return null;
-  // s15.4: one radio group. Arrows, Home and End move between the options; Enter or Space picks, as the click always
-  // has. Every option stays in the Tab order: a roving tabindex would let Tab leave the sheet, since the focus trap
-  // counts a tabindex=-1 button among its stops.
+  // One radio group: arrows, Home and End move, Enter or Space picks. Every option stays in the Tab order, as the focus
+  // trap counts them all.
   /** @param {any} e */
   const moveFocus = (e) => {
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[/** @type {'ArrowDown'} */ (e.key)];
@@ -147,26 +133,12 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
   return portal ? ReactDOM.createPortal(sheet, document.body) : sheet;
 }
 
-/* ── ActionSheet (U rule 13; W1, the UI pass 2026-11-11) ───────────────────
-   A sheet has a title, worded actions, and Cancel / the action as words.
-   No menu inside a menu: an action that needs a second level closes this
-   sheet and opens its own sheet or screen (the caller does it in onSelect).
-
-   Two shapes, one component:
-   - a menu: `actions` rows (icon chip + words, an optional value at the right,
-     `danger` for destroying something). Picking one calls onSelect, then
-     onClose (unless keepOpen).
-   - a confirm: `confirm: { label, onConfirm, danger, disabled }` draws the foot
-     [Cancel] [label]; `children` is the body (a sentence, a field). An
-     onConfirm that returns false keeps the sheet open (a refused name).
-     `alt: { label, onClick }` puts a plain choice in Cancel's place; `only` drops Cancel.
-   Both can carry `sub` (one muted line under the title: "Chosen by God · just now") and `lead`, a small picture
-   beside them. Nothing stands over a title: it shares its line with the x, on every sheet.
-
-     <ActionSheet open={!!row} onClose={close} title={row.text} sub="Chosen by God · just now"
-       actions={[{ id: 'open', icon: 'book', label: 'Open in the letter', onSelect: openIt },
-                 { id: 'del', icon: 'trash', label: 'Delete note', danger: true, onSelect: askDelete }]} />
-   ──────────────────────────────────────────────────────────────────────── */
+/* A title, worded actions, and Cancel. An action with a second step closes this sheet and opens its own.
+   a menu `actions`: rows of icon and words, a value at the right, `danger` for destroying. Picking calls onSelect, then
+   onClose (unless keepOpen).
+   a question `confirm: { label, onConfirm, danger, disabled }` draws [Cancel] [label], `children` is the body.
+   onConfirm returning false keeps it open. `alt: { label, onClick }` in Cancel's place; `only` drops Cancel.
+   `sub`: one muted line under the title; `lead`: a small picture beside them. Nothing stands over a title. */
 /** @param {{ id?: string, open: boolean, onClose: () => void, title: any, sub?: any, lead?: any,
      actions?: Array<{ id: string, label: any, sub?: any, icon?: string, lead?: any, value?: any, danger?: boolean, onSelect: () => void, keepOpen?: boolean }>,
      confirm?: { label: string, onConfirm: () => (void | boolean), danger?: boolean, disabled?: boolean,
@@ -181,8 +153,7 @@ export function ActionSheet({ id, open, onClose, title, sub, lead = null, action
   useModalRegistry({ id: sheetId, dismiss: onClose, active: open });
   const trapRef = useFocusTrap(open);
   if (!open) return null;
-  /* A sheet that asks: its title is the question, so that is where a keyboard or a voice lands (a field with autoFocus
-     keeps the caret). From there Tab, or a swipe, goes on to the answers; Enter alone answers nothing. */
+  /* The title is the question, so the focus lands there (a field with autoFocus keeps it): Enter alone answers nothing. */
   const ask = confirm ? { tabIndex: -1, 'data-autofocus': '' } : {};
   const go = () => { if (confirm && confirm.onConfirm() !== false) onClose(); };
   /* Enter in a one-line name field (the phone keyboard's ✓) is the sheet's button; never a button that deletes. */
@@ -225,8 +196,7 @@ export function ActionSheet({ id, open, onClose, title, sub, lead = null, action
         ) : null}
         {confirm ? (
           <div className={'ui-sheet-foot' + (confirm.stacked ? ' is-stacked' : '')}>
-            {/* alt: a plain second choice in Cancel's place (held4's Wait for Wi-Fi / Download now); only: the one button;
-                stacked: the two buttons one above the other, full width, at every text size */}
+            {/* alt: a second choice in Cancel's place; only: the one button; stacked: one above the other, full width */}
             {confirm.alt ? <UiButton onClick={() => { if (/** @type {any} */ (confirm.alt).onClick() !== false) onClose(); }}>{confirm.alt.label}</UiButton>
               : confirm.only ? null : <UiButton onClick={() => { if (onCancel) onCancel(); onClose(); }}>{cancelLabel}</UiButton>}
             <UiButton kind="primary" danger={!!confirm.danger} disabled={!!confirm.disabled}

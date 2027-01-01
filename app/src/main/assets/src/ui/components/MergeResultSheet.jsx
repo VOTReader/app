@@ -1,15 +1,10 @@
 // @ts-check
-/* MergeResultSheet — what a merge added, with Undo, on the boot after the merge's reload (ORDER-merge, Corbin 11-28).
-   backup-flow.js leaves the result in localStorage (MERGE_RESULT_KEY) only once the merge landed (or, `failed`, once
-   it was cut off part way); the phone's library from before it waits in merge-undo.js's own database. Done drops both;
-   Undo writes the copy back (the stores fenced, the marker set, then a reload) and the next boot says "Merge undone".
-   Undo is offered only while its copy is there, is this merge's (token) and is younger than MERGE_UNDO_KEEP_MS.
-   lw-data-1 (audit data-2): a Replace leaves its result here too (`kind: 'replace'`): "Backup restored", what the phone
-   now has and what it had before, Done / Undo, from the same copy.
-   lw-data-16: the copies are merge-undo.js's records, one per restore id; this sheet only reads them. A landed one, or
-   a cut Undo's, answered with its button confirms it (its record and older ones go, under the lock); a restore's 'did not
-   finish' sheet leaves its copy (a retry of the same file keeps it). A 'didn't finish' sheet closed any other way is not
-   answered: it comes again at the next boot. Undo acts only on the newest record, re-checked under the lock. */
+/* What a merge or a Replace (`kind: 'replace'`) did, with Undo, on the start after its reload. backup-flow.js leaves
+   the result in localStorage (MERGE_RESULT_KEY) once it landed, or `failed` if it was cut short; the library from
+   before is in merge-undo.js, one record for each restore. Done drops both. Undo writes the copy back and reloads; only
+   while the copy is this one's (token), younger than MERGE_UNDO_KEEP_MS and the newest, asked again under the lock.
+   A "didn't finish" sheet leaves its copy, as a retry of the same file needs it; closed any way but its button, it
+   comes again. */
 import { ActionSheet } from './SelectField.jsx';
 import { UiButton } from './UiParts.jsx';
 import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, readUndoRecords, dropOldUndo, topUndo, endRestoreUndo, dropRestoreUndo, confirmRestoreUndo, settleDeadTries, applyMergeUndo } from '../../utils/merge-undo.js';
@@ -89,7 +84,7 @@ const day = (iso) => {
 };
 
 /**
- * A Replace's words: what the phone has now, what it had before (both counted the way the restore sheet counts).
+ * A Replace's words: what the phone has now and had before, both counted as the restore sheet counts.
  * @param {any} r @returns {{ title: string, lines: string[] }}
  */
 export function replaceResultWords(r) {
@@ -115,10 +110,8 @@ function readResult() {
 }
 
 /**
- * Put the library back as it was before the merge, then reload. Under the backup lock, every store fenced and the
- * restore marker set (a cut-off Undo is warned about at the next boot, as a restore is).
- * merge-2 (hub 11-28): it waits for the lock (UNDO_WAIT_MS); 3 of 12 real Undos tapped soon after the boot were refused
- * while the app's own media sweep held it, and were told another tab was busy.
+ * Puts the library back, then reloads: under the backup lock, every store fenced, the restore marker set. It waits for
+ * the lock (UNDO_WAIT_MS), as the app's own clean-up of recordings may hold it after a start.
  * @param {any} copy @param {{ waitMs?: number }} [opts] @returns {Promise<boolean>}
  */
 export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
@@ -156,8 +149,8 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
       if (typeof announceLibraryChange === 'function') announceLibraryChange('changed', op);
       ok = true;
     } catch (e) {
-      // Part of it landed: the stores stay fenced (what this page holds in memory must not go over the parts put back)
-      // and the page reloads below; the copy and the marker stay, so the next boot offers Undo again.
+      // Part of it landed: the stores stay fenced, or what this page holds would go over it. The copy and the marker
+      // stay, so the next start offers Undo again.
       if (!wrote) {
         await endRestoreUndo(copy.token, copy.status || 'landed').catch(() => { /* settled at the next boot */ });
         if (typeof setStoreWriteFence === 'function') setStoreWriteFence(false);
@@ -182,7 +175,7 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   return false;
 }
 
-/** A landed restore, or a cut Undo, the reader closed: its record and every older one go, under the lock (merge-undo.js). @param {string} id */
+/** One he closed: its record and every older one go, under the lock. @param {string} id */
 function confirmUndo(id) {
   void withBackupLockWithin(() => confirmRestoreUndo(id), UNDO_WAIT_MS).catch(() => { /* the copy goes with age */ });
 }
@@ -193,11 +186,10 @@ export function MergeResultSheet() {
   const [shown, setShown] = React.useState(/** @type {any} */ (null));   // the record Undo would write back
   const [busy, setBusy] = React.useState(false);
   const undoable = !!shown;
-  // lw-data-26 (main CI red 5334dc773): the sheet shows once its Undo copy has been looked for, never before, so it
-  // does not read 'Done' alone and then grow an Undo (or say a cut-off try's copy is gone while it is being read).
+  // Shown only once its copy was looked for, or it would read 'Done' alone and then grow an Undo.
   const [checked, setChecked] = React.useState(false);
-  // lw-data-16: a restore marker left set may be a try that died (or one running in another tab).
-  // lw-data-25: as this page found it at boot, even when the boot guard has removed it already (restore-marker.js).
+  // A marker left set is a try that died, or one running in another tab; as this page found it at its start
+  // (restore-marker.js).
   const [inflight] = React.useState(() => bootRestoreMarker());
   React.useEffect(() => {
     try {
@@ -209,10 +201,8 @@ export function MergeResultSheet() {
         if (typeof show === 'function') show({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 5000 });
       }
     } catch (_e) { /* no storage */ }
-    // lw-data-17: any boot drops copies past their day (a cheap read, no lock wait): a failed try kept by 'Keep as it
-    // is' holds several MB, and nothing else would drop it until the next restore.
-    // The marker may never have reached the disk: Chrome writes localStorage seconds after it was set, and the phone
-    // died before that. The copy did, and says its try was running.
+    // Any start drops copies past their day: a failed try holds several MB. The marker may never have reached the disk
+    // (Chrome writes localStorage seconds later); the copy did, and says its try was running.
     let live = true;
     const giveUp = setTimeout(() => { if (live) setChecked(true); }, SHEET_CHECK_MS);
     (async () => {
@@ -227,7 +217,8 @@ export function MergeResultSheet() {
       const dead = settled.find((s) => s.id === top.id);
       if (dead) top.status = dead.status;   // though a full disk refused the word
       let r = result;
-      // Cut short, a restore or its Undo: a note that says this restore landed no longer holds. The Undo's is unanswered while its copy is there.
+      // Cut short: a note that says this restore landed no longer holds. An Undo's is unanswered while its copy is
+      // there.
       if ((top.status === 'cut' || (dead && top.status === 'failed')) && (!r || r.token === top.id)) {
         r = cutNote(top);
         try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(r)); } catch (_e) { /* shown this once */ }
@@ -240,8 +231,8 @@ export function MergeResultSheet() {
   }, []);
   if (!result || !checked) return null;
   const words = mergeResultWords({ ...result, noUndo: !undoable });
-  // A cut restore's copy stays (a retry keeps it); a landed one, or a cut Undo's, goes. While its Undo works nothing
-  // closes the sheet: one a full phone refuses must still be there to try again.
+  // A cut restore's copy stays for a retry; a landed one, or a cut Undo's, goes. Nothing closes the sheet while its
+  // Undo works: a full phone may refuse it.
   const done = () => {
     if (busy) return;
     try { localStorage.removeItem(MERGE_RESULT_KEY); } catch (_e) { /* no storage */ }

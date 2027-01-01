@@ -1,12 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   PlanChange — a plan's settings: Change, and a new plan before it starts
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin's layout of 12-28: what it reads, where the reader is, how much a
-   day or an end date, each weekday, the breaks, its name; and under them the
-   days that makes. The pages change a PlanSet (utils/plan-set.js) that the
-   screen holds; the plan itself changes with Save, and the foot says all the
-   while when it ends, before and after.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A plan's settings: Change, and a new plan before it starts. The pages change a PlanSet (utils/plan-set.js) the screen
+   holds; the plan changes with Save, and the foot says all the while when it ends, before and after. */
 
 import { UiIcon } from '../components/UiIcon.jsx';
 import { UiButton, SectionLabel, Segmented, ListGroup, ListRow } from '../components/UiParts.jsx';
@@ -27,8 +20,9 @@ import { deviceCopy } from '../../utils/device-word.js';
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 /** @typedef {import('../../utils/plan-set.js').PlanSet} PlanSet */
 /**
- * What every page here is given. run: the plan being changed, null for a new one; as: the plan the set makes, null while it reads nothing;
- *   edit: takes a change of the set, so two quick taps never undo each other
+ * What every page here is given. run: the plan being changed, null for a new one; as: the plan the set makes, null
+ * while it reads nothing;
+ * edit: takes a change of the set, so two quick taps never undo each other
  * @typedef {{ id: string, run: PlanRun | null, set: PlanSet, as: PlanRun | null, now: Date, edit: (change: (set: PlanSet) => PlanSet) => void, isRead: (bid: string, cid: any) => boolean }} Editing
  */
 
@@ -63,7 +57,7 @@ export function PlanChange({ id, run, set, as, now, edit, children }) {
       <SectionLabel><label htmlFor="pl-name">Name</label></SectionLabel>
       <input id="pl-name" type="text" className="pl-field" autoComplete="off" maxLength={60} value={name} onChange={(e) => { const v = e.target.value; setName(v); edit((s) => ({ ...s, name: v })); }} />
       {run ? null : <><SectionLabel>Starts</SectionLabel><DateBox label="" said="Starts" value={set.start || todayKey(now)} min={todayKey(now)} onChange={(day) => edit((s) => ({ ...s, start: day > todayKey(now) ? day : '' }))} /></>}
-      {/* It waits for Wi-Fi (auto-download.js): only where the phone can tell, and with something to hear. A reminder is for whoever still has one; none can be set any more. */}
+      {/* Waits for Wi-Fi (auto-download.js): only where the phone can tell, and with something to hear. A reminder is for whoever still has one. */}
       {(heard && canTell()) || (set.remind && canRemind()) ? (
         <ListGroup label={deviceCopy('On this phone')}>
           {heard && canTell() ? <ListRow noLead title="Download the next week’s audio" meta="On Wi-Fi only" switchOn={set.audio} onClick={() => edit((s) => ({ ...s, audio: !s.audio }))} /> : null}
@@ -77,7 +71,10 @@ export function PlanChange({ id, run, set, as, now, edit, children }) {
   );
 }
 
-/** When it ends, before the change and after, and the button. @param {{ run: PlanRun | null, as: PlanRun | null, now: Date, children: any }} props */
+/**
+ * When it ends, before and after, and the button. @param {{ run: PlanRun | null, as: PlanRun | null, now: Date,
+ * children: any }} props
+ */
 export function EndsFoot({ run, as, now, children }) {
   const was = run && fullDate(endOf(run, now)), is = as && fullDate(endOf(as, now));
   return <PlanFoot label="Ends" was={was && is && was !== is ? was : ''} value={is || 'Nothing yet'}>{children}</PlanFoot>;
@@ -105,7 +102,10 @@ export function PlanWhat({ id, run, set, edit }) {
     </div>
   );
 }
-/** The parts read another way: a day is as long as it was. @param {PlanSet} s @param {'side' | 'serial'} order @returns {PlanSet} */
+/**
+ * The parts read another way; a day stays as long. @param {PlanSet} s @param {'side' | 'serial'} order @returns
+ * {PlanSet}
+ */
 export const orderBy = (s, order) => (order === s.order ? s : { ...s, order, pace: s.pace.mode === 'items' && order === 'serial' ? { ...s.pace, n: s.parts.reduce((a, p) => a + p.n, 0) } : s.pace });
 
 /** A choice of one of several, behind a row that says it. @param {{ label: string, value: number, options: string[], onChange: (i: number) => void }} props */
@@ -179,7 +179,7 @@ function perPart(as, now) {
 }
 
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], TIMES = [0, 0.5, 1, 1.5, 2, 3];
-/** How much on each day of the week: a reading more or less, or minutes; the last day with any keeps some. @param {Editing} props */
+/** How much on each weekday, in readings or minutes; the last day with any keeps some. @param {Editing} props */
 export function PlanWeek({ run, set, as, now, edit }) {
   const { mode } = set.pace, unit = unitOfSet(set, run), base = !as ? 1 : mode === 'items' ? dayCount(as) : mode === 'minutes' ? set.pace.n : minutesFor((as.laid && as.laid.per) || 200);
   const put = (/** @type {number} */ i, /** @type {number} */ w) => edit((s) => ({ ...s, week: s.week.map((x, j) => (j === i ? w : x)) }));
@@ -228,7 +228,10 @@ export function joined(breaks) {
   return out;
 }
 
-/** Back to the page of all the settings. A new break with both its dates in is one, though Add was not pressed. @param {{ edit: Editing['edit'] }} props */
+/**
+ * Back to all the settings. A new break with both its dates is in, though Add wasn't pressed. @param {{ edit:
+ * Editing['edit'] }} props
+ */
 export function DoneButton({ edit }) {
   return <UiButton kind="primary" onClick={() => { const day = keptHere().open.new; if (day && isWhole(day)) edit(withBreak(day)); popPlanView(); }}>Done</UiButton>;
 }

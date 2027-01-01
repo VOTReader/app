@@ -1,7 +1,6 @@
-/* RelatedGroups: the website's Related Topics and Bible Study under a text, for a letter, an entry of Words To Live By and
-   a contents page alike; ContentsLinks: what the website has under a collection's contents (src/data/contents-links.js).
-   vot-ui 11-15: kit list groups. A row that stays in the app ends on a chevron, one that opens the website on the out
-   arrow; which one follows the row's real target. */
+/* The website's Related Topics and Bible Study under a text, and (ContentsLinks) under a collection's contents
+   (src/data/contents-links.js). A row that stays in the app ends in a chevron, one that opens the web in the out arrow.
+   */
 import { answersEndpointForUrl } from '../../utils/answers-links.js';
 import { footnoteInAppLink } from '../../utils/note-links.js';
 import { useListView } from './LibraryList.jsx';
@@ -23,8 +22,8 @@ export function RelatedGroups({ of, id, from, onInAppLink, onNavigateToLink }) {
   // one page, so the next starts capped again.
   const [{ all }, setTopics] = useListView('topics', { all: '' });
   const row = (/** @type {any} */ t, /** @type {number} */ i) => {
-    // An answersonlygodcangive.com row opens the vendored topic in the app at once (the answers-entry route shows Loading…
-    // while the corpus arrives), at the section its #fragment names (aogcg 1b); one the index cannot place stays a web link.
+    // An answersonlygodcangive.com address opens the topic in the app, at its #fragment; one not known here stays a web
+    // link.
     const at = t.link ? null : answersEndpointForUrl(t.url);
     const go = at && onNavigateToLink ? () => onNavigateToLink(at, from)
       : t.link && onInAppLink ? () => onInAppLink(footnoteInAppLink(t), from) : undefined;   // with the part its address names
@@ -44,8 +43,10 @@ export function RelatedGroups({ of, id, from, onInAppLink, onNavigateToLink }) {
   );
 }
 
-/** Under a collection's contents: its study and topics, its recordings and videos; nothing for one the website has none for.
- * @param {{ volKey: string, label: string, onInAppLink: (link: any, from: any) => void, onNavigateToLink: (endpoint: any, from: any) => void }} props */
+/**
+ * Its study and topics, its recordings and videos; nothing where the website has none.
+ * @param {{ volKey: string, label: string, onInAppLink: (link: any, from: any) => void, onNavigateToLink: (endpoint: any, from: any) => void }} props
+ */
 export function ContentsLinks({ volKey, label, ...go }) {
   const of = typeof CONTENTS_LINKS === 'undefined' ? null : CONTENTS_LINKS[volKey];
   return of ? (

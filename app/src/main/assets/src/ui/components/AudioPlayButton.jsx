@@ -1,21 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AudioPlayButton — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The entry points into streaming playback. Purely presentational — the
-   caller owns the click (it builds the queue and hands it to AudioPlayer);
-   these render the gold Cinzel affordance and nothing else.
-
-   It reads "▶ Listen", or "▶ Resume · N min left" when a Listen tap would
-   pick the recording up part-way (Corbin 2026-10-14, ra4, replacing the
-   2026-08-06 "always exactly Listen"; the player bar carries the reader
-   attribution).
-
-   HeroListen wraps the pill in its hero row for the Bible screens and the contents pages:
-   offline (Corbin 2026-10-05) a chapter whose recording is not on the phone
-   gets a disabled pill and one calm line why (NetStatus via useSongsOnline).
-   While its own chapter is the recording in the player it says what the audio
-   is doing, Pause or Loading…, and its tap toggles that (U04.5, U10.2).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The Listen pills. They only draw: the caller builds the queue and hands it to AudioPlayer. HeroListen is the one in
+   the hero of Bible pages and contents pages. */
 
 import { listenInPlan } from '../../utils/plan-mode.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -35,8 +19,8 @@ import { IconFrame } from './UiIcon.jsx';
 const votCorpus = () => /** @type {any} */ (globalThis).__votCorpus || null;
 
 /**
- * Compilation rows labelled from their synced rows (reader-behaviour-n4): asks for the read-along timings once and
- * redraws when they land, so "Section 2 · 29–56" becomes "Section 2 · 31–58", the entries that file reads.
+ * A compilation's rows named from its read-along file, once that is here: "Section 2 · 29–56" becomes "Section 2 ·
+ * 31–58".
  * @param {ReadonlyArray<any[]> | null | undefined} sections
  */
 export function useSyncedSections(sections) {
@@ -45,14 +29,12 @@ export function useSyncedSections(sections) {
   const vv = useStoreVersionByName('__votCorpus');
   React.useEffect(() => { if (has) void loadAudioSyncSections(); }, [has]);
   const table = /** @type {any} */ (globalThis).AUDIO_SYNC_SECTIONS || null;
-  // Until both the timings and the entries they name are in, the chips carry their names only, so a wrong hand
-  // range never shows and then changes. A failed load (or a page with no loader) settles, and then the hand
-  // labels are what there is.
+  // Until the timings and the entries they name are in, the chips carry names only, so a wrong range never shows and
+  // then changes. After a failed load the hand-made labels stand.
   const vc = votCorpus();
   const corpusWaiting = !!(vc && !vc.loaded && !vc.error);
   const waiting = !table && !audioSyncSectionsSettled();
-  // The chips never ask for the corpus themselves: the screen that shows them (AudioCollectionScreen) loads it
-  // already, and pulling all 14 collections for a chip's label is not worth it. They wait.
+  // Never asks for the letters itself: the screen around it loads them.
   return React.useMemo(() => {
     if (!sections) return sections;
     if (table) {
@@ -66,9 +48,7 @@ export function useSyncedSections(sections) {
 }
 
 /**
- * The Listen pill's words when a tap would resume (ra4): "Resume · N min left", N the nearest whole minute
- * and never 0 (the approved mock: 3:11 left reads "3 min left"), or "Resume" alone when the recording's
- * length was never learned, because a guessed number would be worse than none.
+ * "Resume · N min left", to the nearest minute and never 0; "Resume" alone when the length isn't known.
  * @param {{ at: number, left: number }} resume
  * @returns {string}
  */
@@ -81,8 +61,8 @@ export function resumePillText(resume) {
 export const STILL_LOADING_MS = 8000;
 
 /**
- * True once `key` (the recording's url) has been loading for STILL_LOADING_MS. Another recording, or the end of
- * the load, starts the count again.
+ * True once `key` (the recording's url) has been loading for STILL_LOADING_MS. Another one, or the end of the load,
+ * starts again.
  * @param {boolean} loading @param {string} key @returns {boolean}
  */
 export function useStillLoading(loading, key) {
@@ -96,8 +76,7 @@ export function useStillLoading(loading, key) {
 }
 
 /**
- * The recording loaded and paused here as a resume, or null: the same thresholds as the player's own resume
- * (from AUDIO_RESUME_MIN_SEC in until AUDIO_RESUME_END_FRACTION of the way through).
+ * The recording paused here as a place to go on from, or null, by the player's own limits.
  * @param {any} st the player's state @returns {{ at: number, left: number } | null}
  */
 export function pausedHere(st) {
@@ -108,12 +87,9 @@ export function pausedHere(st) {
 }
 
 /**
- * What a Listen pill says for the recording it starts (U04.5, U10.2, UX sweep 2026-10-22: a pill read PAUSE at 0:00
- * for 20 to 30 s on a slow network). While that recording plays, Pause; while it loads, Loading… and, past
- * STILL_LOADING_MS, Still loading · Cancel (the tap pauses, which takes the start back); without a connection, that it
- * waits for one; otherwise Resume · N min
- * left or Listen (Listen · 12 min once its length is known, player brief 3f). `pause` is the glyph and the pressed
- * state, `busy` the loading look.
+ * What a Listen pill says for its recording: Pause while it plays; Loading…, then Still loading · Cancel; that it waits
+ * for a connection; else Resume · N min left, or Listen (· 12 min). `pause`: the glyph and the pressed state; `busy`:
+ * the loading look.
  * @param {{ playing: boolean, loading: boolean, late: boolean, waiting?: boolean, resume: { at: number, left: number } | null, minutes?: number | null }} s
  * @returns {{ text: string, label: string, pause: boolean, busy: boolean }}
  */
@@ -167,14 +143,11 @@ export function AudioPlayButton({ label, onClick, resume = null, face = null, mi
 }
 
 /**
- * The hero row's ▶ Listen for a Bible chapter or book. `canPlay` is asked on every render (and every NetStatus
- * change): false disables the pill and says why in one line. `resume` (ra4) is asked the same way, and on every
- * player or saved-place change: a place to pick up turns the pill into Resume · N min left. `here` (U04.5) asks
- * whether this chapter or book is the recording in the player: then the pill says Pause, Loading… or Resume from
- * the bar's own clock, and its tap toggles the player instead of starting the chapter again.
- * D4b (downloads brief 3a, 3j; pictures 15, 21): `tracks` (what the Listen plays) puts Listen · 4 min on the pill and
- * the download control beside it; offline and not on the phone, the pill reads "Not on this phone" with "Download
- * when online"; `alt` offers another edition's copy that IS on the phone ("Playing KJV · BRM, the copy on this phone").
+ * The hero's Listen for a Bible chapter or book; its questions are asked again at every render and player change.
+ * canPlay false: disabled, with one line on why (offline and not on the phone: "Not on this phone") resume a place to
+ * go on from, or null here is this the recording in the player? Then it says Pause, Loading… or Resume by the bar's
+ * clock, and toggles the player tracks what it plays, for its minutes and the downloads alt another edition's copy that
+ * IS on the phone ("Playing KJV · BRM, the copy on this phone")
  * @param {object} props
  * @param {() => void} props.onClick
  * @param {() => boolean} props.canPlay
@@ -207,8 +180,7 @@ export function HeroListen({ onClick, canPlay, resume, here, tracks, name = '', 
   return (
     <>
       <div className="hero-play-row">
-        {/* lw-check-a11y: a plain "Listen" beside the tab bar's Listen tab was two buttons of one name; it is heard as
-            Listen to <name> (the words shown stay Listen). Resume, Pause and Listen · N min keep their own. */}
+        {/* To a screen reader "Listen to <name>": the tab bar has a Listen of its own. */}
         <AudioPlayButton onClick={isHere ? () => AudioPlayer.toggle() : other ? other.onClick : start} resume={pickUp} face={face} minutes={minutes}
           label={!face && !pickUp && !minutes && name ? 'Listen to ' + name : undefined} />
       </div>
@@ -218,8 +190,7 @@ export function HeroListen({ onClick, canPlay, resume, here, tracks, name = '', 
 }
 
 /**
- * The Listen of a volume's, a collection's or a study's contents page: the whole of it, from its first page on, and Pause
- * while any of it plays, as a Bible book's is.
+ * The Listen of a contents page: the whole of it from its first page on, and Pause while any of it plays.
  * @param {{ volKey: string, items: Array<{ id?: string, title?: string }>, label: string }} props
  */
 export function CollectionListen({ volKey, items, label }) {
@@ -232,8 +203,8 @@ export function CollectionListen({ volKey, items, label }) {
 }
 
 /**
- * Everything a Bible chapter's (or, without `chapterNum`, a book's) HeroListen asks, from its edition: the edition's
- * own chapter recording, and offline another offered edition's copy of the chapter on the phone (brief 3j).
+ * What a Bible chapter's (or, without `chapterNum`, a book's) HeroListen asks: its edition's recording, and offline
+ * another offered edition's copy on the phone.
  * @param {{ volKey: string, label: string }} bibleAudio
  * @param {{ id: string, title?: string }} book
  * @param {number} [chapterNum]

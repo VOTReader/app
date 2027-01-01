@@ -1,32 +1,10 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AudioSeekSlider — the ONE scrubber (Cluster D, bundle-d)
-   ═══════════════════════════════════════════════════════════════════════
-   Rendered by the mini-player bar and by the listening desk. Both used to
-   carry their own `<input type="range">` wired straight to AudioPlayer.seek(),
-   which meant every drag pixel committed a seek AND a durable-position write.
-   With the per-recording positions store behind the player that is an IDB
-   write storm, so the drag is now LOCAL and the seek lands ONCE, on release.
-
-   How the release is detected without a native `change` listener: React's
-   `onChange` for a range input IS the native `input` event — it fires per drag
-   pixel and can't tell a drag from a keystroke. A pointer flag can:
-
-     pointer is down  → the value is being dragged → preview only
-     pointer is up    → keyboard, or a programmatic set → commit immediately
-
-   so arrow keys / Home / End still seek the instant they are pressed (the a11y
-   contract), and a pointer drag commits on pointerup. A cancelled gesture just
-   drops the preview; the store's own position re-asserts itself. So does a
-   TAP on the thumb: it fires no change, and the input's value is the FLOORED
-   clock, so committing it would seek back by up to a second and write the
-   position for a touch that was never a seek (sweep v063). A release commits
-   only a gesture that actually previewed something.
-
-   The played portion is painted by the track's own gradient, driven by the
-   `--seek-pct` custom property this component sets inline. Custom properties
-   inherit into ::-webkit-slider-runnable-track / ::-moz-range-track, which is
-   what lets ONE inline number theme both engines' pseudo-elements.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The ONE scrubber, in the mini player and the full one. A drag is local and the seek lands ONCE, on release: each seek
+   also writes the place. React's onChange is the native `input` event, which can't tell a drag from a key, so a pointer
+   flag does: down
+   = preview only,
+   up = a key, and it seeks at once. A cancelled drag drops the preview. So does a TAP on the thumb: the input holds the
+   floored clock, and seeking there would go back by up to a second.
+   The played part is painted by --seek-pct, set inline, which both engines' track pseudo-elements inherit. */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 
@@ -59,39 +37,28 @@ export function AudioSeekSlider({ className, ariaLabel, time, duration, playing 
   /** Preview position while a finger is on the thumb; null = not scrubbing. */
   const [scrub, setScrub] = React.useState(/** @type {number | null} */ (null));
   const dragging = React.useRef(false);
-  /** True once this pointer gesture has previewed a value. A ref, not `scrub`,
-   *  so a release that lands before React re-renders still sees it. */
+  /** a ref, so a release before React renders still sees it */
   const previewed = React.useRef(false);
 
-  // A slider must never advertise max=0 while its value grows (the a11y defect
-  // class already fixed once in JournalAudioBlock), so an unknown length is
-  // floored at 1 and disabled — and painted EMPTY, because clamping a real
-  // elapsed time into that floored max would show a full bar on a track that
-  // has barely started.
+  // An unknown length: max 1, disabled, painted EMPTY; max=0 is a fault to a screen reader, and a real time in it would
+  // show a full bar.
   const dur = Math.max(0, Math.floor(Number(duration) || 0));
   const max = Math.max(1, dur);
   const pos = dur === 0 ? 0 : Math.min(max, Math.max(0, Math.floor(Number(time) || 0)));
   const shown = scrub == null ? pos : Math.max(0, Math.min(max, scrub));
-  // The SPOKEN position stays the true clock when idle (an unknown length must
-  // not make a screen reader announce 0:00 on a track two minutes in) and
-  // follows the thumb while scrubbing.
+  // The spoken position is the true clock when idle, and the thumb's while it is dragged.
   const clock = Number(time) || 0;
-  // lw-check-7: while playing, the spoken position HOLDS (a new valuetext each second was spoken over the recording
-  // by TalkBack whenever its focus sat on the slider; a value that moves under the same valuetext is silent). It is
-  // the true clock again when playback stops, after a jump of more than 2.5 s (Back 10 seconds, a skip) and after
-  // the reader's own step (commit below), so what a reader adjusts is still said.
-  // lw-check-fix-7b: a hold that never let go made a reader who reached the slider at 0:46 hear "0:06" (emulator,
-  // main ebc81805e). Focus takes the true clock (onFocus below), and a hold lasts HOLD_S at most: one time said per
-  // half minute while TalkBack sits on the slider, never one a second.
+  // While it plays the spoken position HOLDS, or TalkBack would say a new one each second over the recording. It is
+  // true again when playback stops, after a jump of more than 2.5 s, after his own step, when the focus comes, and
+  // after HOLD_S at most.
   const held = React.useRef(/** @type {{ at: number, last: number } | null} */ (null));
   const [, retake] = React.useState(0);
   if (!playing || scrub != null || !held.current || Math.abs(clock - held.current.last) > 2.5 || clock - held.current.at >= HOLD_S) {
     held.current = { at: clock, last: clock };
   } else held.current.last = clock;
   const spoken = scrub != null ? shown : playing ? held.current.at : clock;
-  // lw-check-7: the thumb moves by the value PROPERTY only. A controlled input also writes its value ATTRIBUTE on
-  // every render, and that alone made TalkBack re-speak the focused slider every second (emulator probe: attribute
-  // + property spoke each tick, the property alone was silent, the same valuetext both times).
+  // The thumb moves by the value PROPERTY alone: the attribute, which a controlled input writes too, makes TalkBack
+  // speak each second.
   const inputRef = React.useRef(/** @type {HTMLInputElement | null} */ (null));
   React.useLayoutEffect(() => {
     const el = inputRef.current;
@@ -136,19 +103,15 @@ export function AudioSeekSlider({ className, ariaLabel, time, duration, playing 
           else commit(value);
         }}
         onPointerUp={release}
-        /* Backstop for a release the element never sees: a range drag takes
-           implicit pointer capture, so if the finger lifts off the control the
-           capture is lost rather than a pointerup arriving here. Committing
-           twice with the same value is harmless; a stuck preview is not. */
+        /* A finger lifted off the control may give no pointerup here. Committing twice is harmless; a stuck preview
+           isn't. */
         onLostPointerCapture={(event) => { if (dragging.current) release(event); }}
         onPointerCancel={() => { dragging.current = false; previewed.current = false; setScrub(null); }}
       />
       {scrub == null ? null : (
         <span
           className="audio-seek-bubble"
-          /* Centre the bubble on the thumb: at 0% the thumb's centre sits half
-             a thumb-width IN from the left edge, at 100% half a width in from
-             the right — the linear correction below is the standard fix. */
+          /* The bubble's centre on the thumb's, which stands half its width in at either end. */
           style={{ left: 'calc(' + pct.toFixed(2) + '% + ' + (7 - pct * 0.14).toFixed(2) + 'px)' }}
           aria-hidden="true"
         >

@@ -1,18 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   NotebookPickerSheet — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   TRANSACTIONAL since 2026-07-12 (owner call): membership toggles are
-   buffered locally and committed only by the footer Save button. The ×,
-   backdrop, Escape and Android back all discard — with a ConfirmStrip
-   gate when there are unsaved changes — so closing the sheet mid-way
-   never silently persists half a decision. (Before this, every row tap
-   wrote straight to NoteStore and Save-less closing kept the changes.)
-
-   Still IMMEDIATE (deliberately): creating a notebook (explicit "Create"
-   button — the container is real and reusable even if this note's
-   membership is discarded) and deleting a notebook (its own ConfirmStrip;
-   store-side cleanup leaves its notes in Not in a notebook).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Which notebooks a note is in. Ticks are held here and written only by Save; every other way out drops them, and asks
+   first when something changed. Making a notebook (Create) and deleting one (its own question) happen at once. */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
@@ -30,26 +17,20 @@ export function NotebookPickerSheet({ groupId, onClose }) {
   const [newName, setNewName] = React.useState('');
   const [confirmDeleteNb, setConfirmDeleteNb] = React.useState(null); // notebook id or null
   const [confirmingDiscard, setConfirmingDiscard] = React.useState(false);
-  // The BUFFERED membership set — seeded from the store at open, committed
-  // by Save. Lazy initializer so it reads the store exactly once per mount
-  // (the sheet is conditionally rendered, so each open is a fresh mount).
+  // The ticks, read from the store once as it opens.
   const [selected, setSelected] = React.useState(
     () => new Set((NoteStore.get(groupId) || {}).notebookIds || [])
   );
   const inputRef = React.useRef(null);
 
-  // Own modal-registry entry (moved out of AppShellSheets 2026-07-12):
-  // Escape / Android back must route through requestClose so the unsaved-
-  // changes discard gate applies to every dismissal path, not just the ×.
+  // Back and Escape go by requestClose, so unsaved ticks are asked about.
   useModalRegistry({ id: 'notebook-picker-sheet', dismiss: () => requestClose() });
   // [13] focus trap — Tab stays inside the picker (mounted = open).
   const trapRef = useFocusTrap(true);
 
   if (!note) return null;
 
-  // Unsaved-change detection: symmetric difference between the buffer and
-  // the store. Deleted notebooks are pruned from both sides by deleteNb /
-  // the store's own cleanup, so a stale id never fakes dirtiness.
+  // Changed? The ticks against the store. Deleted notebooks are gone from both.
   const storedIds = new Set(note.notebookIds || []);
   const dirty = !!newName.trim() || selected.size !== storedIds.size
     || [...selected].some((id) => !storedIds.has(id));
@@ -83,9 +64,7 @@ export function NotebookPickerSheet({ groupId, onClose }) {
     // A name still in the field is the notebook he means: Save makes it and files the note there.
     const typed = newName.trim(), made = typed ? NotebookStore.add(typed) : null;
     const picked = made ? new Set([...selected, made.id]) : selected;
-    // Apply the buffer as a diff through the store's existing toggle API.
-    // Only ids of notebooks that still exist are added (a notebook deleted
-    // while the sheet was open must not resurrect as a dangling id).
+    // Written as a difference, and only for notebooks that still exist.
     const list = NotebookStore.list();
     const valid = new Set(list.map((nb) => nb.id));
     const current = new Set(note.notebookIds || []);
@@ -106,15 +85,13 @@ export function NotebookPickerSheet({ groupId, onClose }) {
     onClose();
   }
 
-  /* intuit-fix #31: every choice row wears a mark, an empty ring while unpicked and the tick once picked; an
-     unpicked row used to show only its name and the bin, so the bin read as what the row does. */
+  /* An empty ring unpicked, a tick picked: without it the bin would read as what the row does. */
   const choiceMark = (/** @type {boolean} */ on) => on
     ? <span className="ui-row-mark is-tick"><UiIcon name="check" size="sm" /></span>
     : <span className="ui-row-mark is-tick is-off" aria-hidden="true" />;
 
-  // r-nbpick (the UI pass, mock v2 readers): "Notebook". A card of choices, first "Not in a
-  // notebook" (ticked while the note is in none; a tap takes it out of every one), then each notebook with
-  // its tick and a bin; "New notebook" with a field and Create; Cancel | Save at the foot.
+  // First "Not in a notebook" (a tap takes the note out of all), then each notebook with its tick and bin, "New
+  // notebook", and Cancel | Save.
   return (
     <div className="nb-picker-overlay" onClick={requestClose}>
       <div className="nb-picker rd-form-sheet rd-nb-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="notebook-picker-title" onClick={e => e.stopPropagation()}>
@@ -175,8 +152,7 @@ export function NotebookPickerSheet({ groupId, onClose }) {
           </div>
           <button type="button" className="ui-btn nb-picker-new-btn" onClick={createNotebook} disabled={!newName.trim()}>Create</button>
         </div>
-        {/* The HONEST Save: nothing above commits until it. A dismissal with unsaved changes swaps the foot
-            for a discard ConfirmStrip. Save is off while there is nothing to save. */}
+        {/* Nothing is written before Save, which is off while nothing changed. Leaving with changes puts the question in the foot. */}
         {confirmingDiscard ? (
           <ConfirmStrip
             className="nb-picker-discard-confirm"

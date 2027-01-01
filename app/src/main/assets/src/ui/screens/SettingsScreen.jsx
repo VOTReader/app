@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SettingsScreen — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { settingsGlance, daysAgo } from '../../utils/settings-glance.js';
 import { letterVoiceOptions } from './AudioLibraryScreen.jsx';
 import { VoicePickSheet, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
@@ -54,7 +50,7 @@ import { keepView, viewOf } from '../../utils/tab-view.js';
 import { canFullScreen } from '../../utils/fullscreen-gesture-event.js';
 import { leaveAddress } from '../../utils/opening.js';
 
-/* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
+/* The groups' titles, on the root and in the bar of each group's screen. */
 const GROUP_TITLES = {
   appearance: 'Appearance', reading: 'Reading', listening: 'Listening', autoscroll: 'Auto-scroll',
   // intuit-fix #74: named for what a reader looks for
@@ -62,15 +58,9 @@ const GROUP_TITLES = {
   progress: 'Reading progress', help: 'Help',
 };
 
-/* Session-4 — Text Size slider (replaces the WL1 4-step selector; the same
-   settings.fontScale key persists the raw --font-scale multiplier as a
-   numeric string, so old values "1"/"1.15"/"1.3"/"1.5" remain valid). The
-   whole app takes the size as the hand lifts; while it slides, the row's
-   own preview line shows it. Icons + navigation chrome are px-pinned in
-   app.css and never scale. */
-/* Cap raised 1.6 → 3.0 (2026-08-02, owner: 160% was far too little on PC —
-   he resorted to browser ctrl-zoom). Keep in sync with the SEC-3 clamp in
-   use-settings.js and the boot-script clamp in index.html. */
+/* settings.fontScale is the --font-scale multiplier as a string. The app takes the size as the hand lifts; meanwhile
+   the preview line shows it. Icons and bars have fixed sizes in app.css. */
+/* The same limits as in use-settings.js and index.html's boot script. */
 function clampFontScale(v) {
   const f = parseFloat(String(v));
   return Number.isFinite(f) ? Math.min(3, Math.max(0.8, f)) : 1;
@@ -80,12 +70,11 @@ const SIZE_WORDS = '“Your word is a lamp to my feet and a light to my path.”
 
 function TextSizeSliderRow({ value, onChange }) {
   const set = clampFontScale(value);
-  // The size is set as the hand lifts: the page growing under the finger carried the slider away from it. Until then the
-  // words of the preview show it, in the room they had.
+  // Set as the hand lifts: a page growing under the finger would carry the slider away. The preview keeps its room
+  // meanwhile.
   const { at: v, held, bind } = useSlider(set, (n) => onChange(String(n)), true);
   const pct = Math.round(v * 100);
-  // #24 (held4): a reader who never chose starts at the phone's (or the browser's) own size, which is said beside the
-  // number for as long as it is that size.
+  // Who never chose starts at the phone's or browser's own size, and the number says so.
   const own = React.useMemo(() => seedTextScale(phoneTextScale()), []);
   const ownWords = own === null || Math.abs(parseFloat(own) - v) > 0.005 ? ''
     : ' · ' + (PlatformBridge.isAndroid ? deviceCopy('Your phone’s own size') : 'Your browser’s own size');
@@ -115,7 +104,7 @@ function TextSizeSliderRow({ value, onChange }) {
       <div className="ws1-txtsize-foot">
         <span className="txtsize-value">{pct === 100 ? 'Standard · 100%' : pct + '%' + ownWords}</span>
         <span className="settings-row-grow" />
-        {/* A09.11: shown only away from 100% (a disabled ghost at 30% read as broken), and named for what it does. */}
+        {/* only away from 100% */}
         {pct !== 100 && (
           <button
             type="button"
@@ -129,16 +118,10 @@ function TextSizeSliderRow({ value, onChange }) {
   );
 }
 
-/* Auto-scroll speed. Stored in LINES PER MINUTE, not px/second: the Text
-   Size slider spans 80–300%, and a px/s speed would silently change reading
-   pace by several× when the reader resizes text. The controller derives px
-   from a measured line height, so this number means the same thing at every
-   text size. A words/min figure is deliberately NOT offered here: it depends
-   on how many words a line actually holds, which nothing on this screen can
-   know. The reading pill measures that from the page in front of the reader
-   and shows the real number there. */
+/* Kept in LINES A MINUTE, not pixels, so the pace is the same at every text size; the controller works out the pixels
+   from the height of a line. No words a minute here: that depends on the page, and the reading pill shows it. */
 function AutoScrollDwellRow({ value, onChange }) {
-  // WS2 settings (st-auto): the wait at the end of the page as "− 2.5 s +", half a second a step, 0 to 15 s.
+  // The wait at the end of the page, half a second a step, 0 to 15 s.
   const ms = clampEndDwell(value);
   const secs = Math.round(ms / 100) / 10;
   const set = (/** @type {number} */ n) => onChange(String(clampEndDwell(n)));
@@ -151,7 +134,6 @@ function AutoScrollDwellRow({ value, onChange }) {
 }
 
 function AutoScrollSpeedRow({ value, onChange }) {
-  // WS2 settings (st-auto): the speed card, "16 lines a minute" with Reset, then − slider +.
   const v = clampLpm(value);
   const set = (/** @type {number} */ n) => onChange(String(clampLpm(n)));
   const { bind } = useSlider(v, set);
@@ -177,10 +159,8 @@ function AutoScrollSpeedRow({ value, onChange }) {
   );
 }
 
-/* Tiny per-row confirm helpers. Each owns its own confirm state and
-   renders either the row's button OR the standardized ConfirmStrip in
-   the slot below the row. Defined at module scope (not inside
-   SettingsScreen) so React identity stays stable across renders. */
+/* Each row keeps its own question: the button, or the ConfirmStrip under the row. At module scope, so they are not new
+   components at each render. */
 
 function HistoryClearRow({ historyCount, onClearHistory }) {
   // WS2 settings (st-tools): the entry count with Clear history as a button beside it.
@@ -212,26 +192,16 @@ function HistoryClearRow({ historyCount, onClearHistory }) {
 
 /* NavChip — compact pill toggle for the Top bar group. */
 
-/* SettingsGroup — collapsible section shell (Settings redesign 2026-07-31).
-   Every section is an accordion group: a tappable folio header (icon, Cinzel
-   label + one-line plain-language summary + chevron) over an unmounted-
-   while-closed body. Unmounted, not hidden — the auto-scroll disclosure
-   discipline: closed content is out of tab order and screen-reader order,
-   and the screen opens as a compact 8-line overview instead of a wall.
-   Module scope so React identity is stable across SettingsScreen renders. */
-/* WS1 settings (st-root, 2026-11-11): each group is its own screen. `mode` says how a group draws:
-   root   - one row on the Settings root (icon chip, name, current values, chevron); a tap opens its screen.
-   screen - the open group's body alone (the bar carries its name); a closed group draws nothing.
-   search - a matching group under its own small head, open, while the find field holds words.
-   The head stays a .settings-group-head in every mode, so the tour, the restore e2e and the tests find a group the
-   same way; an open one says aria-expanded="true". A screen reader hears a root row as what it is, a row that opens a
-   page, and never meets the unseen head of an open one (access, 12-23: "collapsed" and "expanded, Appearance"). */
+/* How a group draws, by `mode`: root: one row (icon, name, values) that opens its screen; screen: the open group's body
+   alone, a closed one nothing; search: an open group under its own small head while the find field holds words.
+   The head is a .settings-group-head in each, where the tour and the walks look for it; an open one says
+   aria-expanded="true". */
 const GROUP_ICONS = { appearance: 'sun', reading: 'book', listening: 'head', autoscroll: 'scroll', features: 'search',
   share: 'share', garden: 'flower', data: 'data', progress: 'check', help: 'help' };
 function SettingsGroup({ sectionId = 'settings', label, sub, open, onToggle, hidden = false, mode = 'search', tag = null, findWords = null, children = null }) {
   if (hidden) return null;
   if (mode === 'screen' && !open) return null;
-  // WS2 settings (st-find): while finding, a group is no head, only its rows that match, each with its place.
+  // While finding, a group has no head: only its rows that match.
   if (mode === 'search') {
     const Ctx = settingsFindContext();
     return (
@@ -268,15 +238,15 @@ function SettingsGroup({ sectionId = 'settings', label, sub, open, onToggle, hid
 /** The root's cards: one .ui-group around a run of group rows, only on the root. */
 function RootCard({ mode, children, last = false }) {
   if (mode === 'root') return <div className="ui-group ws1-root-card">{children}</div>;
-  // WS4 settings (st-find): every found row in one card, as drawn (the groups' own cards go flat inside it; the
-  // two root cards join edge to edge).
+  // all found rows in one card
   if (mode === 'search') return <div className={'ui-group is-whole ws4-found-card' + (last ? ' is-last' : ' is-first')}>{children}</div>;
   return <>{children}</>;
 }
 
-/** WS4 settings (st-find): the typed words light up gold in each found row's name. CSS custom highlights
-    (Chrome 105+) paint ranges without writing into React's DOM; without the API the rows are found, only unlit.
-    @param {HTMLElement | null} el @param {string[]} words */
+/**
+ * Lights the typed words in each found row's name by CSS highlights; without that API the rows are found, only unlit.
+ * @param {HTMLElement | null} el @param {string[]} words
+ */
 function paintFound(el, words) {
   const api = typeof CSS !== 'undefined' && /** @type {any} */ (CSS).highlights && typeof (/** @type {any} */ (window)).Highlight === 'function'
     ? /** @type {any} */ (CSS).highlights : null;
@@ -302,23 +272,8 @@ function paintFound(el, words) {
   if (ranges.length) api.set('ws4-find', new (/** @type {any} */ (window)).Highlight(...ranges));
 }
 
-/* AudioRateRow — Listening → Default Speed.
-   ═══════════════════════════════════════════════════════════════════════
-   The one settings row with NO settings key. Playback speed has been owned
-   by AudioLibraryStore.rate since the listening desk shipped: the desk
-   writes it, the player rehydrates from it at every track start, backup
-   carries it, and normalizeAudioRate clamps imported values into the 1 %
-   domain (AUDIO_RATE_MIN..AUDIO_RATE_MAX). A settings.audioRate twin would be a second
-   truth needing a sync rule in both directions — so this row reads and
-   writes the store itself.
-
-   The write goes through AudioPlayer.setPlaybackRate where the player
-   exists: that call persists to this same store AND retimes whatever is
-   playing right now (setting only the store would leave a live recording
-   at the old speed until the next track). With no player module loaded,
-   the store write alone is the whole job.
-
-   Module scope so React identity is stable across SettingsScreen renders. */
+/* Default speed. No settings key: AudioLibraryStore.rate is the one place, and the player reads it at each track.
+   Written through AudioPlayer.setPlaybackRate, which also changes what is playing now. */
 function AudioRateRow() {
   const store = /** @type {any} */ (globalThis).AudioLibraryStore;
   // Re-render when the desk (or an import) changes the rate behind us.
@@ -327,8 +282,7 @@ function AudioRateRow() {
   // No store (or no rate registry) = nothing honest to show or write.
   if (!store || typeof store.getPlaybackRate !== 'function' || rates.length === 0) return null;
   const current = store.getPlaybackRate();
-  // The desk sets any 1 % rate (2026-09-21); a fine value the presets don't
-  // carry is listed once as the current choice rather than rounded away.
+  // The player can set any 1 % step: one that isn't in the list is listed as the current one.
   const listed = rates.some((rate) => Math.abs(rate - current) < 0.005) ? rates : [...rates, current].sort((a, b) => a - b);
   return (
     <SelectField
@@ -351,10 +305,8 @@ function AudioRateRow() {
   );
 }
 
-/* SkipStepRow — Listening → Skip Buttons (player-1025, Corbin 10-25: "Make the 15s forward/backward button 10s by
-   default, adjustable in settings (typed number, or incremented)"). One step for back and forward: the full player's
-   two, the mini player's back, and in the phone app the lock screen's, notification's and headset's. − and + move it
-   by 5 (to the next multiple of 5); the box takes any whole number, kept to 5-60. Module scope for a stable identity. */
+/* One step for back and forward, in the players, the lock screen and the headset. − and + go to the next multiple of 5;
+   the box takes any whole number, kept to 5-60. */
 const SKIP_STEP_BY = 5;
 /** @param {{ value: unknown, onChange: (sec: number) => void }} props */
 function SkipStepRow({ value, onChange }) {
@@ -362,7 +314,7 @@ function SkipStepRow({ value, onChange }) {
   const sec = clamp(value);
   /** Text in the box while it is being typed in; null = showing the setting. */
   const [typed, setTyped] = React.useState(/** @type {string | null} */ (null));
-  /** The new length for a screen reader, from the first change on: the press stays on − or +, which say only their names. */
+  /** The new length for a screen reader, whose press stays on − or +. */
   const [said, setSaid] = React.useState('');
   const set = (/** @type {number} */ n) => {
     const next = clamp(n);
@@ -404,8 +356,8 @@ function SkipStepRow({ value, onChange }) {
 }
 
 /**
- * Songs of the Letters kept on this phone (K1): how many and how big (catalog bytes), and Manage › to the Kept
- * list. SongKeep and the Songs screens live in bundle-d/h, read here as globals; no keep store, no row.
+ * The songs kept on this phone: how many, how big, and Manage. SongKeep and the Songs screens are globals of other
+ * bundles: no keep store, no row.
  */
 function SongsKeptRow() {
   const keep = /** @type {any} */ (globalThis).SongKeep;
@@ -436,10 +388,7 @@ function SongsKeptRow() {
   );
 }
 
-/**
- * Settings › Listening › Downloads & storage (downloads brief 3a, picture 18): what is on the phone with a bar, opening
- * the Downloads screen's On this phone tab. Only where this app keeps downloads.
- */
+/** What is on the phone; opens Downloads at On this phone. Only where this app keeps downloads. */
 function DownloadsStorageRow() {
   const off = OfflineAudio;
   useStoreVersion(off);
@@ -449,16 +398,14 @@ function DownloadsStorageRow() {
   const used = off.totalBytes();
   const free = off.freeToTell();
   const value = [n ? (n === 1 ? '1 recording' : n + ' recordings') + ' · ' + phoneSize(used) : 'None yet', free >= 0 ? (phoneSize(free) || '0 MB') + ' free' : ''].filter(Boolean).join(' · ');
-  // WS2 settings (st-listen): one Downloads row, its line what is on the phone, opening Downloads' On this phone tab.
-  // Its switches' words (Wi-Fi, keep ready) find it only where Downloads draws them: canTell, as By themselves (hub 09:56).
+  // Wi-Fi and keep-ready find this row only where Downloads draws those switches.
   const find = 'storage audio offline recordings space free' + (canTell() ? ' wifi wireless mobile data cellular ready ahead keep' : '');
   return <SettingsNavRow label="Downloads" desc={value} find={find}
     onClick={() => open({ tab: 'phone' }, 'Settings')} />;
 }
 
-/* WS3 settings (st-data, st-data2): one Your data row: the name, one plain line, then a value, a pill or a button. */
-/* FSET (st-root): the About row says the facts, "Version 1.0.2 · up to date · What's new". Its own component, so the
-   build check runs only while the root is showing, or a find is on. @param {{ onAbout: () => void, Row?: any }} props */
+/* A component of its own, so the build is only checked while the root shows or a find is on.
+   @param {{ onAbout: () => void, Row?: any }} props */
 function AboutRootRow({ onAbout, Row = ListRow }) {
   const [buildInfo] = useBuildInfo();
   const v = versionWords(buildInfo);
@@ -468,7 +415,7 @@ function AboutRootRow({ onAbout, Row = ListRow }) {
   return <Row icon="info" title="About VOTReader" meta={meta} onClick={onAbout} />;
 }
 
-/** The root's three Help rows as settings rows, so Find finds each by its own words (by icon: the tour, install, About). */
+/** The root's three Help rows, each found by its own words. */
 const HELP_WORDS = {
   help: 'help guide short few stops minutes tutorial learn how it works tips hints tricks new start introduction',
   list: 'help what can you do how to tasks things tips hints learn features',
@@ -483,10 +430,10 @@ function HelpRow({ icon, title, meta, onClick }) {
   return <SettingsNavRow icon={icon} label={title} desc={meta} find={HELP_WORDS[icon]} onClick={onClick} />;
 }
 
-/** What you can do (AboutScreen), from the root and what Find finds. @param {{ onTasks: () => void, Row?: any }} props */
+/** @param {{ onTasks: () => void, Row?: any }} props */
 const TasksRow = ({ onTasks, Row = ListRow }) => <Row icon="list" title="What you can do" meta="Tap one to see where it is" onClick={onTasks} />;
 
-/* The Growth row's line (BACKLOG [30]: the sentence is the feature). The mock draws the line and the size, no bars. */
+/* The Growth row's line. */
 function growthLine(samples) {
   const first = samples[0];
   const delta = samples[samples.length - 1].b - first.b;
@@ -495,7 +442,7 @@ function growthLine(samples) {
 }
 
 /**
- * WS3 settings (st-restore, st-verify): the rows the counts sheet shows, [label, summary field], in order.
+ * The rows of the counts sheet, [label, summary field], in order.
  * @param {any} s  a summarizeBackupManifest summary
  * @param {any} [here]  this phone's summary, on the restore confirm
  * @returns {Array<[string, string]>}
@@ -506,9 +453,8 @@ function _backupCountRows(s, here = null) {
   if (s.annotatedPassages) keys.splice(2, 0, ['Marked passages', 'annotatedPassages']);
   const unknown = Array.isArray(s.unknown) ? s.unknown : [];
   const skipped = Array.isArray(s.skipped) ? s.skipped : [];
-  // data-7: the other kinds a restore overwrites, each when the file or this phone holds any, or the file carries
-  // one it cannot count or will skip (a plans-and-progress backup read as zeros, and 627 read marks on this phone
-  // never showed). The two notebook stores are two rows: a file may carry one and leave the other alone.
+  // The other kinds a restore replaces, each only when the file or this phone has any, or the file has one it can't
+  // count or will skip. The two notebook stores are two rows: a file may have only one of them.
   for (const kk of /** @type {Array<[string, string]>} */ ([['Links', 'links'], ['Notebooks', 'notebooks'], ['Journal notebooks', 'journalNotebooks'], ['Reading plans', 'plans'], ['Read marks', 'readMarks']])) {
     if (Number(s[kk[1]] || 0) || (here && Number(here[kk[1]] || 0)) || unknown.indexOf(kk[1]) >= 0 || skipped.indexOf(kk[1]) >= 0) keys.splice(keys.length - 1, 0, kk);
   }
@@ -516,9 +462,8 @@ function _backupCountRows(s, here = null) {
 }
 
 /**
- * The restore confirm's line under the counts when a row reads "skipped": what that means for this phone. The
- * restore writes no part it refuses (backup.js _applyStoresAndFlags and the V1 fallback skip it, every path), so
- * that kind on this phone is kept as it is. Nothing when no row reads "skipped".
+ * What "skipped" means: the restore writes no part it refuses (backup.js _applyStoresAndFlags), so this phone's own
+ * stays.
  * @param {{ s: any, here?: any }} props
  */
 export function RestoreSkipNote({ s, here = null }) {
@@ -528,8 +473,7 @@ export function RestoreSkipNote({ s, here = null }) {
 }
 
 /**
- * data-4: the restore confirm's line when a newer build made parts of this backup: this build has no place for them,
- * so the restore leaves them out, Merge or Replace. Nothing when the summary names no such part.
+ * A newer version made parts of this backup that this one has no place for: they are left out.
  * @param {{ s: any }} props
  */
 export function RestoreNewerNote({ s }) {
@@ -542,8 +486,7 @@ export function RestoreNewerNote({ s }) {
 }
 
 /**
- * intuit-fix #45: the restore confirm's line naming the other kinds the backup replaces (settings and tabs, history,
- * the streak, Listen, the Garden, tips), from the summary's alsoReplaced; nothing when there are none.
+ * The other kinds the backup replaces (settings, tabs, history…), from the summary's alsoReplaced.
  * @param {{ s: any }} props
  */
 export function RestoreAlsoNote({ s }) {
@@ -559,10 +502,8 @@ export function BackupCounts({ s, here = null }) {
   const unknown = Array.isArray(s.unknown) ? s.unknown : [];
   const skipped = Array.isArray(s.skipped) ? s.skipped : [];
   const n = (/** @type {any} */ v) => Number(v || 0).toLocaleString('en-US');
-  // A kind the file does not carry reads as a dash, not 0: the restore leaves it untouched, and 0 reads as a wipe.
-  // A kind it carries but cannot count (a counts-only file's highlights or read marks) is a dash too. 0 means empty.
-  // A kind the restore will skip (its part of the file fails the restore's shape check) reads "skipped", in sight
-  // and to screen readers. A dash is hidden from screen readers, which read the words instead.
+  // A dash, not 0, for a kind the file doesn't have or can't count: 0 would read as a wipe. "skipped" for one the
+  // restore will refuse. A screen reader hears words instead of the dash.
   const dash = (/** @type {string} */ words) => <span className="ws3-count-n"><span aria-hidden="true">–</span><span className="sr-only">{words}</span></span>;
   const fileCell = (/** @type {string} */ k) => (skipped.indexOf(k) >= 0
     ? <span className="ws3-count-n is-skipped"><span aria-hidden="true">skipped</span><span className="sr-only">{"Skipped: this app can’t read this part of the backup"}</span></span>
@@ -571,7 +512,7 @@ export function BackupCounts({ s, here = null }) {
       : unknown.indexOf(k) >= 0
         ? dash('Not counted in this file')
         : <span className="ws3-count-n">{n(s[k])}</span>);
-  // data-2: the restore confirm shows this phone beside the file, so a reader sees what goes.
+  // this phone beside the file, so he sees what goes
   return (
     <div className={'ui-group is-whole ws3-counts' + (here ? ' has-here' : '')}>
       {here ? <div className="ws3-count is-head"><span /><span className="ws3-count-pair"><span className="ws3-count-n">Backup</span><span className="ws3-count-n">{deviceCopy("This phone")}</span></span></div> : null}
@@ -590,7 +531,7 @@ function _backupDay(iso) {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-/** The check's verdict, its sub line and its plain line, from the report backup-flow hands over (exported for tests). */
+/** The check's verdict, its line under it and its plain line. */
 export function _verifyWords(r) {
   const s = r.summary || null;
   const damaged = ['mismatch', 'malformed', 'trailing', 'truncated'].indexOf(r.integrity) >= 0;
@@ -600,7 +541,7 @@ export function _verifyWords(r) {
   const missing = s ? describeMissingMedia(s) : { text: '', warn: false };
   const title = !s ? 'Couldn’t check this file' : r.level === 'ok' ? 'This backup is good'
     : damaged ? 'This backup may be damaged'
-      // lw-engine-20: one session's additions only (the library could not open): never 'intact' or 'not fully checked'.
+      // One session's additions only (the library couldn't be opened): never 'intact'.
       : s.sessionOnly ? 'This file is not a full backup'
       : skips && settled ? 'Part of this backup can’t be restored'
         : missing.warn && settled ? 'Some photos or voice notes are not in this backup'
@@ -612,19 +553,16 @@ export function _verifyWords(r) {
     sub = (_backupDay(s.date) ? 'Backup from ' + _backupDay(s.date) + ' · ' : '') + how;
   }
   let line = r.message;
-  // lw-data-6: a file whose only fault is a missing photo or voice note reads like the intact one, plus the warning.
+  // Only a photo or voice note is missing: as the intact one, plus that.
   if (s && (r.level === 'ok' || (missing.warn && settled && !skips && !damaged))) {
-    // The rows under it hold the numbers; "1,214 records of 17 kinds" said nothing to a reader.
     line = (missing.warn ? missing.text : 'Everything in it can be read.' + (missing.text ? ' ' + missing.text : ''))
       + (s.mediaCount && r.integrity === 'ok' ? ' Photos and voice notes were checked by their size only.' : '');
   }
   return { s, title, sub, line };
 }
 
-/* TranslationInfoDesc — the Bible Translation row's More page (WS4 settings, st-restored): the Restored Name
-   editions as a readable page (mock settings.html st-restored): the Name, the count, the rules as "X becomes Y"
-   cards (four, then Three more rules), and the AI-assistance note (owner directive 2026-07-12). The full evidence
-   trail and the generator live in RESTORED-NAMES-PLAN.txt / tools/gen-restored-nt.mjs; this is the reader's summary. */
+/* The More page of the Bible Translation row: what the Restored Name editions change. The whole account is in
+   RESTORED-NAMES-PLAN.txt and tools/gen-restored-nt.mjs. */
 const RESTORED_RULES = [
   ['Jesus', 'YahuShua', '“YAH Is Salvation” (Zechariah 6:11). The naming verses and the cross inscription keep their capitals: YAHUSHUA (Matthew 1:21; John 19:19).'],
   ['Jesus Christ', 'YahuShua HaMashiach', 'Christ Jesus too: always in the commanded order of the Name.'],
@@ -659,7 +597,7 @@ function TranslationInfoDesc() {
   );
 }
 
-/* WS3 settings (st-prog): a Reading progress row: the name over a thin bar, "N of M", and Clear, which asks first. */
+/* The name over a thin bar, "N of M", and Clear, which asks first. */
 function ProgressRow({ label, read, total, canClear, onClear, question, open = false, onToggle = null, sub = false, words = null }) {
   const [confirming, setConfirming] = React.useState(false);
   if (confirming) {
@@ -668,7 +606,7 @@ function ProgressRow({ label, read, total, canClear, onClear, question, open = f
         onCancel={() => setConfirming(false)} onConfirm={() => { onClear(); setConfirming(false); }} />
     );
   }
-  // product-5: the one fill rule Progress uses too (words once counted, items until then, a sliver for anything read)
+  // Filled by the same rule as on Progress.
   const pct = fillPct(read, total, words);
   const tally = <span className="progress-row-tally">{read.toLocaleString('en-US')} of {total.toLocaleString('en-US')}</span>;
   const name = (
@@ -707,7 +645,7 @@ function ClearAllMarks({ canClear, onClearAll }) {
 
 const _daysAgo = (/** @type {number} */ at) => daysAgo(at);
 
-/** datasafe 10-05: when this device last finished an export (backup-flow.js LAST_EXPORT_KEY). */
+/** When this device last finished an export (backup-flow.js LAST_EXPORT_KEY). */
 function _lastBackupAt() {
   let at = 0;
   try { at = Number(localStorage.getItem('vot-last-export')) || 0; } catch (_e) { /* no storage */ }
@@ -719,11 +657,11 @@ function _snapshotText(st) {
   // ds5 s34.1: past the cap no copy is taken; say so where the copies are described.
   if (st.tooBig) return 'Paused: your data is too big for an automatic copy (' + Math.round(st.tooBig / 1048576) + ' MB). Back up now to keep a copy.';
   if (!st.count) return 'The first is made soon after the app opens.';
-  // In a browser they are no backup: they go with the rest of its data, so the row says so.
+  // In a browser these copies go with the rest of its data.
   return 'Newest ' + _daysAgo(st.newestAt) + (st.where === 'phone' ? '.' : '. Clearing this browser’s data deletes them too.');
 }
 
-/** dl-weekly: the weekly copy in Downloads. @param {{ on: boolean, count: number, newestAt: number, failure?: any }} w */
+/** The weekly copy in Downloads. @param {{ on: boolean, count: number, newestAt: number, failure?: any }} w */
 function _weeklyText(w) {
   if (!w.on) return 'Off. Once a week, in Downloads/VOTReader';
   // id-datasafe 159: a copy that failed says so, and when the next try is.
@@ -745,26 +683,23 @@ function _platformLabel(platform) {
   }
 }
 
-/* The Android v3 streaming backup DRIVER (chunk size + base64 helpers + the
-   export/import loops) lives in utils/backup-android.js — a covered, unit-tested
-   module (TEST-1). The functions arrive here as globals via _entry-d.js. */
+/* The Android backup itself is in utils/backup-android.js; it comes here as globals. */
 
-// Search groups by the reader's vocabulary, including controls hidden behind
-// dependencies. A match opens its group; dependent rows still obey their toggles.
-/** Settings › Sharing › Link opens: the link Share adds, and the one a copy does. The Bible has no page on the website, so
-    its line says where that link goes (it was a paragraph under the choice). */
+/** The link Share adds, and the one a copy does. */
 const SHARE_LINK_OPTIONS = [
   { id: 'app', label: 'VOTReader', desc: 'Anyone can read it in the browser' },
   { id: 'site', label: 'The website', desc: 'Bible passages still open in VOTReader' },
 ];
-/** What the preview sends: words of John 3:16, the NKJV's, and as if they were some of The Wide Path's first paragraph; and where they stand there. */
+/** The words the preview sends, from John 3:16 and from The Wide Path, and where they stand. */
 export const SHARE_PREVIEW_VERSE = 'For God so loved the world that He gave His only begotten Son';
 const PREVIEW_VERSE = 'bible:john:3:16', PREVIEW_VERSE_AT = wordsPicked(0, [SHARE_PREVIEW_VERSE]);
 const PREVIEW_KEY = 'letter:the-wide-path:1', PREVIEW_WORDS = [['The', 'words', 'you', 'picked']], PREVIEW_AT = wordsPicked(0, ['The words you picked']);
 
-/** SHARE1: the preview's two passages, named by the same function Copy and Share use (utils/passage-copy.js
-    passageSourceFor), so the preview says what the real text will. The Wide Path is
-    named from its data when Volume Two is loaded, else from the same parts written out. */
+/**
+ * Named by the function Copy and Share use (passageSourceFor), so the preview says what they will. The Wide Path from
+ * its data once
+ * Volume Two is loaded, else written out.
+ */
 function previewSources() {
   let scripture = null, letter = null;
   try { scripture = passageSourceFor([PREVIEW_VERSE], [[SHARE_PREVIEW_VERSE]], 'nkjv', PREVIEW_VERSE_AT); } catch (_e) { scripture = null; }
@@ -778,15 +713,19 @@ function previewSources() {
       siteLink: siteUrl(page), siteAt: siteUrl(page, PREVIEW_WORDS), appLink: passageLinkFor(PREVIEW_KEY) || '', appAt: passageLinkFor(PREVIEW_KEY, PREVIEW_AT) || '' },
   };
 }
-/** SHARE1: exactly what Copy or Share sends for the preview's passage of this kind, with these settings.
-    @param {'copy' | 'share'} action @param {'scripture' | 'letter'} kind @param {Record<string, any>} settings */
+/**
+ * Exactly what Copy or Share sends for this passage with these settings.
+ * @param {'copy' | 'share'} action @param {'scripture' | 'letter'} kind @param {Record<string, any>} settings
+ */
 export function sharePreviewText(action, kind, settings) {
   const src = previewSources()[kind];
   return sharedText(kind === 'scripture' ? SHARE_PREVIEW_VERSE : 'The words you picked', src, { action, settings });
 }
 
-/** One preview text as the card shows it: the words, then each added paragraph, a line per line; links in gold.
-    @param {{ text: string }} props */
+/**
+ * The words, then each added paragraph, line by line; links in gold.
+ * @param {{ text: string }} props
+ */
 function SharePreviewSample({ text }) {
   const paras = text.split('\n\n');
   return (
@@ -803,9 +742,11 @@ function SharePreviewSample({ text }) {
   );
 }
 
-/** Settings > Sharing > When I copy / When I share: From the Scriptures and From the letters, the link and whether it goes to
-    the words themselves, then what it sends for a sample passage. @param {{ action: 'copy' | 'share', settings: Record<string, any>,
-    onSetting: (k: string, v: any) => void, onToggle: (k: string) => void, preview: boolean }} props */
+/**
+ * When I copy / When I share: what goes along from the Scriptures and from the letters, then a sample.
+ * @param {{ action: 'copy' | 'share', settings: Record<string, any>,
+ * onSetting: (k: string, v: any) => void, onToggle: (k: string) => void, preview: boolean }} props
+ */
 function ShareEndingSection({ action, settings, onSetting, onToggle, preview }) {
   const copy = action === 'copy', heading = copy ? 'When I copy' : 'When I share';
   const verb = copy ? 'copy copied clipboard paste' : 'share shared send friend message email whatsapp facebook';
@@ -836,8 +777,7 @@ function ShareEndingSection({ action, settings, onSetting, onToggle, preview }) 
   );
 }
 
-/* WS2 settings (st-arrows, X-hidden 6 "Chapter & Letter Arrows"): the picker says where the arrows sit, each with a
-   small picture, and no option calls itself the default. Same ids and settings.arrowLayout key as index.html's list. */
+/* Where the arrows sit, each with a small picture. The ids are those of index.html's list. */
 const ARROW_WORDS = {
   split: ['One on each side'],
   right: ['Both on the right'],
@@ -863,11 +803,12 @@ function arrowOptions() {
   });
 }
 
-/* WS2 settings (st-find): the group topic table that opened whole groups is gone; each row is found by its own name,
-   line and a few synonyms (the `find` words on the row), utils in components/settings-find.jsx. */
+/* Each row is found by its name, its line and a few other words (`find`), by components/settings-find.jsx. */
 const BACKUP_WORDS = 'keep backup back up export save copy safe restore';
-/** What people look for in Settings and is somewhere else: its name, the place, the words it is asked for with, and the
-    prop that opens it (none: the row only says where it is). Shown under Also while finding. */
+/**
+ * What people look for here and is somewhere else: its name, the place, the words, and the prop that opens it (none: it
+ * only says where). Shown under Also while finding.
+ */
 const ELSEWHERE = [
   { title: 'Reading plans', where: 'In the Yours tab', opens: 'onOpenPlans', find: 'reading plans library yours plan schedule daily year' },
   { title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
@@ -878,21 +819,16 @@ const ELSEWHERE = [
 ];
 
 export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenYours = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
-  // U09.2: the Bible Translation value says "· NKJV until it downloads" while that is what the Bible shows. The
-  // Editions row beside it reads the caches; this only re-renders when it does.
+  // The Bible Translation value says "NKJV until it downloads" while that is what the Bible shows.
   useStoreVersion(OfflineEditions);
   useStoreVersionByName('ReadingStatsStore');
   const [openSections, setOpenSections] = React.useState(new Set());
-  // Accordion state for the top-level setting GROUPS (redesign 2026-07-31).
-  // All collapsed on entry — the screen reads as a scannable table of
-  // contents; a fresh visit starts compact, while a reload and a way back
-  // (his progress, About) find the page he was on (utils/tab-view.js).
-  // WS1 settings: the open set IS the screen. Empty: the root (every group a row). One id: that group's
-  // screen. `initialGroups` opens screens on arrival (the tests open them all; a deep link opens one).
+  // The open group IS the screen: none, the root; one, its screen. A reload and a way back find the page he was on
+  // (utils/tab-view.js). initialGroups opens groups on arrival.
   const [kept] = React.useState(() => (initialGroups ? null : viewOf('settings')) || {});
   const [openGroups, setOpenGroups] = React.useState(() => new Set(initialGroups || (Array.isArray(kept.open) ? kept.open.filter((id) => GROUP_TITLES[id]) : [])));
   const [settingsQuery, setSettingsQuery] = React.useState(typeof kept.find === 'string' ? kept.find : '');
-  // straight: the page a search for "backup" opened by itself, so Back from it leaves Settings
+  // The page a search for "backup" opened: Back from it leaves Settings.
   const [straight, setStraight] = React.useState(typeof kept.straight === 'string' ? kept.straight : '');
   const alone = !!straight && openGroups.size === 1 && openGroups.has(straight);
   React.useEffect(() => {
@@ -903,7 +839,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const queryWords = typedWords(settingsQuery);
   const searching = queryWords.length > 0;
   const mode = searching ? 'search' : (openGroups.size ? 'screen' : 'root');
-  // WS2 settings (st-find): while finding, every group draws its matching rows; the rows decide (settings-find.jsx).
+  // While finding, every group draws and the rows decide.
   const groupOpen = (id) => searching || openGroups.has(id);
   // st-quality: on the root, the Garden row opens its picker directly.
   const [gardenPick, setGardenPick] = React.useState(false);
@@ -919,7 +855,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     onToggle: mode === 'root' && id === 'garden' ? () => setGardenPick(true) : () => toggleGroup(id) });
   const openScreen = (id) => setOpenGroups(new Set([id]));
   const screenTitle = mode === 'screen' ? GROUP_TITLES[[...openGroups][0]] || 'Settings' : 'Settings';
-  // A group screen is a page of its own to the reader's focus: its heading on open, its row again on Back (lw-ui-10).
+  // A group's screen is a page for the focus: its heading on opening, its row again on Back.
   useRouteSubpage(mode === 'screen' ? [...openGroups][0] : null);
   useInnerPlace('settings', mode === 'screen' ? [...openGroups][0] : '');
   const goUp = () => {
@@ -927,7 +863,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     if (onBack) onBack();
   };
   const changeSettingsQuery = (value) => setSettingsQuery(value);
-  // The count of found rows, read off the page once they have drawn (each found row carries data-found).
+  // How many rows were found, read off the page once drawn (data-found).
   const groupsRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const [foundCount, setFoundCount] = React.useState(0);
   React.useLayoutEffect(() => {
@@ -938,17 +874,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     paintFound(searching ? groupsRef.current : null, queryWords);
     return () => paintFound(null, []);
   });
-  // WS4 settings: the phone's Back inside a group's screen goes up to Settings (or Reading), as the bar's Back does,
-  // instead of leaving Settings (window.__screenBack, the screen-internal level hooks/use-android-back.js calls).
+  // The phone's Back goes up to Settings, as the bar's does.
   useInnerBack(mode === 'screen' && !alone ? goUp : null, mode !== 'screen' || alone ? 0 : openGroups.has('autoscroll') && openGroups.size === 1 ? 2 : 1);
   const backupHit = searching && findMatches(queryWords, BACKUP_WORDS);
   const doors = /** @type {Record<string, (() => void) | null>} */ ({ onOpenPlans, onOpenYours, onHistory: settings.historyEnabled !== false ? onHistory : null });
   const elsewhere = searching ? ELSEWHERE.filter((e) => (!e.opens || doors[e.opens]) && findMatches(queryWords, e.title + ' ' + e.find)) : [];
   const progressOpen = !searching && openGroups.has('progress');
-  // Only the progress table needs the corpora. Changing a font or exporting
-  // a backup must not parse the whole library as a side effect.
-  // The Studies rows need Matthew and the Bible studies too: without them the
-  // table read Studies 0 / 0 on a first open (mw17 A09.3, as My Progress loads them).
+  // Only the progress table needs the texts: changing a font must not load the library.
   const bibleVer = useLazyCorpus('bible', progressOpen);
   const votVer = useLazyCorpus('vot', progressOpen);
   const matthewVer = useLazyCorpus('matthew', progressOpen);
@@ -957,8 +889,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // "Move to a new phone": its steps, from its row or from the welcome page.
   const [moving, setMoving] = React.useState(false);
   const fromWelcome = React.useRef(false);   // closing them then leads to the Read tab: he has nothing here yet to set (12-23)
-  // id-datasafe2 171: "Open Your Data" (the write-failure toast) lands here with the group
-  // open and in view, whether Settings mounts for it or was already on screen.
+  // "Open Your Data" in a notice lands here, its group open and in sight, also when Settings was on the screen already.
   React.useEffect(() => {
     const take = () => {
       const ask = takeYourDataAsk();
@@ -977,12 +908,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     return () => window.removeEventListener(OPEN_YOUR_DATA_EVENT, take);
   }, []);
 
-  // W2.5 — navigator.storage estimate + persist. The hook reads once
-  // on mount; the derived display strings below pick the right text
-  // for each (status, persisted, persistDenied) combination.
   const storageInfo = useStorageInfo();
 
-  // datasafe 10-05: the automatic snapshots' line in Your Data (DataSafety lives in bundle-b).
+  // The automatic snapshots' line in Your data (DataSafety is in bundle-b).
   const [safety, setSafety] = React.useState(/** @type {{ where: string | null, count: number, newestAt: number, tooBig?: number, kept?: boolean | null, copies?: { name: string, at: number, size?: number, before?: boolean }[] } | null} */ (null));
   const [copyPick, setCopyPick] = React.useState(false);
   // dl-weekly: the weekly copy in Downloads (phone app, Android 10+).
@@ -994,49 +922,41 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     ds?.status?.().then((/** @type {any} */ st) => { if (alive) setSafety(st); }, () => {});
     return () => { alive = false; };
   }, []);
-  // WS3 settings (st-data): Protection is a line and a pill; "Protect now" stays the button where the browser can be asked.
-  // Somebody who looks for "privacy" or "account" lands on this row, so it answers that too.
+  // Whoever looks for "privacy" or "account" lands on this row, so it answers that too.
   const priv = 'Nobody else sees your notes.', here = deviceCopy('On this phone');
   const protection = (() => {
     if (storageInfo.status === 'loading') return { line: 'Checking…', pill: null };
-    // Before the rest: a tab in Safari said "kept on this phone" (2026-12-23), and Safari clears it after a week away.
+    // First of all: Safari clears a tab's data after a week away.
     if (storageInfo.safariWeek) {
       return { line: 'Safari keeps it for 7 days after your last visit. On your ' + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen')
         + ' it stays: back up, add VOTReader there, and restore.', pill: '7 days' };
     }
-    // On the Home Screen (or a Mac's Dock) Safari clears nothing by itself, whatever estimate() can say there.
+    // On the Home Screen or a Mac's Dock Safari clears nothing by itself, whatever estimate() says.
     if (StorageHealth.getPlatform() === 'safari-pwa') {
       return { line: priv, pill: here };
     }
     const may = { line: 'Back up now and then.', pill: here };
     if (storageInfo.status === 'unavailable') return may;
-    // On Android it clears a nearly full phone, whatever persisted() says there. With that yes the copies stand apart from it (snapshot-sink.js dir), else they go too.
+    // Chrome on Android clears a nearly full phone, whatever persisted() says. With that yes the copies are kept apart
+    // from it
+    // (snapshot-sink.js dir), else they go too.
     if (/Android/.test(navigator.userAgent) && ['chrome', 'edge'].includes(StorageHealth.getPlatform()) && (storageInfo.persisted || !(storageInfo.persistDenied || storageInfo.persistable))) {
       return !storageInfo.persisted || !('storageBuckets' in navigator) ? may : { line: priv, pill: here };
     }
     if (storageInfo.persisted) return { line: priv, pill: 'Protected' };
     if (storageInfo.persistDenied) return { line: 'The browser said no. ' + may.line, pill: here };
     if (storageInfo.persistable) return { line: 'Ask the browser to keep it for good.', pill: null };
-    // No lever here (installed app / Android APK / a Chromium browser that auto-decided / Safari): the data still
-    // lives on this device, and the card above says to keep a backup.
-    // The pill names where the data is, not a protection: this row cannot see whether anything backs it up.
+    // Nothing to press here. The pill says where the data is, not that it is safe: this row can't know of a backup.
     return { line: priv, pill: here };
   })();
   const [installSteps, setInstallSteps] = React.useState(false);
   const showProtectButton = storageInfo.status === 'ready' && storageInfo.persistable;
 
-  // "Your data" = the bytes of the user's OWN content (the set Export
-  // backs up): annotations, notes, journal + media, bookmarks, links,
-  // notebooks, marked-as-read, history, saved tabs/settings. Measured
-  // separately from the OS-level "total app data" (storageInfo.usage),
-  // which also counts the regenerable corpus/search/thumbnail caches and
-  // the Garden images. Garden is app data, never user data. Re-measured
-  // when the screen mounts (cheap — JSON byte-length + blob sizes).
+  // The bytes of his OWN things, what Export backs up; not the texts, caches and pictures that can be fetched again.
+  // Measured once as
+  // Settings opens.
   const [userData, setUserData] = React.useState(/** @type {null | {total:number,structured:number,media:number,mediaCount:number}} */ (null));
-  // BACKLOG [30]: the same measurement also feeds the growth series. Sampling
-  // rides this existing effect deliberately — one sample per Settings mount,
-  // never a timer and never at boot (the effect runs only when Settings mounts), so
-  // the trend costs nothing beyond what the "Your data" row already spends.
+  // One sample for the growth line at each opening of Settings: no timer, nothing at the start.
   const [dataSamples, setDataSamples] = React.useState(/** @type {Array<{d:string,b:number}>} */ ([]));
   React.useEffect(() => {
     let alive = true;
@@ -1055,44 +975,24 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
   const [wipeConfirm, setWipeConfirm] = React.useState(false);
   const [wipeText, setWipeText] = React.useState('');
-  // What the dialog's own "Back up first" came to: null (not pressed, or running), 'saved', or 'none' (cancelled or failed).
+  // What the dialog's own "Back up first" came to: null (not pressed, or running), 'saved', or 'none' (cancelled or
+  // failed).
   const [wipeBackup, setWipeBackup] = React.useState(/** @type {null | 'saved' | 'session' | 'partial' | 'download' | 'none'} */ (null));
-  // Verify-a-Backup result — { message, level:'ok'|'warn' } | null. Rendered
-  // as a row under the Verify button; screen-local (clears on nav away).
+  // { message, level: 'ok' | 'warn' } | null, until he leaves the screen.
   const [verifyReport, setVerifyReport] = React.useState(
     /** @type {null | { message: string, level: 'ok' | 'warn' }} */ (null)
   );
-  // Android's backup bridge completes through one global callback per picker.
-  // Keep Export / Import / Verify mutually exclusive so a rapid second tap
-  // cannot replace the callback or consume the first operation's native stream.
+  // One backup, restore or check at a time: Android's file picker answers through one callback, and a second tap would
+  // take it.
   const backupBusyRef = React.useRef(false);
   const backupReloadPendingRef = React.useRef(false);
   const backupReloadTimerRef = React.useRef(0);
   /**
-   * A reload scheduled by utils/backup-flow.js's _scheduleBackupReload (after
-   * an import applied, or Clear All): if the reader leaves before that lands,
-   * reload NOW rather than never.
-   *
-   * Unmount means they navigated: app.jsx renders `<ErrorBoundary key={screen}>`
-   * so the route subtree unmounts exactly when `screen` changes, and 'settings'
-   * is a single route entry with no peek clone and no keyed remount.
-   *
-   * CANCELLING WOULD BE THE WRONG FIX. Both callers run after storage has been
-   * REPLACED (an import applied) or WIPED, and the reload is what reboots into
-   * it — _runBackupOperation even holds the busy lock through the window
-   * because "a second picker/stream against data that is about to be torn down"
-   * is the hazard. Cancel, and a reader who navigates at second two browses a
-   * UI backed by stale in-memory state over replaced storage, with no reload
-   * ever: a visible interruption traded for an invisible wrong answer.
-   *
-   * It fires on the REF, not on "a timer id exists" — the ref is the flag that
-   * says storage was replaced, and clearing it before reload() is what keeps
-   * this to exactly once even under a double-invoked cleanup.
-   *
-   * DELIBERATE CONSEQUENCE: an ErrorBoundary catch inside Settings also unmounts
-   * this subtree, so a crash with a reload pending reloads. That is wanted — a
-   * crash on the screen that just replaced storage is the last moment to still
-   * be running against the old state.
+   * A reload waits after a restore or Clear All (backup-flow.js _scheduleBackupReload), and he leaves before it: reload
+   * NOW.
+   * Cancelling would be wrong: the storage is already another, and the app would go on with the old state in memory.
+   * The ref says that storage was replaced; it is cleared first, so this happens once. A crash on this screen reloads
+   * too, as it should.
    */
   React.useEffect(() => () => {
     if (backupReloadTimerRef.current) {
@@ -1106,41 +1006,27 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     }
   }, []);
   const [backupBusy, setBackupBusy] = React.useState(false);
-  // Wave-0 (dual-dismissal fix): the type-DELETE wipe dialog was registered
-  // in NEITHER dismissal system, so hardware Back / Escape navigated away
-  // underneath it (and left it rendering over the previous screen). It now
-  // self-registers with the modal registry — the same pattern NoteSheet /
-  // ConfirmStrip use — so the single dispatcher dismisses the DIALOG first.
+  // The dialog registers itself, so Back and Escape close IT and not the screen under it.
   const closeWipe = () => { setWipeConfirm(false); setWipeText(''); setWipeAudio(true); };
-  // held4: the wipe dialog's downloaded-audio switch (on by default) and what it covers, read live while it is open
+  // The dialog's switch for the downloaded audio (on), and what that covers.
   const [wipeAudio, setWipeAudio] = React.useState(true);
   useStoreVersion(wipeConfirm ? OfflineAudio : null);
   const wipeAudioSum = wipeConfirm ? downloadedAudioSummary() : null;
   const wipeAudioWords = wipeAudioSum ? downloadedAudioWords(wipeAudioSum) : null;
   const wipeAll = () => clearAllPersonalData(wipeAudioWords && wipeAudio ? { removeAudio: clearDownloadedAudio } : {});
   useModalRegistry({ id: 'settings-wipe-dialog', dismiss: closeWipe, active: wipeConfirm });
-  // [13] focus traps: Tab must not walk out of an open dialog into the
-  // inert page behind it. One trap per dialog, engaged by the same flag
-  // that renders it; the ref goes on the dialog's root element.
+  // Tab must not leave an open dialog.
   const wipeTrapRef = useFocusTrap(wipeConfirm);
-  // Wave-0: the import-overwrite confirm (formerly the app's last native
-  // window.confirm) is an in-app sheet driven by this state — see
-  // _confirmDegradeApplyReload in utils/backup-flow.js. Registered for the same Back/Escape reason.
+  // The restore's question (_confirmDegradeApplyReload in utils/backup-flow.js).
   const [importConfirm, setImportConfirm] = React.useState(null);
-  /** lw-engine-19: the file on the restore sheet holds one session's additions only (Merge only). */
+  /** The file holds one session's additions only: Merge only. */
   const importSessionOnly = !!importConfirm && !!(/** @type {any} */ (importConfirm).sessionOnly || (/** @type {any} */ (importConfirm).summary && /** @type {any} */ (importConfirm).summary.sessionOnly));
-  /** Nothing the reader made is on this phone (utils/phone-empty.js), so nothing could be lost: the whole backup, no choice. */
+  /** Nothing of his is on this phone (utils/phone-empty.js), so nothing can be lost: the whole backup, no choice. */
   const restoreWhole = !!importConfirm && !importSessionOnly && !!(/** @type {any} */ (importConfirm).here && /** @type {any} */ (importConfirm).here.nothingMade);
-  // ORDER-merge (Corbin 11-28): the sheet first asks Merge (gold) or Replace; Replace then shows today's confirm.
+  // The sheet asks Merge or Replace first; Replace then asks once more.
   const [importStep, setImportStep] = React.useState(/** @type {'choose' | 'replace'} */ ('choose'));
-  // The confirm sheet is FIRE-AND-AWAIT: _confirmDegradeApplyReload shows it and
-  // AWAITS the user's decision through this resolver, so its caller's cleanup —
-  // the Android native v3ImportClose in _importV3Android's finally — brackets
-  // the WHOLE import instead of firing the instant the dialog appears. That
-  // premature close nulled the live native import stream (regression after the
-  // blocking window.confirm became this async sheet), so the post-confirm apply
-  // hit "no_session" and hung on "Importing… please wait". Settling from ANY
-  // dismiss path (Import / Cancel / backdrop / Back / Escape) resolves it once.
+  // The restore AWAITS the answer through this, because its caller closes Android's file in a finally: closed while the
+  // question stands, there would be nothing left to read. Every way out of the sheet settles it, once.
   const importConfirmResolveRef = React.useRef(null);
   const _settleImportConfirm = React.useCallback((confirmed) => {
     setImportConfirm(null);
@@ -1149,19 +1035,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     importConfirmResolveRef.current = null;
     if (resolve) resolve(confirmed);
   }, []);
-  // Unmounting mid-confirm must not strand the promise (its caller closes the
-  // native import stream in a finally) — settle it false so cleanup still runs.
+  // Left with the question open: settled as no, so that cleanup still runs.
   React.useEffect(() => () => {
     const resolve = importConfirmResolveRef.current;
     importConfirmResolveRef.current = null;
     if (resolve) resolve(false);
   }, []);
-  // WS3 settings (st-restore): the confirm is an ActionSheet with this id; it registers itself and traps focus.
-  // NK5c: diagnostic-log snapshot for the "Your Data" section. The bridge
-  // (W1.2 Tier B.2) always exposes getCrashLog: Android merges the native
-  // BoundedLogTree with the JS-side DiagnosticLog; web returns the JS
-  // DiagnosticLog alone (W7.4). Empty on a clean session. Read once on
-  // mount; the count is a static snapshot of "what would be exported now."
+  // The error log as it is now, read once as Settings opens: on Android the native one is in it too.
   const [diagnosticLog, setDiagnosticLog] = React.useState([]);
   const problems = diagnosticLog.filter((/** @type {any} */ e) => e.lvl !== 'I');   // how long something took to load is none
   React.useEffect(() => {
@@ -1174,8 +1054,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     }
   }, []);
   const wipeOk = wipeText.trim().toUpperCase() === 'DELETE';
-  // The backup flows live in utils/backup-flow.js (v15-code-health-05); this
-  // screen hands them its state and renders their rows and dialogs.
+  // The backup itself is in utils/backup-flow.js; this screen gives it its state and draws its rows and dialogs.
   const {
     _runBackupOperation, _runLockedBackupOperation,
     exportPersonalData, sendPersonalData, importPersonalData, verifyBackupFile, clearAllPersonalData,
@@ -1185,8 +1064,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     reloadTimerRef: backupReloadTimerRef,
     setBusy: setBackupBusy,
     setVerifyReport,
-    // FIRE-AND-AWAIT (see importConfirmResolveRef above): the sheet settles the
-    // promise from every dismiss path, so the import's own cleanup brackets it.
+    // settled by every way out of the sheet (see importConfirmResolveRef)
     confirmImport: (message, details) => new Promise((resolve) => {
       importConfirmResolveRef.current = resolve;
       setImportConfirm({ message, ...(details || {}) });
@@ -1200,13 +1078,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const doRestore = () => { _runBackupOperation(importPersonalData); };
   const nothingHere = !_lastBackupAt() && phoneIsEmpty();
 
-  /* The Mark-as-Read group table + per-source read counting live in
-     utils/progress-stats.js (a bundle-d window global, shared with the
-     My Progress dashboard). buildProgressGroups() returns [] until the
-     BOOKS + VOT corpora are loaded — the subscriptions above re-render
-     this screen when they land. */
-  // Built when a corpus lands, not on every keystroke in the find box (s23.2). The
-  // corpora themselves are keys too: a screen that loaded one bumps no tick here.
+  /* The groups and counts come from utils/progress-stats.js, as on Progress; empty until the texts are loaded. */
+  // Made when a text lands, not at every letter typed in the find box. The texts are keys too: one loaded by another
+  // screen bumps no count here.
   const _matthewNow = typeof MATTHEW !== 'undefined' ? MATTHEW : null;
   const _studiesNow = typeof BIBLE_STUDIES !== 'undefined' ? BIBLE_STUDIES : null;
   const PROGRESS_GROUPS = React.useMemo(() => buildProgressGroups(),
@@ -1220,9 +1094,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const frontierKeys = Object.keys((frontierData && frontierData.progress) || {})
     .filter((key) => key.indexOf(`${READ_VERSION_ID}:`) === 0);
   const hasFrontierFor = (bid) => frontierKeys.some((key) => key.indexOf(`${READ_VERSION_ID}:${bid}:`) === 0);
-  // The numerator counts the same books the denominator sums. Answers and Hidden Manna marks
-  // (v1:answers:*, v1:hidden-manna:*) have no row here, so counting every readItems key let
-  // "All Scriptures" pass the sum of the rows, and even its own total (sweep v075).
+  // Counts the same books on both sides. Answers and Hidden Manna have no row here, and with every read mark counted
+  // "All" could pass its own total.
   const { totalRead, totalItems } = React.useMemo(() => {
     const allBooks = PROGRESS_GROUPS.flatMap(groupBooks);
     return {
@@ -1230,7 +1103,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
       totalItems: allBooks.reduce((s, b) => s + b.total, 0),
     };
   }, [PROGRESS_GROUPS, readItems]);
-  // Clear All wipes every read mark, off-table ones too, so it stays live while any exists.
+  // Clear All clears every read mark, also those without a row.
   const hasAnyMark = Object.keys(readItems || {}).length > 0;
   const sectionBooks = (grp) => grp.genres.flatMap((gr) => gr.books);
   const toggleSection = (id) => setOpenSections((prev) => {
@@ -1246,7 +1119,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const bibleAudioShown = settings.bibleAudio === 'off' ? 'Off' : (bibleAudioEd && bibleAudioEd.label) || null;
   const selectedFont = readingFontById(settings.fontStyle || 'source-serif-4');
   const selectedFontLabel = selectedFont && selectedFont.label ? selectedFont.label : 'Source Serif 4';
-  // Each group's current values, shown under its name (the redesign, 2026-09-25; utils/settings-glance.js).
+  // Each group's values now, under its name (utils/settings-glance.js).
   const readerCode = settings.letterReader || 'auto';
   const readersById = /** @type {any} */ (globalThis).AUDIO_READERS || {};
   const readerLabel = readerCode !== 'auto' && Object.prototype.hasOwnProperty.call(readersById, readerCode)
@@ -1259,7 +1132,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     lastBackupAt: _lastBackupAt(), nothingHere,
   });
 
-  // WS2 settings (st-quality): the Garden picker, from the Garden row on the root and on its own screen.
+  // The Garden's picker, for the root's row and its own screen.
   const gardenOptions = gardenSizes();
   const gardenSub = gardenSizesNote(PlatformBridge.isAndroid);
   const gardenDoor = onOpenGarden
@@ -1274,7 +1147,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
       }}
     >
       <div className={'settings-screen ws1-settings is-' + mode + (textScalePercent >= 180 ? ' settings-large-type' : '')}>
-        {/* lw-check-6: no h1 here: the bar's title (utility bar) is the page's one h1; a second read "Settings" twice. */}
+        {/* no h1 here: the bar's title is the page's one */}
 
         <div className="settings-groups" ref={groupsRef}>
         {mode !== 'screen' && (
@@ -1298,10 +1171,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <Segmented label="Theme" className="ws1-theme" options={[{ id: 'dark', label: <><UiIcon name="moon" size="sm" />Dark</> }, { id: 'light', label: <><UiIcon name="sun" size="sm" />Light</> }]}
               value={theme === 'light' ? 'light' : 'dark'} onChange={(v) => { if (v !== theme) onThemeChange(v); }} />
           </Findable>
-          {/* [10] True Black toggle REMOVED 2026-08-03 (owner: "just make
-              it default, looks better anyway") — pure-black surfaces are
-              now the dark theme's own tokens in app.css. A persisted
-              settings.trueBlack key is an ignored orphan. */}
+          {/* settings.trueBlack may still be stored: nothing reads it, pure black is the dark theme itself */}
           <Findable label="Text size" text="font bigger smaller larger large small tiny big print zoom magnify letters scale hard to read see eyes glasses">
             <SectionLabel>Text size</SectionLabel>
             <div className="settings-card">
@@ -1316,10 +1186,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <Segmented label="Line spacing" className="ws1-theme" options={LINE_SPACINGS.map((o) => ({ id: o.id, label: o.label }))}
               value={lineSpacingOf(settings.lineSpacing).id} onChange={(v) => onSetting("lineSpacing", v)} />
           </Findable>
-          {/* Reading Font (2026-07-31) — replaces the two-state "Modern
-              Fonts" toggle. settings.fontStyle now holds any READING_FONTS
-              id; "classic"/"modern" keep their historical meanings so
-              persisted + backup-imported values stay valid. */}
+          {/* settings.fontStyle holds an id of READING_FONTS; "classic" and "modern" mean what they always did, for older backups */}
           <SettingsSection label="Reading font">
             <FontPickerRow
               value={settings.fontStyle || "source-serif-4"}
@@ -1328,8 +1195,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </SettingsSection>
         </SettingsGroup>
 
-        {/* WS2 settings (st-read, st-read2): three sections, The Bible, The page, Buttons (what may be left out of a bar or
-            the Read tab), each row its name, the mock's short line and its control; then Mark as read and Reading plans. */}
+        {/* The Bible, The page, Buttons; then Mark as read and Reading plans. */}
         <SettingsGroup sub={glance.reading} {...groupProps('reading')}>
           <SettingsSection label="The Bible">
             <SelectField
@@ -1381,8 +1247,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={!!settings.poemLines}
               onToggle={() => onToggle("poemLines")}
             />
-            {/* Redesign 2026-07-31: Restored names only ever appears inside titles/headings, so with both off the
-                row is gone; it returns when either comes back. */}
+            {/* Restored names appear only in titles and headings: with both off there is no row */}
             {!(settings.showChapterTitle === false && settings.showSectionHeadings === false) && (
               <SettingsRow
                 label="Restored names"
@@ -1403,7 +1268,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               sheetFoot={deviceWord() === 'computer' ? 'The ← and → keys turn the page too.' : 'Swiping sideways turns the page too.'}
               onChange={(v) => onSetting("arrowLayout", v)}
             />
-            {/* st-read2: Auto-scroll is a screen inside Reading; its row says the speed it is set to. */}
+            {/* a screen of its own inside Reading */}
             {mode === 'screen' && (
               <SettingsNavRow label="Auto-scroll"
                 value={clampLpm(settings.autoScrollLpm || '16') + ' lines a minute'} onClick={() => openScreen('autoscroll')} />
@@ -1453,8 +1318,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             />
           </SettingsSection>
           <SettingsSection label="Buttons">
-            {/* Named for what it does, not its shape (2026-09-10); the tour's settings stop names it too. A place
-                opened from a search stays a look until it is read (utils/search-visit.js). */}
+            {/* a place opened from a search stays a look until it is read (utils/search-visit.js) */}
             <SettingsRow
               label="Continue button"
               desc="In the top bar"
@@ -1489,32 +1353,24 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           )}
         </SettingsGroup>
 
-        {/* Listening (2026-08-09): one group owns every choice that shapes what you HEAR. WS2 settings (st-listen):
-            Voices, Playing, Read-along, Songs and downloads. The Wi-Fi and keep-ready switches are on the Downloads
-            screen (au-dlauto; product-9: one home). */}
+        {/* The Wi-Fi and keep-ready switches are on the Downloads screen. */}
         <SettingsGroup sub={glance.listening} {...groupProps('listening')}>
           <SettingsSection label="Voices">
             <SelectField
               title="Bible voice"
               label="Bible voice"
-              /* FSET (st-listen): the chosen edition is the line under the name, as the mock draws it. */
               desc={bibleAudioShown}
               valueStyle={bibleAudioShown ? { display: 'none' } : null}
               find="voice who reads aloud reader narrator man recording bible audio edition the recorded voice for listen on bible chapters off hides the button"
               value={settings.bibleAudio || "brm-kjv"}
               options={[
-                /* Registry source of truth: utils/audio-track.js
-                   (BIBLE_AUDIO_EDITIONS, read as a global here, and
-                   bibleAudioOffered beside it —
-                   an edition whose assets are not on the release is offered
-                   at no door, this one included); the Study Bible's own recording
-                   is no voice of the Bible. 'Off' is appended locally. */
+                /* From the one list in utils/audio-track.js. An edition whose recordings aren't there is not offered,
+                   nor is the Study Bible's own:
+                   it is no voice of the Bible. 'Off' is added here. */
                 ...Object.entries(/** @type {any} */ (globalThis).BIBLE_AUDIO_EDITIONS || {})
                   .filter(([id, ed]) => id !== 'tsot-matthew' && /** @type {any} */ (globalThis).bibleAudioOffered(ed))
                   .map(([id, ed]) => {
-                  /* The label leads with the translation; the line is the registry's own description, where one says more
-                     (mt1). Never `translation`: it holds internal marks beside real codes ("vot-matthew"), and one
-                     was printed to readers from c48 (SettingsScreen.editiondesc.test.jsx). */
+                  /* Never `translation`: it holds marks of our own ("vot-matthew") beside real codes. */
                   const { label, description } = /** @type {any} */ (ed);
                   return { id, label, desc: description };
                 }),
@@ -1527,8 +1383,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               label="Letter voice"
               find="voice letters who reads aloud choice reader narrator man woman recording automatic"
               value={settings.letterReader || "auto"}
-              /* One list with the Listen tab's Letter voice row (AudioLibraryScreen letterVoiceOptions: Automatic, then
-                 utils/audio-track.js AUDIO_READERS in the app's reader rank), in the one voice sheet (listen item 1). */
+              /* The same list as the Listen tab's Letter voice row. */
               options={letterVoiceOptions()}
               sheetAs={VoicePickSheet}
               sheetNote={LETTER_VOICE_NOTE}
@@ -1536,13 +1391,12 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             />
           </SettingsSection>
           <SettingsSection label="Playing">
-            {/* Speed reads and writes the LISTENING LIBRARY, not a settings key (AudioRateRow above). */}
+            {/* kept with the library, not the settings (AudioRateRow) */}
             <AudioRateRow />
             <SkipStepRow value={settings.skipSeconds} onChange={(sec) => onSetting("skipSeconds", sec)} />
           </SettingsSection>
           <SettingsSection label="Read-along">
-            {/* compat-floor-n2: the wash and the follow paint through the CSS Highlight API (Safari 17.2+); where it is
-                missing they could do nothing, so they are not offered. */}
+            {/* drawn by CSS highlights (Safari 17.2+): without them not offered */}
             {canHighlight() && (
               <SettingsRow
                 label="Highlight the words"
@@ -1552,7 +1406,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 onToggle={() => onToggle("readAlongHighlight")}
               />
             )}
-            {/* Dependent row: with no highlight there is nothing to follow, so the scroll switch is unmounted. */}
+            {/* without the highlight there is nothing to follow */}
             {canHighlight() && settings.readAlongHighlight !== false && (
               <SettingsRow
                 label="Follow the voice"
@@ -1562,8 +1416,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 onToggle={() => onToggle("readAlongFollow")}
               />
             )}
-            {/* w-audio-continue (2026-09-11): the player continues in site order by itself; this row governs the
-                SCREEN only. */}
+            {/* The player goes on by itself; this is about the SCREEN only. */}
             <SettingsRow
               label="Turn the page with the audio"
               find="read along recording goes next chapter letter"
@@ -1580,12 +1433,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             />
             <SongsKeptRow />
             <DownloadsStorageRow />
-            {/* product-9: the Wi-Fi and keep-ready switches live on the Downloads screen ("By themselves"), where a reader
-                looks for them; the Downloads row above opens it, and Settings' find words for them land on that row. */}
+            {/* The Wi-Fi and keep-ready switches are on the Downloads screen; their words in Find land on the row above. */}
           </SettingsSection>
         </SettingsGroup>
 
-        {/* WS2 settings (st-auto): Auto-scroll on one screen inside Reading; every row always shown. */}
+        {/* Auto-scroll, on a screen inside Reading. */}
         <SettingsGroup sub={glance.autoscroll} {...groupProps('autoscroll')}>
           {mode === 'screen' && <p className="ws1-note ws2-intro">Touch the screen to pause. Let go and it goes on.</p>}
           <div className="settings-card">
@@ -1602,7 +1454,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onChange={(v) => onSetting("autoScrollLpm", v)}
             />
           </SettingsSection>
-          {/* intuit-fix #22: one unit on this screen (lines a minute); the play button's own words-a-minute figure is not repeated here */}
+          {/* one unit on this screen: lines a minute */}
           <SettingsSection label="At the end of the page">
             <SettingsRow
               label="Continue to the next page"
@@ -1667,20 +1519,16 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </SettingsSection>
         </SettingsGroup>
 
-        {/* Sharing. Share gives VOTReader's link, a copy of a letter its page on thevolumesoftruth.com (Corbin 2026-12-29);
-            each is set on its own. "Open at the words", for "highlight" is kept for the reader's own marks. The other link
-            for once: a tap on Share offers both. */}
+        {/* Share gives VOTReader's link, a copy of a letter its page on thevolumesoftruth.com (the owner's choice); each is set by itself. */}
         <SettingsGroup sub={glance.share} {...groupProps('share')}>
-          {/* SHARE1 (Corbin 2026-11-12, "For links, make it controllable ... Share should be a different thing"): what
-              Copy and Share add after the words, each set on its own, with what it sends under each. */}
+          {/* what Copy and Share add after the words, with a sample under each */}
           <ShareEndingSection action="share" settings={settings} onSetting={onSetting} onToggle={onToggle} preview={mode === 'screen'} />
-          {/* The copy's sample only where a copy differs: the same card twice said nothing the second time. */}
+          {/* the copy's sample only where it differs */}
           <ShareEndingSection action="copy" settings={settings} onSetting={onSetting} onToggle={onToggle} preview={mode === 'screen'
             && ['scripture', 'letter'].some((/** @type {any} */ k) => sharePreviewText('copy', k, settings) !== sharePreviewText('share', k, settings))} />
         </SettingsGroup>
 
-        {/* WS2 settings (st-quality): on the root the Garden row opens this picker directly; it ends in a door to
-            the Garden itself. */}
+        {/* the root's Garden row opens this picker; it ends in a way to the Garden */}
         <SettingsGroup sub={glance.garden} {...groupProps('garden')}>
           <div className="settings-card">
             <SelectField
@@ -1702,13 +1550,12 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
         <RootCard mode={mode} last>
         <SettingsGroup sub={glance.data} tag={_lastBackupAt() || nothingHere ? null : 'Back up'} {...groupProps('data')}>
-          {/* WS3 settings (st-data): the backup first, as one gold button; restore and check under it.
-              WS5 (st-find): while finding, the card stays out of the found rows; Also · Keep a backup is its door. */}
+          {/* The backup first. While finding, this card stays out; Also · Keep a backup leads to it. */}
           {mode === 'search' ? null : <Findable text={'Backup Back up now ' + BACKUP_WORDS + ' votbak file last backup'}>
             <div className="settings-card ws3-backup">
               <div className="ws3-backup-label">Backup</div>
               <h2 className="ws3-backup-title">{nothingHere ? 'Nothing to back up yet' : _lastBackupAt() ? 'Backed up ' + _daysAgo(_lastBackupAt()) : deviceCopy('Not backed up from this phone yet')}</h2>
-              {/* A phone with nothing on it is a new reader's, or a reader's new phone: he needs the restore, not the backup. */}
+              {/* Nothing on this phone: a new reader, or a new phone. He needs the restore, not the backup. */}
               {nothingHere ? (
                 <>
                   <p className="ws3-backup-line">Used VOTReader somewhere else? Restore the backup you made there.</p>
@@ -1801,24 +1648,20 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           onClose={() => { setMoving(false); if (fromWelcome.current && nothingHere && onBack) onBack(); fromWelcome.current = false; }}
           backedUp={!!_lastBackupAt() && _daysAgo(_lastBackupAt()) === 'today'} onBackUp={doBackUp} onSend={canSend ? doSend : undefined}
           onRestore={() => { fromWelcome.current = false; setMoving(false); doRestore(); }} />
-        {/* The wipe dialog and the two backup sheets live OUTSIDE the groups (redesign 2026-07-31): their mount
-            must not depend on a group's open state; the restore confirm arrives ASYNC after a native file picker. */}
+        {/* The dialogs stand outside the groups: the restore's question comes after a file picker, whichever group is open then. */}
         {wipeConfirm && (
           <div
             className="note-sheet-overlay ws3-dialog-overlay"
             onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) closeWipe(); }}
           >
             <div className="note-sheet ws3-dialog" ref={wipeTrapRef} role="dialog" aria-modal="true" aria-labelledby="settings-wipe-title" aria-describedby="settings-wipe-text" onClick={(e) => e.stopPropagation()}>
-              {/* lw-ui-19: the words scroll in a body of their own and the field and buttons sit in a foot that never
-                  scrolls away: at 180 % on a 360 x 800 phone the result lines after Back up first pushed Cancel below
-                  the fold (lw-data-22), and with the keyboard up the dialog is about half as tall. */}
+              {/* The words scroll; the field and the buttons stay in sight, at large text and with the keyboard up too. */}
               <div className="ws3-dialog-body">
               <h2 className="ws3-dialog-title" id="settings-wipe-title">Delete all your data?</h2>
               <p className="ws3-dialog-text" id="settings-wipe-text">
                 This deletes every note, highlight, notebook, journal entry, bookmark and link, your read marks, history and open tabs{wipeAudioSum && wipeAudioSum.webSongs ? deviceCopy(', the songs you downloaded') : ''}, and the automatic copies of your data{weekly && weekly.supported ? ', with the weekly copies in Downloads/VOTReader' : ''}.{wipeAudioWords ? ' ' + (wipeAudio ? wipeAudioWords.goes : wipeAudioWords.stays) : ''} Settings go back to how they came. This can’t be undone.
               </p>
-              {/* held4 (Corbin 11-28, the hub's ruling): "all" means all, and the reader sees the cost first. With downloads
-                  on the phone, one switch, on by default, with their real size; with none, the dialog is as it was. */}
+              {/* "All" means all (the owner's rule): with downloads on the phone one switch, on, with their size. */}
               {wipeAudioWords ? (
                 <div className="settings-row ws3-wipe-audio">
                   <label className="settings-row-head">
@@ -1827,16 +1670,16 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                   </label>
                 </div>
               ) : null}
-              {/* WS3 settings (st-wipe): Back up first, inside the dialog; the dialog stays open while it runs. */}
+              {/* Back up first: the dialog stays open meanwhile */}
               <UiButton wide icon="dl" className="ws3-dialog-backup" disabled={backupBusy}
                 onClick={() => { setWipeBackup(null); _runLockedBackupOperation(async () => { const r = await exportPersonalData(); setWipeBackup(r === true ? 'saved' : r === 'session' || r === 'partial' || r === 'download' ? r : 'none'); }); }}>Back up first</UiButton>
-              {/* The dialog says what became of that backup: the toast sits behind it, and Delete waits while it runs. */}
+              {/* said here: the toast is behind the dialog, and Delete waits */}
               {backupBusy || wipeBackup ? (
                 <p className="ws3-dialog-text" role="status">
                   {backupBusy ? 'Saving the backup…' : wipeBackup === 'saved' ? 'Backup saved.'
-                    /* lw-engine-19 (review HIGH 1): the file holds this session's additions only; the library on disk is not in it. */
+                    /* The file holds only this session's additions, not the library on the disk. */
                     : wipeBackup === 'session' ? deviceCopy('Your saved data couldn’t open, so that file holds only what you added since you opened the app. Deleting everything would lose the rest.')
-                    /* lw-data-18: the file lacks part of the library (unreadable photos, voice notes or stores, or recent changes). */
+                    /* The file lacks part of the library. */
                     : wipeBackup === 'partial' ? deviceCopy('This phone couldn’t read all of your data, so some of it is not in that backup. Deleting everything would lose it.')
                     /* lw-data-18: a browser download: nothing here can tell whether it finished. */
                     : wipeBackup === 'download' ? 'The backup is on its way to your downloads. Check that the file is there before you delete anything.'
@@ -1868,21 +1711,18 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             </div>
           </div>
         )}
-        {/* Wave-0 / WS3 settings (st-restore): the restore confirm. Nothing is applied until "Restore and overwrite";
-            Cancel, the backdrop, Back and Escape all settle it false through onClose. */}
-        {/* ORDER-merge (Corbin 11-28: "merging data should be an option too in the app"): two answers first, Merge gold
-            (adds what this phone lacks, removes nothing, Undo after) and Replace (today's restore, which then asks
-            again with its own confirm). */}
+        {/* The restore's question. Nothing is done before its button; every other way out settles it as no. */}
+        {/* Merge (gold: adds what this phone lacks, removes nothing, Undo after) or Replace, which asks once more. */}
         <ActionSheet id="settings-import-confirm" open={importConfirm != null} onClose={() => _settleImportConfirm(false)}
           className="ws3-restore" sub={importConfirm && _backupDay(importConfirm.date) ? 'Backup from ' + _backupDay(importConfirm.date) : null}
           title="Restore this backup?"
           confirm={restoreWhole ? { label: 'Restore', onConfirm: () => { _settleImportConfirm(true); return false; } } : importStep === 'replace' ? { label: 'Replace what is here', danger: true, onConfirm: () => { _settleImportConfirm(true); return false; } } : null}>
-          {/* lw-engine-19 (review MED 2): a file of one session's additions says so, and offers Merge only. */}
+          {/* one session's additions: Merge only */}
           {importSessionOnly ? <p className="ws3-sheet-text ws3-skip-note">{SESSION_ONLY_LINE}</p> : null}
-          {/* On a phone with nothing of the reader's there is nothing to choose: the whole backup, his settings and open tabs
-              too, which "Add what is missing" leaves as the phone has them (backup-merge.js rule 9). */}
+          {/* Nothing of his on this phone: no choice, the whole backup with its settings and tabs, which a merge would leave out
+(backup-merge.js). */}
           {restoreWhole ? <p className="ws3-sheet-text">Your settings and open tabs come too. When it is done you can still undo it.{/** @type {any} */ (importConfirm).space || ''}</p> : null}
-          {/* The answers first: ten rows of counts fill a phone, and under them the answers were out of sight. */}
+          {/* The answers first: the counts fill a phone, and would push them out of sight. */}
           {importConfirm && importStep === 'choose' && !restoreWhole ? (
             <div className="ws3-restore-choice">
               {importConfirm.summary ? <><RestoreSkipNote s={importConfirm.summary} here={importConfirm.here || null} /><RestoreNewerNote s={importConfirm.summary} /></> : null}
@@ -1912,8 +1752,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             </>
           ) : importConfirm && importStep === 'replace' ? <p className="ws3-sheet-text">{importConfirm.message}</p> : null}
         </ActionSheet>
-        {/* WS3 settings (st-verify): a check ends in a verdict, the counts, then Restore it. #11: a sheet you look at, so
-            its x closes it (no Done), and Restore it sits in its own row, not a .ui-sheet-foot (that foot hides the x). */}
+        {/* The verdict, the counts, then Restore it. That button has a row of its own, not a .ui-sheet-foot, which would hide the x. */}
         {(() => {
           if (!verifyReport) return null;
           const v = _verifyWords(verifyReport);
@@ -1971,7 +1810,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </div>
           {settings.markAsRead && !searching && (
             <>
-              {/* WS3 settings (st-prog): the total is the label's aside (no longer "All Scriptures"); sections open to their books. */}
+              {/* the total beside the label; sections open to their books */}
               <SectionLabel aside={totalItems ? totalRead.toLocaleString('en-US') + ' of ' + totalItems.toLocaleString('en-US') : undefined}>Read so far</SectionLabel>
               <div className="ws3-progs">
                 {PROGRESS_GROUPS.map((grp) => {
@@ -2020,7 +1859,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             </>
           )}
         </SettingsGroup>
-        {/* The same three doors while finding, each found by its own words (they were one lump, found whole). */}
+        {/* the same three while finding, each found by its own words */}
         {mode !== 'root' && <SettingsGroup sub={glance.help} {...groupProps('help')}>
           <div className="settings-card">
             <HelpRow icon="help" title="Show me around" meta={TOUR_LENGTH} onClick={startTour} />
@@ -2032,15 +1871,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         </SettingsGroup>}
         </RootCard>
 
-        {/* WS1 settings (st-root): Show me around and About VOTReader are rows of their own on the root. The
-            section stays "help" (and .open) so the tour and smoke:ci's About step find the About row as before. */}
+        {/* The section stays "help" and .open: the tour and smoke:ci look for the About row there. */}
         {mode === 'root' && (
           <section className="settings-section is-root open" data-settings-group="help">
             <div className="ui-group ws1-root-card">
               <ListRow icon="help" title="Show me around" onClick={startTour} meta={TOUR_LENGTH} />
               {onTasks ? <TasksRow onTasks={onTasks} /> : null}
-              {/* PO2 19: the one place to install. It lived only in the Help group below, which the root never
-                  opens, so since st-root (2026-11-11) no reader could reach it (found 2026-11-20). */}
+              {/* The one place to install. */}
               <InstallRow />
               <WriteRow />
               {onAbout ? (

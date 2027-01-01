@@ -1,20 +1,18 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   about-parts — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   WS3 settings (ab-about, ab-new): what About, Settings and the What's new
-   sheet share. useBuildInfo asks the running build and the published one
-   (moved here from SettingsScreen, unchanged); versionWords is About's
-   short form of it; LinkRow is a list row that is a real link. */
+/* What About, Settings and the What's new sheet share. versionWords is the short form of useBuildInfo; LinkRow is a
+   list row that is a real link. */
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { UiIcon } from './UiIcon.jsx';
 
-/** The running build and the published one, asked once per mount and again on refresh(true) (Check for updates); the third gets the new one (Update).
-    @returns {[any, (byHand?: boolean) => Promise<void>, () => Promise<void>]} */
+/**
+ * The running build and the published one: asked once, again on refresh(true) (Check for updates); the third gets the
+ * new one (Update).
+ * @returns {[any, (byHand?: boolean) => Promise<void>, () => Promise<void>]}
+ */
 export function useBuildInfo() {
   const [buildInfo, setBuildInfo] = React.useState(/** @type {any} */ ({ state: 'loading', running: null, server: null }));
-  // byHand: the reader pressed Check for updates (hub 11-15: the tap changed nothing a reader could see). The answer
-  // waits CHECK_HOLD_MS so "Checking…" is seen, and carries checkedAt so the line says it is fresh.
+  // byHand: he pressed Check for updates: the answer waits CHECK_HOLD_MS, so "Checking…" is seen, and carries
+  // checkedAt.
   const refresh = React.useCallback(async (byHand = false) => {
     const t0 = Date.now();
     setBuildInfo((/** @type {any} */ b) => ({ ...b, state: 'loading' }));
@@ -36,18 +34,16 @@ export function useBuildInfo() {
 
 const CHECK_HOLD_MS = 600;
 
-/** What this page runs, what the server publishes, and whether a new worker already waits (read only: a look asks for
-    nothing; takeUpdate in build-version.js does, when Update is pressed). */
+/**
+ * What this page runs, what the server has, and whether a new worker waits. Only looks; takeUpdate (build-version.js)
+ * acts.
+ */
 async function readBuildInfo() {
-  // typeof guards: these three live in bundle-b and reach bundle-d as ambient globals, so they are absent in any
-  // host that renders without the stores bundle (the vitest harness does exactly that).
+  // bundle-b's globals: absent where there are no stores (the tests)
   const running = (typeof getBuildVersion === 'function') ? await getBuildVersion() : null;
   if (!running) {
-    // No service worker to ask: the Android WebView (assets ship inside the APK) or a first visit before the SW
-    // has taken control. ANDROID: the APK ships its own assets/service-worker.js, and under WebViewAssetLoader the
-    // relative './service-worker.js' that fetchServerBuildVersion fetches resolves to the INSTALLED build's own
-    // copy, so it lands in `running`, not `server`. WEB: deliberately not given that fallback: off Android an
-    // uncontrolled page is a first visit, and the deployed file describes the server, not this page.
+    // No service worker to ask: the Android WebView, or a first visit. In the APK './service-worker.js' is the
+    // INSTALLED build's own, so it goes into `running`; on the web it describes the server, not this page.
     const isAndroid = typeof PlatformBridge !== 'undefined' && !!PlatformBridge && !!PlatformBridge.isAndroid;
     const installed = (isAndroid && typeof fetchServerBuildVersion === 'function')
       ? await fetchServerBuildVersion()
@@ -65,7 +61,7 @@ async function readBuildInfo() {
   return { state: 'ok', running, server, waiting };
 }
 
-/** About's words for a build: "Version 1.0.2", one line of verdict, "Build fceb645278 · corpus c77"; `update`: a newer one is there to get. @param {any} b */
+/** "Version 1.0.2", the verdict, "Build fceb645278 · corpus c77"; `update`: a newer one is there. @param {any} b */
 export function versionWords(b) {
   const isAndroid = typeof PlatformBridge !== 'undefined' && !!PlatformBridge && !!PlatformBridge.isAndroid;
   if (!b || b.state === 'loading') return { title: 'Version', line: 'Checking…', build: '' };

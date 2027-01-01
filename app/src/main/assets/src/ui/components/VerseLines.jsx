@@ -1,35 +1,21 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   VerseLines — a poem's verses in the lines their publisher prints (2026-12-24)
-   ═══════════════════════════════════════════════════════════════════════
-   The Psalms, the prophets and the songs in the history books stood as paragraphs. Where each line begins in a verse's own
-   string is in lines-<edition>.json (tools/gen-verse-lines.mjs), read beside the Bible's text and kept offline with it.
-
-   LAYOUT ONLY. The verse stays one [data-hl-key] with the same characters, so every mark, note, link, copy, search hit and
-   lit word counts as before; the lines are inline too, so a drag over them chooses, and a screen reader reads, one run of
-   words. `arrange` puts a span before a line, with the space that parts it from the line above: its ::after is the break,
-   and pulls the new line out of the hanging room every wrapped row has (app.css .vl). A Psalm's title and words that run on as prose are a box of their own;
-   the number stands at the first line after a title that opens the verse, in an empty span too: a tap on it is a tap on the
-   verse (verse-tap.js). Who speaks (the HNV's Song of Solomon) stands above his line, drawn by app.css .verse-said: no letter of
-   it is in the verse.
-
-   The KJV marks no lines, and its text here lacks the titles its Psalms are printed with (the Reina-Valera's too): its file holds those, and the
-   page sets one above verse 1 (titleOf), outside every verse, so no mark moves. It, the Geneva, Young, Rotherham and the Reina-Valera have
-   no lines but what stands on a row of its own (tools/bible-rows.tsv): a title, a letter of Psalm 119, the note at the end of a letter.
-   Under or over it the verse runs on, lines asked for or not.
-
-   The LSV's own mark for a line's end, "||", is in its verses: where the lines are drawn it goes into the break, unseen.
-
-   A line that would begin inside a word (words changed since the file was made) leaves its verse a paragraph.
-
-   ONLY WHERE THE READER ASKS FOR IT (Settings > Reading > Poetry in lines; Corbin, 2026-12-25: "The psalms are definitely
-   looking weird lol, they weren't like that before"). On a phone nearly every printed line is a word or two too long, and
-   the leftovers hung in the middle of the page. Without it a verse runs on as it always did, and only a Psalm's title, and
-   who speaks, keep a row of their own (`poem` false).
-
-   The same file says where the chapter's paragraphs begin (startsOf), for Settings > Reading > Verses in paragraphs: BibleChapterView
-   draws one block for each, its verses inline in it. There a verse that begins as prose and goes on as a poem runs on too, and the lines
-   of the poem are boxes in it (`on`): a block of its own would have torn it from the words before it.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A poem's verses in the lines their publisher prints. Where each line begins in a verse's own string is in
+   lines-<edition>.json (tools/gen-verse-lines.mjs), read beside the Bible's text and kept offline with it.
+   LAYOUT ONLY: the verse stays one [data-hl-key] with the same characters, so marks, links, copies and searches count
+   as before.
+   `arrange` puts a span before a line, with the space that parts it from the one above; its ::after is the break
+   (app.css .vl). A Psalm's title, and prose, are a box of their own; the number stands at the first line after a title,
+   in an empty span too, where a tap is a tap on the verse (verse-tap.js). Who speaks (the HNV's Song of Solomon) stands
+   above his line by app.css .verse-said, not in the verse.
+   The KJV and the Reina-Valera lack their Psalms' titles in the text: the file holds them, and the page sets one above
+   verse 1 (titleOf), outside every verse. These two, the Geneva, Young and Rotherham have no lines but what stands on a
+   row of its own (tools/bible-rows.tsv): a title, a letter of Psalm 119, the note at the end of a letter.
+   The LSV's own mark of a line's end, "||", goes into the break, unseen. A line that would begin inside a word (the
+   words changed since the file was made) leaves its verse a paragraph.
+   ONLY WHERE THE READER ASKS FOR IT (Settings > Reading > Poetry in lines): on a phone nearly every line is a word or
+   two too long.
+   Without it only a title, and who speaks, keep a row of their own (`poem` false).
+   The same file says where the paragraphs begin (startsOf), for Verses in paragraphs: there a verse that goes from
+   prose into a poem runs on, and the poem's lines are boxes in it (`on`). */
 
 import { keepReadersLine } from '../../utils/keep-line.js';
 import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
@@ -44,7 +30,7 @@ const fileOf = (edition) => (edition ? `lines-${baseOf(edition) || edition}.json
 /** @type {Map<string, Map<number, any>>} */ let chapters = new Map();
 
 /**
- * Asks for an edition's lines, ahead of its text (_entry-d.js). One that failed is asked for again.
+ * Asks for an edition's lines ahead of its text (_entry-d.js); again if it failed.
  * @param {string} edition @returns {Promise<void>} settles when they are here, or could not be had
  */
 export function wantLines(edition) {
@@ -60,16 +46,15 @@ export function wantLines(edition) {
   return coming;
 }
 
-/** How long a text that is here waits for its lines before it is drawn (ms): on a phone they come 50 to 200 after it. */
+/** How long a text that is here waits for its lines, in ms: on a phone they come 50 to 200 after it. */
 const WAIT = 400;
 /** @param {string} edition @returns {Promise<void>} its lines are here, or could not be had, or have had their time */
 export const linesBeside = (edition) => (files.has(fileOf(edition)) ? Promise.resolve()
   : Promise.race([wantLines(edition), new Promise((r) => { setTimeout(r, WAIT); })]));
 
 /**
- * The Bible's text is drawn once its lines are here too: a phone runs the text first, however early they came. Both ways a
- * chapter comes to be drawn wait: a link's, on the loader's promise, and that of the app opened at its last page, on the
- * corpus's own word that it is loaded (index.html __makeLazyLoader).
+ * The Bible is drawn once its lines are here too, both by a link (the loader's promise) and when the app opens at its
+ * last page (the corpus's own word: index.html __makeLazyLoader).
  * @param {any} win
  */
 export function textWaitsForLines(win) {
@@ -81,7 +66,10 @@ export function textWaitsForLines(win) {
   if (bible._promise || bible.loaded) wantLines('nkjv');   // asked for before this ran
 }
 
-/** A chapter's verses that have lines: verse -> its code. @param {string | undefined} chapter @param {Map<number, any>} into */
+/**
+ * A chapter's verses that have lines: verse -> its code. @param {string | undefined} chapter @param {Map<number, any>}
+ * into
+ */
 function read(chapter, into) {
   for (const v of chapter ? chapter.split(';') : []) into.set(parseInt(v, 10), v.replace(/^\d+/, ''));
   return into;
@@ -109,9 +97,9 @@ const UNREAD = 1500;
 const keepLine = (/** @type {() => void} */ change) => keepReadersLine(change);
 
 /**
- * The lines of the chapter on the page. They are here before it is drawn (linesBeside), but for a bad line or a slow phone.
- * Those that come later are laid at once where nobody is reading yet, and else when the page is out of his sight (the app
- * left, the page turned): never under his eyes, 1,400 px in the middle of Psalm 119. His line keeps its place.
+ * The lines of the chapter on the page. They are here before it is drawn, but for a bad line or a slow phone. Late ones
+ * are laid at once where nobody reads yet, else when the page is out of his sight, never under his eyes; his line keeps
+ * its place.
  * @param {string} edition @param {string} bookId @param {number} chapter
  * @param {boolean} [active] it is the page being read
  * @param {(change: () => void, read: boolean) => void} [lay] makes the change, the place kept; read: he has touched the page
@@ -148,8 +136,9 @@ export function useChapterLines(edition, bookId, chapter, active = true, lay = k
 }
 
 /**
- * Where the chapter's paragraphs begin: a verse that does not run on from the one before it `begins` '' a paragraph or 'v' a line of its own
- * (a poem's verse, a list's row), and one may begin `inside` a verse. That verse 1 begins one is understood. Null while its file is not here, or where it tells none: each verse stands by itself.
+ * Where the chapter's paragraphs begin: `begins` '' a paragraph, or 'v' a line of its own (a poem's verse, a list's
+ * row), and one may begin `inside` a verse. Verse 1 is understood. Null while the file isn't here or tells none: each
+ * verse by itself.
  * @param {Map<number, any> | null} verses @returns {Map<number, { begins: string | null, inside: number[] }> | null}
  */
 export function startsOf(verses) {
@@ -167,7 +156,8 @@ export function startsOf(verses) {
 
 /**
  * A verse's lines, or null for a paragraph: `cuts` where one begins, `arrange` for HighlightableText. The same object
- * while the verse has the same words, so a verse is drawn again only when its marks change.
+ * while the words
+ * are the same, so a verse is drawn again only when its marks change.
  * @param {Map<number, any> | null} verses @param {number} n @param {string} text @param {boolean} [poem] in lines; else it runs on
  * @param {boolean} [on] it stands in a paragraph
  * @returns {{ cuts: number[], arrange: (parts: [number, any][]) => any, gap: boolean, title: boolean, run: boolean, on: boolean } | null}
@@ -182,7 +172,7 @@ export function linesOf(verses, n, text, poem = true, on = false) {
   return lines;
 }
 
-/** The title that stands above verse 1 and is no part of it (the KJV's and the RVR's Psalms), or ''. @param {Map<number, any> | null} verses */
+/** The title above verse 1 that is no part of it, or ''. @param {Map<number, any> | null} verses */
 export const titleOf = (verses) => (verses && verses.get(0)) || '';
 
 /** @param {string} code "TA18A29" (tools/gen-verse-lines.mjs) @param {number} n @param {string} text @param {boolean} [poem] @param {boolean} [on] */
@@ -229,7 +219,7 @@ export function linesFrom(code, n, text, poem = true, on = false) {
 }
 
 /**
- * A verse with a paragraph's space at each of `places` in it; one whose lines are drawn has it from them.
+ * A verse with a paragraph's space at each of `places`; one drawn in lines has it from them.
  * @param {ReturnType<typeof linesFrom>} lines @param {number[]} places @param {string} text @returns {ReturnType<typeof linesFrom>}
  */
 export function partedAt(lines, places, text) {
@@ -240,28 +230,36 @@ export function partedAt(lines, places, text) {
     at.includes(i) ? [i, <React.Fragment key={'in' + i}><span className="para-in" />{piece}</React.Fragment>] : [i, piece]))) };
 }
 
-/** Quotation marks that close or open one inside the other ("’ ”"), and the stop before them: a row never begins or ends between them. */
+/**
+ * Quotation marks that close or open one inside the other, with the stop before them: a row never breaks between them.
+ */
 const PAIR = /([.,;:!?…)]*[’”](?: [’”])+|[“‘](?: [“‘])+)/;
 /** Hebrew or Greek in a run of words, its spaces and stops with it. */
 const ORIGINAL = /([\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+(?:[^\w\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]{1,3}[\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+)*)/;
 /** The key of one verse, or of several, a space between. */
 const VERSES = /^(?:bible:[^: ]+:\d+:\d+(?::\S+)?(?: |$))+$/;
 /**
- * Words with such marks kept together, and Hebrew or Greek in its own tongue: the same characters, so they copy and are found as they
- * stand. `place`: the keys of the verses they are from ("bible:john:3:16"), a space between; a letter's keys do nothing. With it a tap on
- * a word of the Hebrew or Greek opens its card, on every surface alike (SelectionToolbar.jsx onWord). A row that is one button gives none:
- * its tap opens the row. No `dir`: a paragraph with dir="auto" would not count it, and stand its Hebrew on the left.
+ * Words with such marks kept together, and Hebrew or Greek in its own tongue; the characters are the same. `place`: the
+ * keys of the verses they are from ("bible:john:3:16"), a space between: with it a tap on a Hebrew or Greek word opens
+ * its card
+ * (SelectionToolbar
+ * onWord). A row that is one button gives none. No `dir`: a paragraph with dir="auto" would then stand its Hebrew on
+ * the left.
  * @param {string} text @param {string} [place] @param {number} [at] where in its verse a mark's words begin
  */
 export const quotesKept = (text, place, at) => (!ORIGINAL.test(text) ? nowrap(text, PAIR) : text.split(ORIGINAL).map((t, i) => (i % 2
   ? <span key={i} {...(VERSES.test(place || '') && { 'data-ow': place, 'data-at': at, role: 'button', tabIndex: 0 })} {...(t < '\u0590' || t > '\u0600' ? { lang: 'el' } : { lang: 'he' })}>{t}</span>
   : <React.Fragment key={i}>{nowrap(t, PAIR)}</React.Fragment>)));
 
-/** The verse of the one Hebrew word the letters and studies quote (the name in Zechariah 6:11): the note it stands in says it. @param {string} note */
+/**
+ * The one Hebrew word the letters and studies quote, from Zechariah 6:11: the note it stands in says so. @param
+ * {string} note
+ */
 export const verseNamed = (note) => (/Zechariah 6:11, the original Hebrew word/.test(note) ? 'bible:zechariah:6:11' : '');
 
 /**
- * The same in a verse that takes marks: a verse's lines (or none) with a cut on each side of such a pair, whose pieces go into one span.
+ * The same in a verse that takes marks: its lines (or none), with a cut on each side of such a pair, whose pieces go
+ * into one span.
  * @param {ReturnType<typeof linesFrom>} lines @param {string} text
  */
 export function linesKept(lines, text) {

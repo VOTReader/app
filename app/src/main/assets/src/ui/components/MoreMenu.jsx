@@ -1,42 +1,10 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   MoreMenu — the top bar's "⋯" menu (Cluster D, esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   THE REDESIGN'S FIRST STRUCTURAL STEP (2026-09-25). The top bar carried
-   six to eight equal-weight gold icons (back, home, settings, history,
-   search, bookmark, theme, tabs). A UX walk of seven reader journeys ranked
-   that the #1 friction — a newcomer cannot tell the icons apart — and all
-   three directions of the Codex image mockups ($SWARM/calls/ux-0925/)
-   folded them into one "more" menu. Settings, History and the theme switch
-   are never in a reader's bar (app.css "the reader bar holds no gear") and live here, with names, beside a
-   Text size stepper; Back, Home, Search, the bookmark and Tabs stay.
-
-   ScreenLayout mounts the button at the end of every top bar. Its actions
-   come from NavMenuContext, provided by ReadingChromeProvider (App owns the
-   state; app.jsx is held to an 800-line canary, so it passes one `nav`
-   prop there instead of wrapping another provider).
-
-   Behaviour:
-   - a dropdown portaled to <body>, anchored under the button's right edge; how it opens, closes and takes the
-     keyboard is bar-menu.js, shared with the gear's sheet;
-   - it also closes when the reader scrolls the page (a wheel or a touch drag; never the app's own scrollTop
-     writes, such as read-along's follow glide or a text-size reflow);
-   - the theme and text size controls keep it open so the reader sees each change land.
-
-   COPY WEBSITE LINK (cp2, Corbin 2026-09-27). On a reading page the site
-   has (a letter, a Words To Live By / Blessed / Holy Days entry, a Letter
-   Study, the Matthew Study Bible, an Answers topic), the first item copies
-   that page's link on thevolumesoftruth.com (answersonlygodcangive.com for
-   an Answers topic): the link alone, for a reader who wants to send the
-   letter, not a quote. A Bible chapter has no page there: its own link stands
-   here where nothing can be shared (a computer's Firefox). The page is read when the menu opens, from the
-   data-copy-key the page declares for Copy (utils/passage-copy.js
-   pageOnScreen), so no screen passes anything in. A refused clipboard keeps
-   the link on screen (CopyFallbackSheet) instead of losing it.
-
-   SHARE (2026-12-23). The whole page, chapter, letter or topic, to the phone's
-   share sheet: until now only selected words could be shared, and a Bible
-   chapter had no link at all. What goes is utils/share-ending.js sharedPage.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The bar's "⋯" menu: what is not in the bar itself, by name. ScreenLayout puts the button at the end of every bar; its
+   actions come from NavMenuContext (ReadingChromeProvider). How it opens and closes and takes the keyboard:
+   bar-menu.js. Theme and text size keep it open.
+   COPY WEBSITE LINK on a page the site has, for sending the letter and not a quote; a Bible chapter has none, so its
+   own link stands here where nothing can be shared. Which page: pageOnScreen (utils/passage-copy.js), read as the menu
+   opens. A refused clipboard keeps the link on the screen (CopyFallbackSheet).
+   SHARE sends the whole page (utils/share-ending.js sharedPage). */
 
 import { pageOnScreen } from '../../utils/passage-copy.js';
 import { sharedPage, sourceLink } from '../../utils/share-ending.js';
@@ -97,7 +65,10 @@ function toast(text) {
   if (typeof showToast === 'function') showToast({ id: 'vot-toast-copy', className: 'vot-toast', text });
 }
 
-/** The translation picked, and that its words are the NKJV's while its own are not on this phone. @param {{ code?: string }} props */
+/**
+ * The translation picked, and that the words are the NKJV's while its own aren't on this phone. @param {{ code?: string
+ * }} props
+ */
 function TranslationShown({ code }) {
   useOfflineEditions(code);   // read as the menu opens
   return editionShownLabel(code, translationName(code));
@@ -112,7 +83,7 @@ export function MoreMenuBtn() {
   // The screen's own items (utils/page-menu.js, id-datasafe 122), read as the menu opens.
   const [pageItems, setPageItems] = React.useState(/** @type {any[]|null} */ (null));
   const [pickOpen, setPickOpen] = React.useState(false);
-  // Whether this bar's screen is a page that can auto-scroll (the reader, ui/pager/reader-frame.jsx), read as the menu opens: elsewhere the row would switch the setting on and do nothing.
+  // Read as the menu opens: elsewhere the row would turn the setting on and do nothing.
   const [canAutoScroll, setCanAutoScroll] = React.useState(false);
   const closePick = React.useCallback(() => setPickOpen(false), []);
 
@@ -130,11 +101,8 @@ export function MoreMenuBtn() {
 
   React.useEffect(() => {
     if (!open) return undefined;
-    // The READER's scroll closes it, not a 'scroll' event: the app writes .screen-scroll's
-    // scrollTop on its own (read-along's follow glide every frame, a text-size step's
-    // reflow re-seat, the autoscroll), and a 'scroll' listener shut the menu on each of
-    // those (sweep v022). A wheel or a touch drag is the reader. A ctrl+wheel
-    // zooms, and useUnderButton re-anchors the menu instead.
+    // The READER's scroll closes it (a wheel, a drag), not a 'scroll' event: the app scrolls by itself too (read-along,
+    // auto-scroll, a new text size). Ctrl+wheel zooms; useUnderButton moves the menu along.
     const onUserScroll = (/** @type {Event} */ e) => {
       if (menuRef.current && e.target instanceof Node && menuRef.current.contains(e.target)) return;
       if (e.type === 'wheel' && /** @type {WheelEvent} */ (e).ctrlKey) return;
@@ -145,8 +113,7 @@ export function MoreMenuBtn() {
 
   if (!ctx || !ctx.enabled) return null;
 
-  // Copy website link: the reader stays on the page, so focus goes back to ⋯;
-  // the toast names what was copied, and a refused clipboard shows the link.
+  // He stays on the page, so the focus goes back to ⋯.
   const appLink = page && !page.link && page.source && !canShareText() ? sourceLink(page.source, 'app') : '';
   const copyPageLink = () => {
     const here = page;
@@ -190,9 +157,7 @@ export function MoreMenuBtn() {
       </button>
       {place ? ReactDOM.createPortal(
         <>
-        {/* r-menu (the UI pass, mock v2 readers): one sheet (under its button in a window with room, near.js) of worded rows in three groups: the page's own
-            things (Find, Copy website link, Auto-scroll, Full screen), the look (Text size, Theme), and the doors out
-            (History, Reading plans, Settings). Still a role=menu: arrows, Home/End and Tab work as before. */}
+        {/* Three groups: the page's own things, the look, and the doors out. A role=menu: arrows, Home and End work. */}
         <div className="rd-menu-scrim" aria-hidden="true" />
         <div
           className="more-menu rd-menu-sheet"
@@ -231,8 +196,7 @@ export function MoreMenuBtn() {
             <MenuRow icon="book" label="Bible translation" sub={<TranslationShown code={ctx.translation} />} dialog onClick={go(() => setPickOpen(true))} />
           ) : null} />
         </div>
-        {/* The text size's announcement: a role=menu may own only its items, so the live region sits beside the menu,
-            visually hidden (axe aria-required-children); the readout in the block is what the eye sees. */}
+        {/* Beside the menu, as a role=menu may hold only its items. */}
         <QuickSettingsLive fontScale={ctx.fontScale} />
         </>,
         document.body,

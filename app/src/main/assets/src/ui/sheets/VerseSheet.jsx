@@ -1,15 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   VerseSheet — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   What stands around the verse just chosen on the page (SelectionToolbar's
-   second row of tiles): the verses related to it, written out in the edition
-   he is reading; the letters that quote it, each opening where it does; the
-   verse in every other translation on this device; and its Hebrew or Greek,
-   word by word. One sheet with four lists, since whoever looks at one often
-   wants the next. From a chapter's end and from a footnote it is the letters alone. A verse or letter
-   opened from here has "Back to John 3:16" over it, and Back opens this
-   sheet again on the same list, as far down as it was.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* What stands around the verse just chosen: the verses related to it, the letters that quote it, every other
+   translation, its Hebrew or Greek.
+   One sheet with four lists; from a chapter's end and a footnote the letters alone. What he opens here has "Back to
+   John 3:16", and Back opens the same list, as far down as it was. */
 
 import { ListRow, Segmented, EmptyState } from '../components/UiParts.jsx';
 import { CitedByKind } from '../components/CitedByKind.jsx';

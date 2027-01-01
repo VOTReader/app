@@ -1,52 +1,37 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   UiParts — the app's shared parts. Cluster D (bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   THE LOOK (12-22; the kept Home mockup): black and gold, or parchment, slate
-   and bronze; Source Serif for everything around the text; thin line icons;
-   cards in a gold hairline; ONE filled button on a screen. Every screen is
-   built from these, so it inherits the look; the CSS is the "SHARED PARTS"
-   block in app.css, on the tokens under THE LOOK. No raw color, no new radius,
-   no box inside a card.
-
-     the page   DoorCard in a .ui-doors column (opens a place) · LeadCard (a door
-                that plays: Continue listening) · SectionLabel · ListGroup + ListRow
-     to press   UiButton (primary = the filled one; secondary = outline;
-                text) · Chip · Segmented · ValueTool
-     a contents page (Volumes, a volume, the Bible, a book, Studies, a study): ContentsHero, then NextCard (where the
-                reader is in it), then its lists
-     to say     EmptyState · Notice
-     elsewhere  the bars: RootNav.jsx (a root's, utilityNav for an inner page,
-                BarAction, BarTextAction) · sheets: SelectField.jsx (SelectSheet,
-                ActionSheet) · icons: UiIcon.jsx · toasts: utils/toast.js
-
-   A prop enforces a rule where it can: a row takes ONE mark and ONE menu, an
-   empty state ONE action, a tool always says its value. The words are the
-   caller's: these parts add none of their own.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The app's shared parts. Every screen is built from these and so has the one look; their CSS is the "SHARED PARTS"
+   block in app.css.
+   No raw colour, no new radius, no box inside a card, ONE filled button on a screen.
+   the page DoorCard in a .ui-doors column (opens a place) · LeadCard (one that plays) · SectionLabel · ListGroup +
+   ListRow to press UiButton (primary = filled; secondary = outline; text) · Chip · Segmented · ValueTool a contents
+   page ContentsHero, then NextCard (where the reader is in it), then its lists to say EmptyState · Notice elsewhere the
+   bars: RootNav.jsx · sheets: SelectField.jsx (SelectSheet, ActionSheet) · icons: UiIcon.jsx · toasts:
+   utils/toast.js
+   A row takes ONE mark and ONE menu, an empty state ONE action, a tool always says its value. The words are the
+   caller's. */
 
 import { UiIcon } from './UiIcon.jsx';
 import { measureFitScale } from '../../utils/fit-words.js';
 
 const cx = (...parts) => parts.filter(Boolean).join(' ');
 
-/** Words, with what `re` (one group) finds in them never broken over two rows. @param {string} text @param {RegExp} re */
+/** What `re` (one group) finds in the words is never broken over two rows. @param {string} text @param {RegExp} re */
 export const nowrap = (text, re) => text.split(re).map((s, i) => (i % 2 ? <span key={i} className="ui-nowrap">{s}</span> : s));
 
-/** A small line of facts, as it may break: the dot stays with the word before it ("· NKJV" began a line at large text;
- *  utils/dot-line.js), a length, a size, a time and a number with its name stay whole ("4 min", "5:54 PM", "just now", "Letter 2"), and a range ("Genesis 17-20") or "Read-along" never breaks at its hyphen. @param {any} said */
+/**
+ * How a small line of facts may break: the dot stays with the word before it (utils/dot-line.js); "4 min", "5:54 PM",
+ * "Letter 2" stay whole, and "Genesis 17-20" or "Read-along" doesn't break at its hyphen. @param {any} said
+ */
 export const whole = (said) => {
   const text = typeof said === 'string' ? said.split(' · ').join('\u00a0· ').replace(/(\d|just|Letter|Entry|Part|Chapter) (?=(h|min|KB|MB|GB|AM|PM|now)\b|\d)/g, '$1\u00a0') : said;
   return typeof text !== 'string' || !/\d-\d|Read-a|Auto-s/.test(text) ? text : nowrap(text, /(\S*\d-\d\S*|Read-along|Auto-scroll)/);
 };
 
 /**
- * The card that plays (Continue listening, The Lord's Word only): a door whose words open it and whose end is a round play
- * button, as a row's is. Corbin 12-22, on the big warm card with a filled button that stood here: "too prominent, too
- * gaudy ... clean, our app look, but subdued". `facts` is the one line under the name, `aside` its end ("4 min left"),
- * `progress` a node that draws how far. A screen reader hears the label as a heading, then one button that says the words,
- * then the round one.
+ * The card that plays (Continue listening): its words open it, the round button at its end plays. `facts`: the line
+ * under the name;
+ * `aside`: its end ("4 min left"); `progress`: a node that draws how far.
  * @param {{ icon?: string, label: any, name: string, facts?: string | null, aside?: string | null, failed?: boolean, progress?: any,
- *   open: { label: string, onClick: () => void }, action: { label: string, icon: string, onClick: () => void, busy?: boolean } }} props  every label is the button's whole name
+ * open: { label: string, onClick: () => void }, action: { label: string, icon: string, onClick: () => void, busy?: boolean } }} props  every label is the button's whole name
  */
 export function LeadCard({ icon, label, name, facts, aside, failed = false, progress = null, open, action }) {
   const line = [facts, aside].filter(Boolean).join(' · ');
@@ -68,9 +53,8 @@ export function LeadCard({ icon, label, name, facts, aside, failed = false, prog
 }
 
 /**
- * A door: a card that opens a place. `icon` a UiIcon name (a place's own: letters, bible, answers ...), `label` the small
- * letterspaced line, `name`, and `line`, one italic line. Without label and line it is the slim one (Scripture Web).
- * Anything else (data-*, pointer handlers, a ref through `btnRef`) lands on the button.
+ * A card that opens a place. `icon`: a UiIcon name; `label`: the small line over `name`; `line`: one italic line.
+ * Without label and line it is the slim one. Anything else (data-*, handlers, `btnRef`) lands on the button.
  * @param {{ icon: string, label?: any, name: any, line?: any, onClick: () => void, btnRef?: any, className?: string, [k: string]: any }} props
  */
 export function DoorCard({ icon, label, name, line, onClick, btnRef, className = '', ...rest }) {
@@ -87,10 +71,11 @@ export function DoorCard({ icon, label, name, line, onClick, btnRef, className =
   );
 }
 
-/** The 12 px gold section label, with an optional aside: a muted count, or a gold link when `onAside` is given.
- * `asideLabel` names the link when several on a screen read the same ("See all" -> "See all liked songs");
- * `asideLive` announces a count that changes as the reader types (a Find box's results).
- * @param {{ children: any, aside?: any, onAside?: () => void, asideLabel?: string, asideLive?: boolean, id?: string }} props */
+/**
+ * The gold section label, with an aside: a muted count, or a link when `onAside` is given. `asideLabel` names the link
+ * where several read the same; `asideLive` announces a count that changes while typing.
+ * @param {{ children: any, aside?: any, onAside?: () => void, asideLabel?: string, asideLive?: boolean, id?: string }} props
+ */
 export function SectionLabel({ children, aside, onAside, asideLabel, asideLive = false, id }) {
   if (aside == null) return <h2 className="ui-label" id={id}>{children}</h2>;
   return (
@@ -101,9 +86,11 @@ export function SectionLabel({ children, aside, onAside, asideLabel, asideLive =
   );
 }
 
-/** One surface card holding rows, with its section label above. `inset`: a group inside a card or sheet. `numbers`: the
- * highest `num` its rows wear, which sets how wide the number column is.
- * @param {{ label?: any, aside?: any, onAside?: () => void, asideLabel?: string, inset?: boolean, children: any, className?: string, ariaLabel?: string, numbers?: number }} props */
+/**
+ * One card with rows, its section label above. `inset`: inside a card or sheet. `numbers`: the highest `num` of its
+ * rows, which sets the column's width.
+ * @param {{ label?: any, aside?: any, onAside?: () => void, asideLabel?: string, inset?: boolean, children: any, className?: string, ariaLabel?: string, numbers?: number }} props
+ */
 export function ListGroup({ label, aside, onAside, asideLabel, inset = false, children, className = '', ariaLabel, numbers = 0 }) {
   const labelId = React.useId();
   return (
@@ -116,32 +103,32 @@ export function ListGroup({ label, aside, onAside, asideLabel, inset = false, ch
 }
 
 /**
- * A list row: leading thing, title, one meta line, at most one state mark, one menu.
- *   icon     a UiIcon name, a thin gold line icon; or `lead` (any node: a cover, a play button) in its place
- *   value    a short value at the right ("2", "NKJV")
- *   mark     ONE state: { label, icon? } ("On this phone"), or { tick: true, label } (a round tick, named by label)
- *   menu     ONE menu: { label, onClick }; with a menu the row's own tap is a separate button beside it
- *   onClick  the row opens something: it is a button, with a chevron unless `chevron={false}` or it has a menu
- *   one      a one-line row (54 px); `noLead` drops the leading slot (the hairline then starts at the padding)
- *   switchOn a switch row (true / false): the row is one button, role="switch", the switch drawn where the chevron goes
- *   star     the row's one button besides its menu (rule 12): { on, label, onClick }, a Save star (listen.html au-coll)
- *   remove   a visible × in the menu's place (Recently played, au-root): { label, onClick }
- *   over     a small line above the title ("From the letter" over the letter's name, au-song)
- *   num      its place in a contents list, in gold down the left edge ('' holds the column for a row without one); numLabel
- *            says what is counted to a screen reader ("Letter"). Its ListGroup takes `numbers`, the highest one.
- *   place    what the reader's place in the list is kept by (utils/scroll-place.js PLACES), or null for none: the title
- *            and its number, unless the title is not plain words or the list puts what he opens at its top
+ * A row:
+ * icon a UiIcon name; or `lead` (any node: a cover, a play button) in its place
+ * value a short value at the right ("2", "NKJV")
+ * mark ONE state: { label, icon? }, or { tick: true, label } (a round tick, named by label)
+ * menu ONE menu: { label, onClick }; the row's own tap is then a separate button beside it
+ * onClick opens something: a button, with a chevron unless `chevron={false}` or it has a menu
+ * one a one-line row; `noLead` drops the leading slot
+ * switchOn a switch row (true / false): the whole row is one role="switch"
+ * star its one button besides the menu: { on, label, onClick }
+ * remove a × in the menu's place: { label, onClick }
+ * over a small line above the title
+ * num its place in a contents list ('' holds the column for a row without one); numLabel says what is counted
+ * ("Letter") place what the reader's place in the list is kept by (utils/scroll-place.js PLACES), or null: the title
+ * and its number,
+ *          unless the title isn't plain words or the list puts what he opens at its top
  * @param {{ icon?: string, lead?: any, over?: any, title: any, meta?: any, value?: any,
- *   mark?: { label: string, icon?: string, tick?: boolean } | null, menu?: { label: string, onClick: () => void } | null,
- *   star?: { on: boolean, label: string, onClick: () => void } | null, remove?: { label: string, onClick: () => void } | null, switchOn?: boolean,
- *   onClick?: (e?: any) => void, chevron?: boolean, one?: boolean, noLead?: boolean, ariaLabel?: string, className?: string,
- *   current?: boolean, expanded?: boolean, num?: any, numLabel?: string, place?: string | null }} props  (expanded: the row shows or hides a list under it, aria-expanded)
+ * mark?: { label: string, icon?: string, tick?: boolean } | null, menu?: { label: string, onClick: () => void } | null,
+ * star?: { on: boolean, label: string, onClick: () => void } | null, remove?: { label: string, onClick: () => void } | null, switchOn?: boolean,
+ * onClick?: (e?: any) => void, chevron?: boolean, one?: boolean, noLead?: boolean, ariaLabel?: string, className?: string,
+ * current?: boolean, expanded?: boolean, num?: any, numLabel?: string, place?: string | null }} props  (expanded: the row shows or hides a list under it, aria-expanded)
  */
 export function ListRow({ icon, lead, over, title, meta, value, mark = null, menu = null, star = null, remove = null, switchOn, onClick, chevron,
   one = false, noLead = false, ariaLabel, className = '', current = false, expanded = undefined, num, numLabel = '', place = typeof title === 'string' ? (num ? num + '|' : '') + title : null }) {
   const leading = noLead ? null : (lead || (icon ? <span className="ui-row-lead" aria-hidden="true"><UiIcon name={icon} /></span> : null));
   const showChev = chevron === undefined ? !!onClick && !menu && !remove : chevron;
-  // Fix list 28: a Play lead is a button of its own, so with a tappable row it sits beside the row's button, never in it.
+  // A Play lead is a button, so it sits beside the row's button, never in it.
   const split = !!onClick && !!lead && !noLead && /** @type {any} */ (lead).type === RowPlay;
   const body = (
     <>
@@ -160,7 +147,7 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
           ? <span className="ui-row-mark is-tick" role="img" aria-label={mark.label}><UiIcon name="check" size="sm" /></span>
           : <span className="ui-row-mark">{mark.icon ? <UiIcon name={mark.icon} size="sm" /> : null}{mark.label}</span>
       ) : null}
-      {/* intuit-fix #64: a row that opens a list under itself wears ⌄ (turned up while open); › is "goes to a page" */}
+      {/* a row that opens a list under itself has ⌄; › goes to a page */}
       {showChev ? (expanded === undefined ? <UiIcon name="chev" className="ui-row-chev" /> : <UiIcon name="down" className={cx('ui-row-chev', 'is-expander', expanded && 'is-open')} />) : null}
     </>
   );
@@ -214,8 +201,8 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
 }
 
 /**
- * A row that goes somewhere, its name wrapping rather than cut: in the app (`onClick`, a chevron) or out to a web page
- * (`href`, the out arrow, opened in the browser). Which one follows the real target, never the label.
+ * A row that goes somewhere, its name wrapping rather than cut: in the app (`onClick`, a chevron) or to a web page
+ * (`href`, the out arrow).
  * @param {{ title: any, href?: string, onClick?: () => void, className?: string }} props
  */
 export function ListLink({ title, href, onClick, className = '' }) {
@@ -233,8 +220,10 @@ export function ListLink({ title, href, onClick, className = '' }) {
   return <button type="button" className={cls} onClick={onClick}>{body}</button>;
 }
 
-/** A row's round play button, for `lead` (it is the row's one button besides its menu).
- * @param {{ label: string, onClick: () => void, playing?: boolean }} props */
+/**
+ * A row's round play button, for `lead`.
+ * @param {{ label: string, onClick: () => void, playing?: boolean }} props
+ */
 export function RowPlay({ label, onClick, playing = false }) {
   return (
     <button type="button" className={cx('ui-row-lead is-play', playing && 'is-playing')} onClick={(e) => { e.stopPropagation(); onClick(); }} aria-label={label}>
@@ -244,10 +233,10 @@ export function RowPlay({ label, onClick, playing = false }) {
 }
 
 /**
- * The three buttons. kind: 'primary' (filled, ONE a screen), 'secondary' (the outline), 'text' (gold words, no box).
- * `small` is 40 px; `danger` only for destroying something; words, never a cross and a tick.
+ * kind: 'primary' (filled, ONE a screen), 'secondary' (the outline), 'text' (gold words). `small`: 40 px; `danger`:
+ * only for destroying something.
  * @param {{ kind?: 'primary' | 'secondary' | 'text', small?: boolean, danger?: boolean, wide?: boolean, icon?: string,
- *   children: any, onClick?: (e?: any) => void, disabled?: boolean, type?: 'button' | 'submit', ariaLabel?: string, className?: string }} props
+ * children: any, onClick?: (e?: any) => void, disabled?: boolean, type?: 'button' | 'submit', ariaLabel?: string, className?: string }} props
  */
 export function UiButton({ kind = 'secondary', small = false, danger = false, wide = false, icon, children, onClick, disabled = false,
   type = 'button', ariaLabel, className = '' }) {
@@ -260,9 +249,10 @@ export function UiButton({ kind = 'secondary', small = false, danger = false, wi
   );
 }
 
-/** A chip: a 38 px outline; `on` is the selected (soft gold) state, announced as a switch's On or Off (lw-check-7: TalkBack
- *  says an aria-pressed button's state on no focus, "Green, Switch" either way).
- * @param {{ on?: boolean, label?: string, children: any, onClick: () => void }} props */
+/**
+ * `on` is the selected state, announced as a switch: TalkBack doesn't say aria-pressed.
+ * @param {{ on?: boolean, label?: string, children: any, onClick: () => void }} props
+ */
 export function Chip({ on = false, label, children, onClick }) {
   return (
     <button type="button" className="ui-chip" role="switch" aria-checked={on} aria-label={label} onClick={onClick}>
@@ -271,8 +261,10 @@ export function Chip({ on = false, label, children, onClick }) {
   );
 }
 
-/** The segmented control: one radio group, 2-4 items, sentence case. Arrows move and pick.
- * @param {{ label: string, options: Array<{ id: string, label: any }>, value: string, onChange: (id: string) => void, className?: string }} props */
+/**
+ * One radio group of 2-4 items; arrows move and pick.
+ * @param {{ label: string, options: Array<{ id: string, label: any }>, value: string, onChange: (id: string) => void, className?: string }} props
+ */
 export function Segmented({ label, options, value, onChange, className = '' }) {
   /** @param {any} e */
   const onKey = (e) => {
@@ -296,8 +288,7 @@ export function Segmented({ label, options, value, onChange, className = '' }) {
 }
 
 /**
- * A tool that says what it is set to (rule 14), in gold with a down chevron: "Newest first", the sort above a list.
- * It is always named "name: value" for a screen reader.
+ * A tool that says what it is set to ("Newest first"); to a screen reader always "name: value".
  * @param {{ name: string, value: any, onClick: () => void }} props
  */
 export function ValueTool({ name, value, onClick }) {
@@ -310,7 +301,7 @@ export function ValueTool({ name, value, onClick }) {
 }
 
 /**
- * The empty state (rule 15): a title, ONE sentence on how it fills, ONE button that goes there.
+ * A title, ONE sentence on how it fills, ONE button that goes there.
  * @param {{ icon?: string, title: any, text?: any, action?: { label: string, onClick: () => void, icon?: string, kind?: 'primary' | 'secondary' } | null }} props
  */
 export function EmptyState({ icon = 'info', title, text, action = null }) {
@@ -325,13 +316,11 @@ export function EmptyState({ icon = 'info', title, text, action = null }) {
 }
 
 /**
- * The one notice style (mock/v2 settings.html, screen sy-notices): a surface card with an icon chip, a title and one or
- * two lines, its actions under them, and a dismiss cross only when it can be put away. tone 'danger' (a save failed:
- * a red edge, announced at once), 'warn' (running low: amber edge), 'info' (plain). `inline` puts one action at the right
- * of a one-line notice ("Retry").
+ * A card with an icon, a title, a line or two, its actions, and a cross only when it can be put away. tone 'danger'
+ * (announced at once), 'warn', 'info'. `inline`: one action at the right of a one-line notice ("Retry").
  * @param {{ tone?: 'info' | 'warn' | 'danger', icon?: string, title: any, text?: any,
- *   actions?: Array<{ label: string, onClick: () => void, kind?: 'primary' | 'secondary' | 'text', className?: string }>,
- *   onDismiss?: () => void, inline?: boolean, className?: string }} props
+ * actions?: Array<{ label: string, onClick: () => void, kind?: 'primary' | 'secondary' | 'text', className?: string }>,
+ * onDismiss?: () => void, inline?: boolean, className?: string }} props
  */
 export function Notice({ tone = 'info', icon, title, text, actions = [], onDismiss, inline = false, className = '' }) {
   const glyph = icon || (tone === 'info' ? 'info' : 'data');
@@ -358,9 +347,8 @@ export function Notice({ tone = 'info', icon, title, text, actions = [], onDismi
 }
 
 /**
- * The top of a contents page, one for all of them: the small gold label, the name, one italic line, then whatever the page
- * plays or picks (`children`: Listen, Play all, the translation), closed by Home's rule. Home's light stands behind it.
- * The page hands its name to the bar too (utility.heroTitle), where it fades in once this one has scrolled away.
+ * The top of a contents page: the label, the name, one italic line, then what it plays or picks (`children`). It hands
+ * its name to the bar (utility.heroTitle), where it shows once this has scrolled away.
  * @param {{ label: any, title: any, line?: any, children?: any }} props
  */
 export function ContentsHero({ label, title, line, children }) {
@@ -376,8 +364,8 @@ export function ContentsHero({ label, title, line, children }) {
 }
 
 /**
- * Where the reader is in this place, under a contents page's hero: "Continue" (left open) or "Up next", the name and one
- * line of facts. A page nothing has been read in shows none: its first row says the same.
+ * Under it: "Continue" or "Up next", the name and a line of facts. None where nothing has been read: the first row says
+ * the same.
  * @param {{ step: string, title: any, meta?: any, onClick: () => void }} props
  */
 export function NextCard({ step, title, meta, onClick }) {
@@ -394,10 +382,8 @@ export function NextCard({ step, title, meta, onClick }) {
 }
 
 /**
- * A contents page's hero heading (.sty-hero h1) that shrinks to fit its widest word, whole (lw-ui-15): at 300 % in
- * Android's serif 'Volumes' and 'Matthew' were wider than a 411 px phone and broke mid-word. The scale lands in
- * --hero-fit (app.css multiplies --ts-display by it) and is 1 wherever the word fits, so 100 % is untouched. It is
- * measured again when the heading's box changes size (a text-size or width change) and once the fonts are ready.
+ * A heading that shrinks until its widest word fits whole, at large text. The scale is --hero-fit (app.css), 1 where it
+ * fits; measured again when its box changes and once the fonts are there.
  * @param {{ children: any }} props
  */
 export function HeroTitle({ children }) {
@@ -410,7 +396,7 @@ export function HeroTitle({ children }) {
       raf = 0;
       if (!live || !el.isConnected) return;
       const next = measureFitScale(el, fit);
-      // a step under half a percent is glyph rounding, not a change: skipping it keeps a resize from creeping
+      // under half a percent is rounding, and would creep
       if (next === fit || (next !== 1 && Math.abs(next - fit) < 0.005)) return;
       fit = next;
       if (next === 1) el.style.removeProperty('--hero-fit'); else el.style.setProperty('--hero-fit', String(next));

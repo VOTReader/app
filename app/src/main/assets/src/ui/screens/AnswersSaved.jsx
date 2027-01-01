@@ -1,17 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AnswersSaved — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Saved answers (route answers-saved; AOGCG final design O5): the reader's
-   highlights and notes in Answers, one section per topic in the site's
-   order, each in reading order: the marked words (three lines at most),
-   a note's own words under them, then where the words come from (the
-   source line that closes the passage, as a search hit names it). A tap
-   opens the topic on that paragraph with the pulse; Back returns here.
-
-   It reads AnnotationStore and NoteStore live (useAnswersSaved), so a mark
-   made or removed elsewhere is here at once. Everything stays on the
-   device: these are the reader's own marks, listed, never sent.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Saved answers: his marks and notes in Answers, by topic in the site's order: the marked words, a note's own, and
+   where they come from. A tap opens the topic there; Back returns here. Live from the stores (useAnswersSaved). */
 
 import { answersSavedSum, answersParaSource, answersIsTopicKey } from '../../utils/answers-extras.js';
 import { answersHitSource, answersOpenablePool } from '../../utils/answers-browse.js';
@@ -27,8 +15,8 @@ import { ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
 import { BarAction } from '../components/RootNav.jsx';
 import { AnsRow, LeadTitle, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { byHand } from '../../utils/device-word.js';
-/* Fix list 7: copy inside the tap (copyNow) and say how it went; the words wear one pair of quotes, as the list
-   shows them, also where the marked text has its own (utils/share-ending.js). */
+/* Copied inside the tap (copyNow), and how it went is said; one pair of quotes, also where the words have their own
+   (utils/share-ending.js). */
 function copyWords(/** @type {string} */ text) {
   const say = (/** @type {string} */ m) => {
     const show = /** @type {any} */ (globalThis).showToast;

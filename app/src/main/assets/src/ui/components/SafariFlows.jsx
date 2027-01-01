@@ -1,14 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SafariFlows — W2.7e Safari-specific storage modals
-   ═══════════════════════════════════════════════════════════════════════
-   Two components:
-   1. Safari7DayModal — fires on the first data-creating gesture in a
-      Safari tab, or straight after it (a plan, a link, a star: they save first),
-      until the reader answers it (newcomer 2026-11-27: the answer is stored; it
-      no longer returns every session). Warns about 7-day eviction.
-   2. IosPwaWelcomeCard — shows on boot in iOS PWA with empty storage.
-      Guides user to import data from Safari.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Safari7DayModal: in a Safari tab, at the first thing made there, until he answers: Safari clears a site's data after
+   seven days.
+   IosPwaWelcomeCard: the Home Screen app with an empty library: how to bring it over from Safari. */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { phoneIsEmpty } from '../../utils/phone-empty.js';
@@ -26,8 +18,7 @@ export function Safari7DayModal() {
 
   useModalRegistry({ id: 'safari-7day-modal', dismiss: _dismiss, active: visible && !steps });
 
-  /* Back or Escape: this session only. The two buttons are the reader's answer and outlast it (newcomer,
-     2026-11-27): "Don’t ask again" for good, "Not now" for a while (storage-health's SAFARI_REST_DAYS). */
+  /* Back or Escape: this session only. The buttons last: "Don’t ask again" for good, "Not now" for SAFARI_REST_DAYS. */
   function _dismiss() {
     StorageHealth.dismissScenario('safari-7day');
   }
@@ -82,15 +73,8 @@ function _rememberWelcomed() {
 }
 
 /**
- * Full-screen welcome card for iOS PWA with empty storage.
- * Shows once — gated by its own localStorage key, WELCOMED_KEY.
- *
- * W13 (sweep 2026-10-13): it was gated on StateStore.get('ios-pwa-welcomed'),
- * but StateStore.get() takes no key and returns the whole vot-state (always
- * truthy), so the card never showed; and StateStore.set('ios-pwa-welcomed',
- * true) replaces the whole vot-state, so fixing only the guard would have
- * turned the reader's tabs, settings and read marks into a string.
- *
+ * Shown once, by a localStorage key of its own (WELCOMED_KEY). Not StateStore: it takes no key, and set() would replace
+ * the whole vot-state.
  * @param {{ onBringOver: () => void }} props  opens Settings, Your data, where Restore from a backup is
  */
 export function IosPwaWelcomeCard({ onBringOver }) {

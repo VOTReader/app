@@ -1,26 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   ModeToggle — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The "Study Notes" control on the Matthew Study Bible: PDF | Inline | Off.
-
-   THREE SEGMENTS, ALWAYS ON SCREEN, ONE PRESSED (Corbin, 2026-09-11, via the
-   Orchestrator). This used to be one button whose label was the CURRENT mode
-   — it read "PDF" while you were in PDF mode and tapping it took you to
-   Inline; hidden, it collapsed to a single "Show". On a touch screen there is
-   no tooltip to explain that, and the 17:5x audit found it the one either-or
-   control in the app that shows one label. Now the control is the same grammar
-   the Scripture Web's "Scripture | My web" pair uses: every view is named, the
-   pressed one (aria-checked, the gold fill) is where the reader IS, and each
-   segment names a VIEW — never an action like Show or Hide — and keeps the glyph
-   the old pill drew for it (lines, pen, circle-slash; app.css sizes .mode-btn svg
-   and lifts its opacity on the pressed one; aria-hidden, so a screen reader hears the
-   label and never an unlabelled image before it). Tapping a view while
-   the notes are hidden turns them on in that view; Off hides them; tapping the
-   pressed segment does nothing.
-
-   `mode` ('pdf' | 'inline') and `showStudy` are per-tab fields (hooks/use-tabs)
-   — the two callbacks write them; this component holds no state of its own.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* "Study Notes" on the Matthew Study Bible: PDF | Inline | Off. Three segments, each a VIEW and never an action, the
+   pressed one being where he is. A view tapped while the notes are off turns them on. `mode` ('pdf' | 'inline') and
+   `showStudy` are the tab's
+   (hooks/use-tabs). */
 
 import { Segmented } from './UiParts.jsx';
 import { SelectSheet } from './SelectField.jsx';
@@ -47,10 +28,7 @@ function studyView({ mode, onChange, showStudy, onShowStudyChange }) {
   return { current, pick };
 }
 
-/**
- * The same choice from the ⋯ menu, "Study notes, In the text": the switch stands under the chapter's title, and the pill
- * it replaced was in reach all the way down (12-22).
- */
+/** The same choice in the ⋯ menu, as the switch stands at the top of the page. */
 export function StudyNotesMenu(props) {
   const [open, setOpen] = React.useState(false);
   const active = usePageActive();   // the chapters beside it on the strip are drawn too, and offer nothing
@@ -76,12 +54,9 @@ export function ModeToggle(props) {
 /* ═══════════════════════════════════════════════════════════════
    INLINE NOTES COMPONENT
 ═══════════════════════════════════════════════════════════════ */
-// Commentary cites (non-lookup scripture notes) may embed inline refs like
-// "(Matthew 11:14)". Detect Book-Ch:Vs patterns and style them gold.
-// `onRef`: they are gold in the class every tappable reference has, and did
-// nothing when tapped; handed a way to open one, each is a tap target, as in
-// render-text.jsx (reading-flow hunt, 2026-11-04).
-// `onStudy`: a study the note names ("See online: ...") is in the app, and opens here (utils/study-links.js).
+// References inside a commentary note, in gold. `onRef`: each opens its verse, as in render-text.jsx; `onStudy`: a
+// study the note names opens here
+// (utils/study-links.js).
 export function renderCommentaryCite(text, onRef = null, onStudy = null) {
   if (!text) return text;
   const study = onStudy ? studyNamedIn(text) : null;
@@ -92,10 +67,8 @@ export function renderCommentaryCite(text, onRef = null, onStudy = null) {
       text.slice(study.from + study.name.length),
     ];
   }
-  // Matches "Matthew 11:14", "1 John 2:15-17", "Psalm 22:1", "Revelation 21:9, 22:17", etc.
-  // The tail takes a range or a comma's verse (or chapter:verse), never the number a
-  // following book starts with: the old [-,\s\d]+ read "Ephesians 1:22, 1" and left
-  // "Corinthians 12:13" (and dropped ":17" from "21:9, 22:17").
+  // "Matthew 11:14", "1 John 2:15-17", "Revelation 21:9, 22:17". The tail takes a range or a comma's verse, never the
+  // number the next book starts with ("Ephesians 1:22, 1 Corinthians 12:13").
   const rx = /\b((?:[123]\s)?[A-Z][a-z]+(?:\s+[A-Za-z]+)*\s+\d+:\d+(?:\s*[-–]\s*\d+(?::\d+)?|\s*,\s*\d+(?::\d+)?(?!\s*[A-Za-z\d]))*)/g;
   const parts = [];
   let last = 0,m;

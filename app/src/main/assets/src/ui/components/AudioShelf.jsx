@@ -1,10 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AudioShelf — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   What the Listening Library's screens say about a recording: its name, its
-   source and reader, when it was played, what is left of it, and whether its
-   words can be opened.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* What the listening screens say about a recording: its name, source and reader, when it was played, what is left, and
+   whether its words can be opened. */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -29,10 +24,7 @@ export function readingPace() {
 export function audioPositionsStore() { return /** @type {any} */ (globalThis).AudioPositionsStore || null; }
 
 /**
- * Re-render a listening surface when the per-recording positions change, so a
- * row's "left" figure is never a stale number from the last time it mounted.
- * A harness without bundle-b subscribes to nothing and renders no figures.
- *
+ * Draws again when a place in a recording changes, so "left" is never an old number.
  * @returns {void}
  */
 export function useAudioPositions() {
@@ -41,13 +33,7 @@ export function useAudioPositions() {
 }
 
 /**
- * What the positions store has to say about one recording: "2:10 left", a
- * finished mark, or '' when it has nothing worth showing.
- *
- * A LENGTH IS REQUIRED. Without it "left" would be a guess, so a record whose
- * duration never arrived stays silent rather than inventing a number — the row
- * keeps whatever it showed before.
- *
+ * "2:10 left", a finished mark, or '' where there is nothing to say. Never without a length: it would be a guess.
  * @param {any} track - a Track-shaped object or its release URL
  * @returns {string}
  */
@@ -56,17 +42,14 @@ export function remainingLabel(track) {
   if (!store || typeof store.getPosition !== 'function') return '';
   const saved = store.getPosition(track);
   if (!saved || !(saved.d > 0) || !(saved.t > 0)) return '';
-  // Same threshold the player refuses to resume past — a row must not promise
-  // "0:04 left" for a tap that will restart the recording from the top.
+  // the player's own limit: past it a tap starts from the top
   if (saved.t >= saved.d * AUDIO_RESUME_END_FRACTION) return 'Finished';
   return formatClock((saved.d - saved.t) / readingPace()) + ' left';
 }
 
 /**
- * The same figure for a whole rendition — one row, but a multi-part letter is
- * several recordings. The FIRST remembered part is where the reader is: parts
- * played through to their end have their records deleted as they finish.
- *
+ * For a whole reading of several parts: the FIRST remembered part is where he is, as a finished part's record is
+ * deleted.
  * @param {any[] | null | undefined} tracks
  * @returns {string}
  */
@@ -83,8 +66,9 @@ export function renditionRemainingLabel(tracks) {
 export function trackName(track) { return psalmName(track && track.title) || 'Untitled recording'; }
 
 /**
- * A Bible chapter's heading ("The Fall"), or ''. The recordings have one Matthew and the app two: Timothy's reads the
- * Study Bible's, every other the Bible's ('matthew-plain'), as use-audio-follow.js opens them.
+ * A chapter's heading ("The Fall"), or ''. There are two Matthews: Timothy's recording reads the Study Bible's, every
+ * other the Bible's
+ * ('matthew-plain'), as use-audio-follow.js opens them.
  * @param {any} track @returns {string}
  */
 export function chapterTitleOf(track) {
@@ -95,12 +79,15 @@ export function chapterTitleOf(track) {
   return chapterHeading(book === 'matthew' && !key.startsWith(STUDY_BIBLE_VOL) ? 'matthew-plain' : book, m[1]);
 }
 
-/** "KJV · BRM · Chapter 3 · The Fall" (U04.6: a chapter carries its title in audio lists too). @param {any} track @returns {string} */
+/** "KJV · BRM · Chapter 3 · The Fall" @param {any} track @returns {string} */
 export function trackMeta(track) {
   return [track && track.sub, track && track.partLabel, chapterTitleOf(track)].filter(Boolean).join(' · ') || 'The Volumes of Truth';
 }
 
-/** What a search matches: the row's words, its reader by the name the row shows (fix list 8), never the reader's code. @param {any} track @returns {string} */
+/**
+ * What a search matches: the row's words and the reader's name as shown, never the code. @param {any} track @returns
+ * {string}
+ */
 export function trackSearchText(track) {
   return [trackName(track), track && track.sub, track && track.partLabel, readerName(track && track.readerCode)]
     .filter(Boolean).join(' ').toLocaleLowerCase();
@@ -121,27 +108,15 @@ export function relativePlayedAt(stamp) {
 }
 
 /**
- * A text destination exists for a VOT collection track whose collection
- * declares a letter screen, and (since the 2026-08-09 desk-title jump) for
- * any Bible-edition track — those open the playing book's chapter in the
- * reader. Range compilations (key null)
- * still have none — without this test the Text icon / desk title renders a
- * tap that silently does nothing. A study recording (study:<chapterId>) is
- * the study chapter LetterView renders in studyMode — screen-routes'
- * _openAudioText has the arm; the two must agree (ruling (4), 2026-09-11).
- *
+ * Is there a page to open: a letter's, for a collection with a screen for them, a Bible's chapter, or a study's.
+ * Without one a tap would do nothing. Must agree with _openAudioText in screen-routes.
  * @param {any} track
  * @returns {boolean}
  */
 /**
- * The "volKey:id" of the text a track is a reading OF. A keyed track is its own
- * key. A WTLB compilation (key null: one file, many letters, 2026-09-20) is the
- * letter under the clock while it is the loaded track, else the section's first
- * letter (AudioPlayer.sectionLetterKeyAt / sectionOpeningKey); null until its
- * timings land, which keeps the tap inert exactly as it was.
- * A SONG (`song:<id>`, 2026-09-25) is not a reading of anything: its text is
- * the letter it was made from, when the catalog links it with medium or high
- * confidence (README §1.4), else it has none — never the song key itself.
+ * The "volKey:id" of the text it reads: its own key; for a compilation the letter under the clock while it is loaded,
+ * else its section's first (null until the timings are here); for a song the letter it was made from, if the catalog is
+ * sure enough, never the song's own key.
  * @param {any} track
  * @returns {string | null}
  */

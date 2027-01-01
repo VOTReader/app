@@ -1,28 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   NoteCard: what opens when a number or a reference is tapped
-   ═══════════════════════════════════════════════════════════════════════
-   One card for every note the app has: a letter's and a study's footnotes,
-   a Bible reference in a letter, an entry, an Answers topic or the Matthew
-   study. (Until 2026-12-22 four sheets drew these, each its own way, over
-   a blurred page.) The list at a page's end opens its notes in place, from
-   the same parts (NoteParts.jsx).
-
-     3  John 14:15-17  NKJV                      ×
-     ¹⁵“If you love Me, keep My commandments. …
-     ─────────────────────────────────────────────
-       Read chapter      Compare     Scripture Web
-
-   The head says what it is, the words come next in the reading face, and
-   what can be done with them is one quiet row that stays at the card's foot
-   while long words scroll above it. A cite of several passages lists each
-   under its own name, which opens its chapter. A note about a letter names
-   the letter, and quotes the passage its link points at.
-
-   The page behind is neither dimmed nor stopped; how the two live together
-   (the lit number, the glide, putting it away) is hooks/use-note-place.js.
-   It floats on <body>, not in the page: the strip the pages turn on moves
-   by transform, and a fixed box inside it would move along.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* What opens when a number or a reference is tapped: one card for every note the app has. The list at a page's end
+   opens its notes in place, from the same parts (NoteParts.jsx).
+   3 John 14:15-17 NKJV ×
+   ¹⁵“If you love Me, keep My commandments. …
+   Read chapter Compare Scripture Web
+   The quiet row stays at the card's foot while long words scroll. A cite of several passages lists each under its own
+   name. The page behind is neither dimmed nor stopped: hooks/use-note-place.js. It floats on <body>, as a fixed box in
+   the strip of pages would move with it. */
 
 import { inertAttr } from '../../utils/inert-attr.js';
 import { useNotePlace, bringToMiddle, rowOfNote } from '../../hooks/use-note-place.js';
@@ -112,8 +95,10 @@ export function NoteCard({ id, item, footnotes = null, lookup, onClose, onInAppL
   const cardRef = useFocusTrap(open, { modal: false });   // the page stays live: focus only comes back from it
   useModalRegistry({ id, dismiss: onClose, active: open });
   useNotePlace({ item, cardRef, rail, onClose });
-  /** What had focus when the card opened: the number. The card stands after the page, at the end of the document, so Tab
-   *  past its last button left the app and Shift+Tab before its first went to the page's end; both go to the number. */
+  /**
+   * What had the focus: the number. The card stands at the document's end, so Tab past its last button, and Shift+Tab
+   * before its first, go back to the number.
+   */
   const fromRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const stopsOf = (/** @type {HTMLElement} */ card) => /** @type {HTMLElement[]} */ ([...card.querySelectorAll(FOCUSABLE_SELECTOR)]).filter((el) => isShown(el, card));
   const onTab = (/** @type {any} */ e) => {

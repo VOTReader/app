@@ -1,31 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AnswersHome — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The Answers Only God Can Give landing (route answers-home; AOGCG final
-   design f01, f02, f05, f06), top to bottom:
-
-     the contents pages' hero (Topics & Doctrines, the title, the site's
-     tagline); "Start with a question" with the search field, the question
-     chips, "More questions" and "Surprise me"; the reading path (Start here
-     or Continue in the site's order, kept on this device); then Contents | A–Z.
-
-   Contents is the site's own sidebar in its order (the Main Page is the
-   Start here card above it, not a row again: ANS1): the Ten Commandments, Other Topics (its page outside the menu last), the twelve
-   numbered "Thus Says The Lord..." groups with our short names, the False
-   Doctrines index, then Charts & videos and the credit. A query of two or
-   more characters replaces everything under the field with the results,
-   grouped by topic, in the main search engine's order once its index is
-   ready (search200 h8: it put the right topic first twice as often as the
-   box's own matcher, utils/answers-ranked.js); before that, title matches
-   first, then the site's order (U2: no list is sorted by how much a topic
-   says).
-
-   The landing keeps its query, its tab and its open sheet with the app's tab,
-   so Back from a topic returns to the same results, list or sheet (U5), and
-   so does a reload; entering from the Home card clears it (resetAnswersLanding). The route
-   hands `entries` (ANSWERS, the Main Page included) once the lazy corpus has
-   landed, null before: the head, title and ask paint at once.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The landing of Answers Only God Can Give: "Start with a question" with its field, a few questions and "Surprise me";
+   the reading path (Start here, or Continue); then the site's own sidebar in its order, or A–Z. The Main Page is the
+   Start here card, not a row again.
+   Two letters typed replace all that with the results by topic, in the order of the main search once its index is ready
+   (utils/answers-ranked.js), before that title matches first, then the site's order.
+   Query, tab and open sheet are kept with the app's tab, so Back from a topic and a reload find them; entering from
+   Home clears them (resetAnswersLanding). `entries` is null until the file is here: the head and the field are drawn at
+   once. */
 
 import { ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID, answersShortTitle } from '../../utils/answers-shelves.js';
 import { ANSWERS_SIDEBAR, ANSWERS_FD_INDEX_ID, ANSWERS_FD_INDEX_TEXT, answersSiteOrder } from '../../utils/answers-site.js';
@@ -51,37 +31,36 @@ import { keepView, tabOnScreen, viewOf } from '../../utils/tab-view.js';
 
 /** @typedef {{ kind: 'cmd', n: number } | { kind: 'more' } | { kind: 'about' } | null} AnswersSheetState */
 
-/* 0125: what the landing shows (the question, A–Z, the open group, a sheet; azFrom: the scroll A–Z was entered from), so
-   Back from a topic finds it as it was left. It is the tab's (utils/tab-view.js): a reload and another tab find it too.
-   carried: the words Search handed over, null when it was not opened from there. byBox: the words the box answered by
-   itself, the engine not ready yet. */
+/* What is kept (utils/tab-view.js): the question, A–Z (azFrom: where the page stood when it was entered), the open
+   group, a sheet.
+   carried: the words Search handed over, or null. byBox: the words the box answered itself, the engine not being ready. */
 const PLAIN = { query: '', tab: 'contents', sheet: /** @type {AnswersSheetState} */ (null), all: false, open: /** @type {string | null} */ (null), azFrom: 0, carried: /** @type {string | null} */ (null), byBox: '' };
 /** @returns {typeof PLAIN} */
 const landing = () => ({ ...PLAIN, ...viewOf('answers-home') });
 /** @param {Partial<typeof PLAIN>} patch */
 const keepLanding = (patch) => keepView('answers-home', { ...landing(), ...patch });
-/** How far down it stood, for Back from a topic: known before the lists are drawn. After a reload the app's own scroll memory knows. */
+/** How far down it stood, for Back from a topic, known before the lists are drawn. */
 let _scroll = { tab: '', top: 0 };
 export function resetAnswersLanding() { keepView('answers-home', null); _scroll = { tab: '', top: 0 }; setAnswersFromSearch(null); }
-/** Search's "Or ask" row: the landing opens holding the words typed in Search, and its Back returns there. @param {string} q */
+/** Search's "Or ask" row: opens with the words typed there, and Back returns there. @param {string} q */
 export function openAnswersLandingFromSearch(q) {
   resetAnswersLanding();
   setAnswersFromSearch(q || '');
   const carried = answersFromSearch() || '';
   keepLanding({ query: carried, carried });
 }
-/** product-3: a topic's "Search everything" link with Search switched off: the landing's own finder holding those
- *  words, Back as any landing visit (not to Search, which is off). @param {string} q */
+/**
+ * A topic's "Search everything" with Search switched off: the landing's own finder with those words. @param {string} q
+ */
 export function openAnswersLandingWith(q) {
   resetAnswersLanding();
   keepLanding({ query: q || '' });
 }
 
-/** Is this one of the settings of Search (and of its recent searches) switched off? They hold for this box as well. */
+/** Is this setting of Search off? They hold for this box too. */
 const isOff = (/** @type {string} */ key) => typeof StateStore !== 'undefined' && StateStore.get().settings?.[key] === false;
 
-/* Recent searches: on this device only (f06c), the last five a reader went on to open. History off keeps and shows none
-   (Settings › History), as in Search. */
+/* The last five he went on to open, on this device only; History off keeps none. */
 const RECENT_KEY = 'vot-answers-recent';
 function readRecent() {
   if (isOff('historyEnabled')) return [];
@@ -96,10 +75,10 @@ function rememberQuery(q) {
   writeRecent([t].concat(readRecent().filter((x) => x.toLowerCase() !== t.toLowerCase())).slice(0, 5));
 }
 
-/** The sentence the question chips finish (U9): the field's placeholder when it fits, else the line above the chips. */
+/** The sentence the questions finish: in the field when it fits, else the line above them. */
 export const ANSWERS_ASK_LEAD = 'What does The Lord say about…';
 
-/** "What does The Lord say about…", or "Search Answers…" when the long words would not fit the field (U9). */
+/** "Search Answers…" when that sentence doesn't fit the field. */
 function usePlaceholder(inputRef) {
   const [ph, setPh] = React.useState(ANSWERS_ASK_LEAD);
   React.useLayoutEffect(() => {
@@ -110,14 +89,14 @@ function usePlaceholder(inputRef) {
       try { ctx = document.createElement('canvas').getContext('2d'); } catch (_e) { ctx = null; }
       if (!ctx) return;
       const cs = getComputedStyle(el);
-      // measure in the placeholder's own face: the landing draws it upright, and italic measured narrower (0125)
+      // measured in the placeholder's own face
       let ps = null;
       try { ps = getComputedStyle(el, '::placeholder'); } catch (_e) { ps = null; }
       const f = ps && ps.fontFamily ? ps : cs;
       ctx.font = [f.fontStyle || 'normal', f.fontWeight || '400', f.fontSize || cs.fontSize, f.fontFamily || cs.fontFamily].join(' ');
       // the whole box less its two lines: Chrome leaves an input's padding out of clientWidth, Safari does not
       const room = el.offsetWidth - 2 - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
-      // 0125: at text 2.0 on 360 px even "Search Answers…" was cut ("Search Answer…"): the last step is "Search…"
+      // at large text on a small phone: only "Search…"
       const ls = parseFloat(f.letterSpacing) || 0;   // 1 px at 30 px text: 15 more px than the canvas says
       if (room > 0) setPh([ANSWERS_ASK_LEAD, 'Search Answers…'].find((t) => ctx.measureText(t).width + ls * t.length <= room) || 'Search…');
     };
@@ -131,9 +110,8 @@ function usePlaceholder(inputRef) {
 }
 
 /**
- * WA1: a pinned jump strip over a list of sections (A-Z letters, Contents parts). The current key only READS the
- * page's scroll (no scrollTop is written here): the last section head at or above the strip's foot. A tapped key
- * holds while the page travels to it, until the reader moves the page.
+ * A strip that jumps to a section (A–Z). Its current key only READS the scroll; a tapped one holds while the page
+ * travels, until the reader moves it.
  */
 function useJumpStrip(rootRef, stripRef, attr, first) {
   const [cur, setCur] = React.useState(first);
@@ -190,7 +168,7 @@ function useJumpStrip(rootRef, stripRef, attr, first) {
   return { cur, atEnd, onStripScroll, jump };
 }
 
-/** f05: every topic by title, under the sticky letter strip; the current letter follows the page. */
+/** Every topic by title, under the strip of letters. */
 function AZPanel({ entries, meta, onOpenTopic }) {
   const groups = React.useMemo(() => answersAZGroups(entries), [entries]);
   const present = new Set(groups.map((g) => g.letter));
@@ -252,7 +230,7 @@ function Results({ entries, results, titleOnly, waits, query, onOpenTopic, onSea
     return (
       <div className="ans-results" role="status">
         <p className="ans-empty">Nothing in Answers for “{q}”.</p>
-        {/* a word spelled almost like a topic comes first; else the way on, where the letters or the Bible may speak of it */}
+        {/* a word spelled almost like a topic first; else where the letters or the Bible may speak of it */}
         {closest}
         {everything}
         {closest ? null : (
@@ -266,16 +244,15 @@ function Results({ entries, results, titleOnly, waits, query, onOpenTopic, onSea
       </div>
     );
   }
-  // What is marked, here and in the topic a tap opens, as Search marks it: the subject as he typed it ("state of the dead"), else its
-  // words without the small ones: every "of" on the page was marked.
+  // What is marked, here and in the topic: the words as he typed them, else without the small ones, or every "of" would
+  // be.
   const words = results ? results.words : [], line = answersFold(q);
   const own = words.length ? typedFind(line.slice(line.indexOf(words[0]), line.lastIndexOf(words[words.length - 1]) + words[words.length - 1].length), markStopWords(/** @type {any} */ (window).VotSearchData)) : null;
   const shown = all ? groups : groups.slice(0, GROUPS_SHOWN);
   const more = groups.length - shown.length;
   const paraText = (g) => (g.first ? g.entry.paragraphs[g.first.index].text : null);
-  // a passage hit opens on its paragraph with find-in-topic preset to the query (U8): the words the hit marked
+  // opens on its paragraph, with find-in-topic set to the words the hit marked
   const open = (g) => { rememberQuery(q); onOpenTopic(g.entry.id, paraText(g), 'Answers', null, own ? { ...own, label: q.trim() } : null); };
-  // WA1 (a-query): "In Answers" and its count as the section head, one card per topic, the way to everything else last
   const sum = loading ? 'Searching…' : answersSearchSum(results);
   const HEAD = 'In Answers' + SEP;
   return (
@@ -310,11 +287,8 @@ function Results({ entries, results, titleOnly, waits, query, onOpenTopic, onSea
 }
 
 /**
- * 0125 B, Browse: one list, one pattern (the hub's comparison with the site, Corbin 11-17 "easily comprehensible ...
- * intuitive"). Start here (the site's Main Page; Continue once a reading path is under way), the Ten Commandments
- * tablets (each opens its sheet, where the commandment's own words live), then the thirteen groups, each opening IN
- * PLACE to its topics' plain names (one open at a time; tap again closes), then the False Doctrines index, Charts
- * and videos, Saved answers. A memo, so typing in the field above never re-renders it.
+ * Start here, the Ten Commandments (each opens its sheet), then the thirteen groups, each opening IN PLACE, one at a
+ * time, then the False Doctrines index, Charts and videos, Saved answers. A memo, so typing above never renders it.
  */
 const Browse = React.memo(/** @param {any} props */ function Browse(props) {
   const { loaded, byId, shelves, meta, isRead, site, path, open, setOpen, onOpenTopic, setSheet, onOpenMedia, onOpenSaved, mediaLabel, savedLabel } = props;
@@ -326,7 +300,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
 
   const tablets = ANSWERS_COMMANDMENTS.map((c, i) => {
     const s = cmdShelves[i];
-    // Corbin 11-28 22:06: "Get rid of the list of the number of topics": no count, on the tile or in its name.
+    // no count of topics (the owner's choice)
     const label = s ? s.label : ANSWERS_SIDEBAR[i];
     return (
       <button key={c.n} type="button" className="ans-tablet" aria-haspopup="dialog" aria-label={label} onClick={() => openSheet({ kind: 'cmd', n: c.n })}>
@@ -440,19 +414,17 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const q = query.trim();
   const isQuery = q.length >= 2;
   const boxResults = React.useMemo(() => (loaded && deferred.trim().length >= 2 ? answersSearch(index, deferred, opts) : null), [loaded, index, deferred, opts]);
-  /* RANKED BY THE MAIN ENGINE (search200 h8): once its index is ready, the engine kept to Answers orders the
-     topics (utils/answers-ranked.js); the box's own groups stand in while it builds, or when a search fails.
-     While the engine answers, the title matches show as they do while typing ("Searching…").
-     Asked once for the words typed, and again at Enter: an index ready a moment later changed the list as he
-     tapped it (the field's blur draws the page again), and the tap opened nothing. Nor is it asked at Back from a
-     topic: the list he opened it from is the box's, and the row he tapped stands where it stood. */
+  /* The engine, kept to Answers, orders the topics once its index is ready; until then, or if it fails, the box's own
+     matches stand.
+     Asked once for the words typed, and again at Enter: a list that changed a moment later would move under his tap.
+     Not asked at Back from a topic: the row he tapped stands where it stood. */
   const dq = deferred.trim();
   const [entered, setEntered] = React.useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `entered` is the asking again, not a value read
   const engineOn = React.useMemo(() => loaded && dq.length >= 2 && (dq !== was.byBox || entered > 0) && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq, entered]);
   React.useEffect(() => { if (loaded && dq.length >= 2) keepLanding({ byBox: engineOn ? '' : dq }); }, [loaded, dq, engineOn]);
-  /* The box's own "nothing" is no answer while that index is on its way (some seconds after the app opens): he waits, and
-     the engine is asked as soon as it can say. If it cannot be made, the box's word stands. */
+  /* While the index is on its way, the box's own "nothing" is no answer: he waits. If it can't be made, the box's word
+     stands. */
   const E = /** @type {any} */ (window).VotSearchMini;
   const [alone, setAlone] = React.useState(false);
   const waits = !engineOn && !alone && !!boxResults && !boxResults.groups.length && !!E && !!E.init;
@@ -483,8 +455,8 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const savedSum = answersSavedSum(useAnswersSaved(loaded ? list : null));
   const savedBkm = useAnswersBookmarks(loaded ? list : null).length;   // intuit-fix #27
 
-  // Back with a query typed clears it before it leaves the screen (Android Back order, §2.5).
-  // Opened from Search's "Or ask" with his words still in the box, Back goes straight back to Search (PL-SEARCH 2).
+  // Back clears a typed query before it leaves the screen. Opened from Search with his words still in the box, it goes
+  // straight back there.
   const carried = was.carried;
   React.useLayoutEffect(() => { setAnswersFromSearch(carried); }, [carried]);   // the phone's Back reads it there, also after a reload
   const backClears = !!query && !(carried !== null && query.trim() === carried);
@@ -505,16 +477,15 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const surprise = () => {
     const all = loaded ? answersOpenablePool(list, meta) : [];
     if (!all.length) return;
-    // Fix list 11: the sheet closes in the same tap that leaves Answers, so the save effect never sees it closed;
-    // forget it here, or Back from the passage brings the closed sheet back. (A question row keeps it: U5.)
+    // The sheet closes in the same tap that leaves, so the save effect never sees it: forgotten here, or Back would
+    // bring it back. (A question row keeps it.)
     keepLanding({ sheet: null });
     const at = all[Math.floor(Math.random() * all.length)];
     const t = byId.get(at.id);
     if (t) openTopic(at.id, t.paragraphs[at.index].text, 'Answers');
   };
 
-  // The reading path (f01 #8): Continue in the site's order; off in Settings, always the start. 0125 B/E: a row,
-  // "Start here", the site's Main Page called what it is to a reader (its page says "Introduction").
+  // The reading path: Continue in the site's order; off in Settings, always the start.
   let path = null;
   if (loaded && main) {
     const st = pathOn ? answersPathState(list, isRead, pathLast) : { kind: 'start', entry: main, n: 0 };
@@ -538,8 +509,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
 
   // A saved A–Z waits for the corpus: until then the groups show.
   const az = tab === 'az' && loaded;
-  /* 0125 (b): A–Z is a mode of the landing. The Browse head's link enters it (at its head); Back, or "By group",
-     leaves it at the scroll it was entered from. */
+  /* A–Z is entered by the link in the head; Back, or "By group", returns to where the page stood. */
   const enterAZ = () => {
     const sc = scrollerOf();
     keepLanding({ azFrom: sc ? sc.scrollTop : 0 });
@@ -565,8 +535,8 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
     return () => sc.removeEventListener('scroll', keep);
   }, [loaded]);
 
-  /* WA1 (a-query): asking takes over the top bar. The field moves there with the first letter and comes back when it
-     empties; a field that had the caret keeps it across the move (hadFocus), at the end of the words. */
+  /* Asking takes over the top bar: the field moves there with the first letter, the caret with it, and comes back when
+     it is empty. */
   const asking = !!query;
   const hadFocus = React.useRef(false);
   React.useEffect(() => {
@@ -587,8 +557,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
       {query ? (
         <button type="button" className="ans-search-btn" aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={() => { hadFocus.current = true; setQuery(''); }}><AnsIcon name="close" /></button>
       ) : (
-        // lw-check-a11y: it only focuses the field beside it (named "Search Answers"); as a button named "Search" it
-        // doubled the top bar's Search, which opens the app's search, and took a Tab stop. A tap still works.
+        // Only focuses the field beside it, so it is no button to a screen reader: the bar's Search is another.
         <button type="button" className="ans-search-btn" aria-hidden="true" tabIndex={-1} onClick={() => { if (inputRef.current) inputRef.current.focus(); }}><AnsIcon name="search" /></button>
       )}
     </div>
@@ -604,14 +573,14 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
           {/* About lives at the foot of Browse */}
           {asking ? null : <ContentsHero label="Topics & Doctrines" title="Answers Only God Can Give" line={(site && site.tagline) || ANSWERS_TAGLINE} />}
           <section className="ans-ask" aria-label="Start with a question" role="search">
-            {/* intuit-fix #66: the bar's magnifier searches the whole app, this field Answers only: it says so in words */}
+            {/* this field searches Answers only, the bar's magnifier the whole app */}
             {asking ? null : <label className="ans-label ans-ask-label" htmlFor="ans-q">Search Answers</label>}
             {asking ? null : field}
             {asking || recentMode ? null : (
               <>
                 {/* ANS1: the questions finish this sentence; when the field cannot hold it, it stands above them */}
                 {placeholder === ANSWERS_ASK_LEAD ? null : <p className="ans-ask-lead">{ANSWERS_ASK_LEAD}</p>}
-                {/* 0125 A: three questions as plain links in one running line, then More questions (Surprise me is its sheet's first row) */}
+                {/* three questions as links, then More questions (Surprise me is its first row) */}
                 <p className="ans-qs">
                   {ANSWERS_QUESTIONS.slice(0, 6).filter(([qq]) => !/holidays/.test(qq)).slice(0, 3).map(([qq, id]) => (
                     <React.Fragment key={id}><button type="button" className="ans-q" onClick={() => chip(id)}>{qq}</button>{' '}</React.Fragment>
@@ -644,7 +613,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
           {/* 0125 A: Browse, and A-Z as a link at its right (A-Z is a mode of the landing; Back leaves it) */}
           <div className="ans-sechead ans-browse-head">
             <h2 className="ans-h2">{az ? 'All topics, A–Z' : 'Browse'}</h2>
-            {/* its room is kept while the topics load: without it "Browse" stood 11 px higher, and dropped as they came */}
+            {/* its room is kept while the topics load, or "Browse" would jump */}
             <button type="button" className="ui-link ans-head-link" style={loaded ? undefined : { visibility: 'hidden' }} onClick={az ? leaveAZ : enterAZ}>{az ? 'By group' : 'A–Z'}</button>
           </div>
           {az ? <div id="ans-panel-az"><AZPanel entries={list} meta={meta} onOpenTopic={openTopic} /></div> : browse}

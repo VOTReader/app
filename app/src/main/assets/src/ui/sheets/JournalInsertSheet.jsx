@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   JournalInsertSheet — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { cutAtWord } from '../../utils/cut-at-word.js';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { foldLower } from '../../utils/fold-accents.js';
@@ -74,8 +70,8 @@ export function JournalInsertSheet(props) {
 
   function chooseBookmark(b) {
     if (!b || !b.id) { close(); return; }
-    // A card names one record, and a page can hold several of an older version's: the one he searched for (the page's own name
-    // is every one's), else one the row is called by (it shows two spaces as one), and of those the one the list opens at.
+    // A card names one record, and a page can hold several from an older version: the one he searched for, else one the
+    // row is called by, and of those the one the list opens at.
     const recs = (b.ids || []).map((id) => BookmarkStore.own(id)).filter(Boolean).sort(newestFirst);
     const some = recs.filter((r) => String(r.label).replace(/\s+/g, ' ').trim() === b.label);
     const first = (query && !filterByText([b], (r) => _bookmarkSourceLabel(r.hlKey)).length
@@ -246,9 +242,7 @@ export function JournalInsertSheet(props) {
 
   // ── Notebook picker: Not in a notebook + every user notebook ──
   function renderNotebookPicker() {
-    // One note list per render, counted into every notebook at once: each row used to re-list (and
-    // re-sort) every note to count its own (sweep W69). A note lists a notebook once however often
-    // its ids repeat it, as the old indexOf test did.
+    // One list per render, counted into every notebook at once. A note counts once, however often its ids repeat one.
     /** @type {Map<string, number>} */
     var counts = new Map();
     NoteStore.list().forEach(function(n) {

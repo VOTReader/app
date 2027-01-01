@@ -1,15 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   BookmarkCreateSheet — Cluster D (esbuild bundle-d.js)
-   The sheet Edit opens on a bookmark (its name, Delete). A new bookmark is made on the tap (ChapterBookmarkBtn).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The sheet Edit opens on a bookmark: its name, Delete. A new one is made by the tap (ChapterBookmarkBtn). */
 
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmark-source.js';
 import { useKeptName } from '../../hooks/use-kept-name.js';
 
-/* r-bm (mock v2 readers): a letter's sheet says where it is, "Volume One · Letter 1"; anything without a letter
-   number (a chapter, a study, a Holy Days entry) keeps its own name there. */
+/* "Volume One · Letter 1"; without a letter's number its own name. */
 function whereLine(pending) {
   var num = pending.hlKey ? _bookmarkSourceNumber(pending.hlKey) : '';
   var place = num ? _bookmarkSourcePlace(pending.hlKey) : '';
@@ -34,13 +30,11 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
   var _confirmDel = useState(false);
   var confirmingDelete = _confirmDel[0]; var setConfirmingDelete = _confirmDel[1];
 
-  // The label the sheet opened with: Save is on only for a change (a no-op write would only bump 'updated').
-  // Seeded with the SAME value the label state starts from: the re-sync effect below only fires after the first
-  // paint, and an unseeded ref left Save enabled (comparing against '') until then.
+  // The name it opened with: Save is on only for a change. Seeded at once, as the effect below runs after the first
+  // paint.
   var initialRef = useRef((pending && pending.currentLabel) || '');
 
-  // Re-sync local state if a different `pending` arrives (back-to-back opens). Names extracted to satisfy
-  // react-hooks/exhaustive-deps's "no complex expressions in dep array".
+  // Another bookmark while it is open: start again. (Names of their own for the dependency list.)
   var pendingEditId = pending && pending.editId;
   var pendingHlKey = pending && pending.hlKey;
   useEffect(function() {
@@ -57,7 +51,7 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
     }, 60);
     // A sheet closed (or re-targeted) within the 60 ms takes its focus call along (leak hunt 2026-11-01).
     return function() { clearTimeout(focusTimer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent is re-sync ONLY when pending switches identity (editId/hlKey are the mode + instance keys). pending itself reads other fields at fire-time but tracking it would re-fire on every parent re-render. setLabel/setConfirmingDelete are tuple-unpacked useState setters (identity-stable).
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it is another bookmark or another mode: `pending` itself is new at each render of the parent
   }, [pendingEditId, pendingHlKey]);
 
   // The keyboard comes up after the field has the focus, and the sheet gets shorter: the field stays in sight.

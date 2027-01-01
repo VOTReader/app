@@ -1,10 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   PlanParts — what the reading-plan pages are made of
-   ═══════════════════════════════════════════════════════════════════════
-   Built on the app's shared parts (UiParts.jsx) and the tokens; the CSS is
-   the READING PLANS section of app.css. The words and the days come from
-   utils/plan-now.js, never from here.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* What the reading-plan pages are made of. CSS: app.css READING PLANS. Words and days come from utils/plan-now.js,
+   never from here. */
 
 import { UiIcon } from './UiIcon.jsx';
 import { whole, nowrap } from './UiParts.jsx';
@@ -29,8 +24,8 @@ export function ownText(own, now) {
 }
 
 /**
- * A reading of a plan day. Two things to press, 44 px each: the circle checks it off or takes the check back; the rest
- * of the row opens it. `here` marks the page the reader is on.
+ * Two things to press, 44 px each: the circle checks it off or takes that back, the rest opens it. `here`: the page he
+ * is on.
  * @param {{ r: Reading, now: Date, onOpen: () => void, onToggle: () => void, here?: boolean }} props
  */
 export function ReadingRow({ r, now, onOpen, onToggle, here = false }) {
@@ -57,7 +52,7 @@ export function ReadingRow({ r, now, onOpen, onToggle, here = false }) {
 const LONG_DAY = 8, FOLDED = 6;
 
 /**
- * A plan day's readings. A long day shows a few, from the one the reader is on or the first not read, and opens to all.
+ * A long day shows a few, from the one he is on or the first not read, and opens to all.
  * @param {{ readings: Reading[], now: Date, onOpen: (r: Reading) => void, onToggle: (r: Reading) => void, here?: string }} props here: the reading on the page
  */
 export function DayReadings({ readings, now, onOpen, onToggle, here = '' }) {

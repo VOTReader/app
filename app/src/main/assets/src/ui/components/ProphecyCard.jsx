@@ -1,28 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   ProphecyCard — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   READING CONTRACT (stated 2026-08-04, after an external audit flagged the
-   silence): prophecy cards are SUPPLEMENTAL REFERENCE, not canonical reading
-   content. 132 groups hold ~129k words — more than a tenth of the whole
-   corpus — and the cards are collapsible per-card and en-masse, so a study
-   chapter's "how much is there to read" answer would swing wildly with UI
-   state if they counted.
-
-   `word-count.js`'s blockWords does NOT descend into `prophecy-group`
-   blocks. Flipping them to canonical there (plus a corpus-baseline regen)
-   is an owner decision, not a bug fix, because it would multiply every
-   study chapter's minute estimate. `use-read-tracker.js` has seen their
-   blocks since they carry `data-hl-key` (below): a part is read by itself
-   when its cards are, open or shut (2026-12-27).
-
-   ANNOTATION CONTRACT (2026-08-09, owner directive): measurement and
-   annotatability are SEPARATE concerns. The prose inside these cards is
-   readable study text, so its para/poetry blocks DO carry `data-hl-key` +
-   `data-hl-dom` (+ StaticSubtree, the imperative-path trio LetterView's own
-   blocks use) — highlights/notes/bookmarks work here like anywhere else.
-   Keys ride the letter: namespace via the card's stable stateKey:
-   `letter:<chapterId>:<groupIdx>:<ot|nt|vot|intro>:<blockIdx>`. Only
-   `data-read-seg` stays absent: that is for prose no mark can be made on. */
+/* A study's prophecy card. It is extra, not counted as reading (word-count.js blockWords skips `prophecy-group`): the
+   132 groups hold 129k words, and a chapter's "how long" would swing with what is open. To count them is the owner's
+   decision. The read tracker does see their blocks.
+   Their prose can be marked like any other: data-hl-key + data-hl-dom + StaticSubtree, keyed
+   `letter:<chapterId>:<groupIdx>:<ot|nt|vot|intro>:<blockIdx>`. No `data-read-seg`: that is for prose no mark can be
+   made on. */
 
 import { letterHlKey, blockId } from '../../utils/hl-keys.js';
 import { IconFrame } from './UiIcon.jsx';
@@ -36,10 +17,8 @@ export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, stat
     if (statesRef) { statesRef.current[stateKey] = !was; onSaveStates && onSaveStates(); }
     return !was;
   });
-  // React to external expand/collapse all signal
-  // W44: only to a signal that changes while this card is mounted. LetterView
-  // outlives a letter, so a card of the next one used to mount under the old
-  // collapse-all and apply it over its own saved state.
+  // Only a signal that changes while this card is mounted: LetterView outlives a letter, and an old collapse-all would
+  // go over the next one's own state.
   const seenSignalRef = React.useRef(expandSignal);
   React.useEffect(() => {
     if (expandSignal === seenSignalRef.current) return;
@@ -49,7 +28,7 @@ export function ProphecyCard({ type, tag, label, blocks, fnProps, stateKey, stat
       setExpanded(newVal);
       if (statesRef) statesRef.current[stateKey] = newVal;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally fires only on expandSignal change. statesRef is a parent-owned useRef (stable object identity, .current freshness is exempt); stateKey is identity-stable per card (parent keys the list by it, so a different stateKey = different mounted instance). Adding either would either spuriously re-fire or no-op.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when expandSignal changes: statesRef is a ref of the parent's, and another stateKey is another card
   }, [expandSignal]);
   return (
     <div className={`prophecy-card pc-${type}`}>

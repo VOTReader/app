@@ -1,26 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   OfflineLibraryBanner — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   "Not everything opens offline yet", with a Try again that
-   downloads only what is missing (B5, 2026-09-22). Subscribes to
-   OfflineLibrary (utils/offline-library.js) through useSyncExternalStore
-   and starts its once-per-load check on mount. The app fetches what is
-   missing by itself, so the strip comes only when that did not work with
-   the connection there (12-23: it stood over a newcomer's first letter
-   with "91 files didn't download").
-
-   It shares the top strip with StorageHealthBanner, which renders it only
-   when it has no storage scenario of its own: data danger comes first.
-   Same .sh-banner look (Codex mockup variant B, lanes/docs/out/b5-mockups.html),
-   but role="status": a missing offline file is news, not an alarm.
-
-   b5l (2026-09-23): variant B puts the strip IN the page, between the nav
-   and the content. Fixed and unspaced, it covered the top 44 px of every
-   page and the chapter arrows. Like the player bar it now
-   declares itself - body.offline-strip-open and its measured height in
-   --offline-strip-h - and app.css opens that much room under the nav and
-   moves the arrows below it.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* "Not everything opens offline yet", with a Try again that downloads only what is missing (utils/offline-library.js).
+   The app fetches what is missing by itself, so this comes only when that failed with the connection there.
+   StorageHealthBanner draws it when it has nothing of its own to say. role="status": news, not an alarm. */
 
 import { OfflineLibrary } from '../../utils/offline-library.js';
 import { Notice } from './UiParts.jsx';
@@ -28,9 +8,9 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /**
- * A strip under the top nav takes layout room while it shows: it declares body.offline-strip-open and its measured
- * height in --offline-strip-h, and app.css opens that much room under the page's nav. Shared with the storage banner
- * (cz3, 2026-10-05), which used to sit fixed over the nav and hide Back and Home; the two never show together.
+ * A strip under the bar takes room in the page: it sets body.offline-strip-open and its height (--offline-strip-h), and
+ * app.css makes that room.
+ * The storage banner uses it too; the two never show together.
  * @param {boolean} shown
  */
 export function useTopStrip(shown) {
@@ -52,8 +32,7 @@ export function useTopStrip(shown) {
 const TRY = deviceCopy('Check your connection and the free space on this phone.');
 
 /**
- * U09.5 (UX wave 3): what Settings > Your Data says of the offline library, standing (the banner only appears after a
- * download run, so a reader could not see whether the books would open on a plane).
+ * What Settings > Your Data says of the offline library.
  * @param {string} phase @returns {string}
  */
 export function offlineLibraryWords(phase) {

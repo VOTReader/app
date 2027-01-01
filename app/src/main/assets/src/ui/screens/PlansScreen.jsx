@@ -1,14 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   PlansScreen — Reading plans: one app screen, a few pages
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin's layout of 12-28 ("Active, inactive, change, delete, start,
-   pause, new"). The first page is the list below; a plan is PlanPage, its
-   calendar PlanDays, its settings and a new plan's PlanChange, and what
-   there is to read PlanPick. utils/plan-nav.js holds where the reader is
-   among them, and the settings he has not saved yet. Reading itself is not
-   here: a reading opens in the reader, inside the plan's frame
-   (ui/components/PlanMode.jsx).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Reading plans: one app screen, a few pages. The first is the list below; a plan is PlanPage, its calendar PlanDays,
+   its settings and a new plan's PlanChange, what there is to read PlanPick. utils/plan-nav.js holds where he is among
+   them and the settings not saved yet. A reading opens in the reader, inside the plan's frame (PlanMode.jsx). */
 
 import { EmptyState, UiButton, SectionLabel } from '../components/UiParts.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
@@ -80,7 +72,7 @@ function PlansList({ running, earlier, now, onMore, onNew }) {
 }
 
 const TITLES = { change: 'Change plan', what: 'What to read', place: 'Where you are', pace: 'Pace', week: 'Week', breaks: 'Breaks', add: 'Add' }, SETTINGS = new Set(Object.keys(TITLES));
-/** The parts of a plan, by which a draft of its settings knows them again. @param {PlanRun | null} run */
+/** By which a draft of its settings knows its parts again. @param {PlanRun | null} run */
 const partsKey = (run) => (run ? run.tracks.map((t) => (t.gone ? '-' : '') + (t.items[0] || { k: '' }).k + ':' + (t.name || '')).join('|') : '');
 /** Settings to change: a plan's as they are, or a new one's. @param {PlanRun | null} run @param {Date} now @returns {Draft} */
 const draftOf = (run, now) => { const set = run ? settingsOf(run, now) : newSet(); return { id: run ? run.id : 'new', set, was: JSON.stringify(set), of: partsKey(run), picks: [] }; };
@@ -104,7 +96,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   };
   const view = /** @type {any} */ (seen(stack[stack.length - 1])), run = /** @type {PlanRun | null} */ (view.id && view.id !== 'new' && store ? store.get(view.id) : null);
 
-  // The settings on these pages: the ones he is at, or as they are. A change made elsewhere since to what the plan reads begins them again.
+  // The settings he is at, or as they are. A change made elsewhere to what the plan reads begins them again.
   const setting = SETTINGS.has(view.v), fresh = React.useMemo(() => (setting ? draftOf(run, now) : null), [setting, view.id, partsKey(run)]);   // eslint-disable-line react-hooks/exhaustive-deps -- as the pages were opened
   const draft = setting ? (kept && kept.id === view.id && kept.of === partsKey(run) ? kept : /** @type {Draft} */ (fresh)) : null;
   const put = (/** @type {(d: Draft) => Draft} */ change) => setKept((k) => change(k && draft && k.id === draft.id && k.of === draft.of ? k : /** @type {Draft} */ (draft)));

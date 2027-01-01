@@ -1,21 +1,10 @@
-/*
-   AudioLibraryScreen -- the LISTEN tab's root.
+/* The Listen tab's root: one card, Continue listening (it IS the player here, so there is no mini player); four doors,
+   the Volumes, the Bible, Studies, Songs; Your listening (Saved, Downloads); and what was played lately. A tap on a
+   recording plays it;
+   the card's words
+   open the player. All playing and queueing is AudioPlayer's. */
 
-   Built as Home is (THE LOOK, 12-22), top to bottom:
-     one card     Continue listening: what is in the player, else the newest recording played, else "Start here". A door
-                  like the others (Corbin 12-22: the big one was "too gaudy"), with a round play button at its end. It IS
-                  the player on this root (no mini player here), so its words open the full player, where the letter's
-                  own card opens the text; with nothing in the player they play it, as every recording's row does
-     four doors   the Volumes, the Bible, Studies, Songs of the Letters, with the pictures those places wear on Home
-     Your listening  Saved, and Downloads with its live line
-     Recently     played: a tap on a row plays it, as in every list of recordings; the one in the card is not repeated
-   The Letter voice left this page: it is said where it applies, on the Volumes' own listening page (and in Settings).
-
-   The AudioPlayer remains the single source of truth for transport and queues; screen-routes for text destinations.
-*/
-
-/* AudioPlayer, the AudioShelf rows and position hook, CoverageBadge and the audio tables are read as free
-   globals at call time (tests put stand-ins there): one player, one shelf, one copy of each table. */
+/* The player, the shelf's rows and the tables are read as globals at call time. */
 
 import { studiesSummary } from './AudioStudiesScreen.jsx';
 import { useOfflineAudio, formatBytes, OfflineNote, useOnline } from '../components/OfflineAudioControls.jsx';
@@ -35,13 +24,10 @@ import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { firstLetterWords } from '../../utils/first-letter.js';
 
-/** Rows shown before "Show all" — enough to recognize the trail, short enough
- *  that Browse stays reachable without a long scroll. */
 const RECENT_PREVIEW = 5;
 
 /**
- * The offline line counts what is on the phone (RC.2, UX re-check 2026-10-22): "Recordings on this phone still
- * play" over a phone with none on it promised what it could not keep.
+ * With no signal it counts what is on the phone, and promises nothing where there is none.
  * @param {any} off the offline store, or null where recordings cannot be kept
  * @returns {string}
  */
@@ -51,7 +37,10 @@ function offlineShelfLine(off) {
   return 'You’re offline. ' + onPhone(n, songs).join(' and ') + deviceCopy(n + songs === 1 ? ' on this phone still plays.' : ' on this phone still play.');
 }
 
-/** "29 recordings", "40 songs": what is on the phone, each only where there is some. @param {number} n @param {number} songs @returns {string[]} */
+/**
+ * "29 recordings", "40 songs", each only where there is some. @param {number} n @param {number} songs @returns
+ * {string[]}
+ */
 function onPhone(n, songs) {
   return [n ? (n === 1 ? '1 recording' : n + ' recordings') : '', songs ? songCountLabel(songs) : ''].filter(Boolean);
 }
@@ -65,8 +54,7 @@ function clearHistory(library) {
   }
 }
 
-/** Books this Bible edition actually ships, counted off the manifest rather
- *  than assumed to be 66 — a partial edition must not overstate itself. @param {string} volKey */
+/** Counted from the recordings: an edition may not have all 66. @param {string} volKey */
 export function bibleBookCount(volKey) {
   if (typeof BIBLE_AUDIO_MANIFEST === 'undefined' || !BIBLE_AUDIO_MANIFEST) return 0;
   const prefix = volKey + ':';
@@ -77,9 +65,10 @@ export function bibleBookCount(volKey) {
   return count;
 }
 
-/** The Downloads row's live line, the Downloads strip's own words (picture 02): 'Downloading · 3 of 30 recordings ·
- *  191 MB left', 'Paused · 3 of 30 recordings', 'Didn't download yet · 2 recordings'; then what is on the phone.
- *  A restored queue goes on by itself since dl-rework, so there is no 'closed' wait to name. @returns {string} */
+/**
+ * The Downloads row's line, in the strip's own words ('Downloading · 3 of 30 recordings · 191 MB left', 'Paused · …'),
+ * else what is on the phone. @returns {string}
+ */
 function downloadsLine(/** @type {any} */ offline, /** @type {any} */ queueLine, /** @type {number} */ busy, /** @type {any[]} */ downloads) {
   if (queueLine) {
     return queueLine.line1 + (queueLine.reason == null && queueLine.leftBytes ? ' · ' + queueLine.leftBytes + ' left' : '');
@@ -91,8 +80,7 @@ function downloadsLine(/** @type {any} */ offline, /** @type {any} */ queueLine,
   return [...onPhone(downloads.length, songs.length), formatBytes((offline ? offline.totalBytes() : 0) + SongKeep.bytesOf(songs))].join(' · ');
 }
 
-/** The Letter Voice choices, one list for Settings > Listening and the Volumes' listening page (listen item 1, the one voice
- *  sheet): Automatic, then every reader in the registry's rank (VoicePicker voiceOptions). */
+/** One list for Settings and the Volumes' listening page: Automatic, then every reader (VoicePicker voiceOptions). */
 export function letterVoiceOptions() {
   return voiceOptions({ first: AUTOMATIC_VOICE });
 }
@@ -106,8 +94,10 @@ export function letterVoiceValue(code) {
 /** A Bible edition's short name for The Bible row's line ("KJV · NKJV · WEB · Matthew"). @param {any} edition */
 const editionShort = (edition) => String(edition.short || edition.label || '').split(' · ')[0];
 
-/** The Continue card's title: the recording's name, with its part unless the name already says it (a per-chapter
- *  Bible edition titles "Genesis 1"; its "Chapter 1" would say it twice). @param {any} track @returns {string} */
+/**
+ * The recording's name, and its part unless the name says it ("Genesis 1" · "Chapter 1"). @param {any} track @returns
+ * {string}
+ */
 export function continueTitle(track) {
   const name = trackName(track);
   const part = songIdOfKey(track && track.key) ? '' : track && track.partLabel;   // a song's is its sounds
@@ -116,14 +106,20 @@ export function continueTitle(track) {
   return name + ' · ' + part;
 }
 
-/** "12 min left" of a recording at `t` of `d` seconds, at the speed it plays, or '' while its length is unknown. @param {any} t @param {any} d @param {number} rate */
+/**
+ * "12 min left" at the speed it plays, or '' while its length isn't known. @param {any} t @param {any} d @param
+ * {number} rate
+ */
 function minutesLeft(t, d, rate) {
   if (!d) return '';
   const left = Math.max(0, Math.round((d - (t || 0)) / (rate || 1) / 60));
   return left < 1 ? 'under a minute left' : left + ' min left';
 }
 
-/** How far a recording is, as the card's line; its button says "12 min left", so a screen reader skips it. @param {{ t: any, d: any }} props */
+/**
+ * How far it is, as the card's line; the button says it in words, so a screen reader skips this. @param {{ t: any, d:
+ * any }} props
+ */
 function PlayedLine({ t, d }) {
   const pct = d ? Math.min(100, Math.max(0, (t / d) * 100)) : 0;
   return (
@@ -161,8 +157,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   usePlayerShape();
   useAudioPositions();
 
-  // The VOT registry and manifest are lazy. Warming them here lets the rows name real available recordings
-  // without duplicating a catalog. The Bible editions ride bundle-a and are NEVER gated behind this.
+  // The letters' names need their file; the Bible editions must not wait for it.
   useLazyCorpus('vot');
   // The studies are their own lazy file (bible-studies.js); re-render once the registry lands.
   useStudies();
@@ -178,8 +173,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   const recent = library && typeof library.recent === 'function' ? library.recent() : [];
   // Every edition the registry OFFERS — one whose assets are not on the release is a row that opens onto 404s.
   const editions = Object.values(BIBLE_AUDIO_EDITIONS).filter(bibleAudioOffered);
-  // One doorway for the Bible/Letter Studies, shown once a study has a recording: a row that opens onto nothing to
-  // hear is a dead end.
+  // Shown once a study has a recording.
   const studies = studiesSummary();
   // Downloads to the phone (item 8): wherever this app keeps recordings.
   const offline = useOfflineAudio();
@@ -197,8 +191,8 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
   const isPlaying = state.status === 'playing';
   const isLoading = state.status === 'loading';
   const active = isPlaying || isLoading;
-  // Continue listening: what is in the player, else the newest recording played.
-  // A recording heard to its end goes on with the one after it in its volume (AudioPlayer.goesOnWith).
+  // What is in the player, else the newest played; one heard to its end goes on with the one after it
+  // (AudioPlayer.goesOnWith).
   const resume = current || (recent[0] && AudioPlayer.goesOnWith(recent[0])) || recent[0] || null;
   const kept = !current && resume && audioPositionsStore() ? audioPositionsStore().getPosition(resume) : null;
   const left = current ? minutesLeft(state.time, state.duration, state.rate) : kept ? minutesLeft(kept.t, kept.d, readingPace()) : '';

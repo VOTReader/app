@@ -1,25 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   FootnoteListSection: the footnotes, at the end of the page
-   ═══════════════════════════════════════════════════════════════════════
-
-     FOOTNOTES                                  ⌄ Expand all
-
-     1   Isaiah 13:11                                      ⌄
-         “I will punish the world for its evil, and the
-         wicked for their iniquity; I will halt the …
-
-   Folded, a note is its number, its name and its first lines. A tap opens
-   it where it stands: the whole of its words, what can be done with them
-   (the same row as on the card a number opens, NoteParts.jsx) and the way
-   to its number in the text. A tap on its name folds it again; its words
-   are for reading and copying. What the reader opened stays open in its tab,
-   over a reload too, so coming Back from a passage finds the list, and the
-   page's length, as they were left; a place in the list is kept by its note
-   (data-place, utils/scroll-place.js). Printed, every note is whole.
-
-   The letters' notes at the end of a chapter of the Matthew study fold the
-   same way (StudyPanels.jsx): FoldList and FoldRow are the list and its row.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The footnotes at the end of the page. Folded, a note is its number, its name and its first lines; a tap opens it
+   where it stands, with the same row as on the card (NoteParts.jsx) and the way to its number in the text. What he
+   opened stays open in its tab, over a reload too, so Back finds the page as long as it was; a place in the list is
+   kept by its note (data-place, utils/scroll-place.js).
+   Printed, every note is
+   whole. FoldList and FoldRow are also the Matthew study's (StudyPanels.jsx). */
 
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { numberInText } from '../../hooks/use-note-place.js';
@@ -29,7 +13,7 @@ import { BgDrawContext } from './bg-draw.js';
 import { RefName } from './RefName.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
-/** The notes left open on each page, among the tab's views (utils/tab-view.js): { [page]: [number, ...] }, the last pages only. */
+/** The notes left open, by page, the last pages only (utils/tab-view.js): { [page]: [number, ...] }. */
 const LEFT_OPEN = 'footnotes';
 const PAGES = 12;
 /** @type {Set<string>} */
@@ -49,17 +33,21 @@ const UNFOLD = { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
  *   onInAppLink?: ((link: any) => void) | null, onGoToRef?: ((endpoint: any) => void) | null }} Doors
  */
 
-/** A folded note that would hide three lines or more is cut to its first ones; one that is nearly all there stands
- *  whole. Only the page can say which: its width, the reader's font and text size. @param {Element} list */
+/**
+ * One that would hide three lines or more is cut; one nearly all there stands whole. Only the page can tell. @param
+ * {Element} list
+ */
 function cutLong(list) {
   const words = [...list.querySelectorAll('.footnote-list-item:not([data-open]) > .footnote-list-words')];
   words.forEach((w) => w.removeAttribute('data-long'));
   words.filter((w) => w.scrollHeight > w.clientHeight + 1).forEach((w) => w.setAttribute('data-long', ''));
 }
 
-/** A note that folds: its number (`mark`; '' for none), its name, its words, and, open, what can be done with it (`more`).
- *  `from`: the page its words are of, for a copy of them (data-copy-key, utils/passage-copy.js); a verse's words name their own.
- *  @param {{ num: string, mark?: string, name: any, label: string, words: any, more: any, className?: string, from?: string, open: boolean, onToggle: (num: string, row: HTMLElement) => void }} props */
+/**
+ * `mark`: its number, '' for none; `more`: what can be done with it, when open. `from`: the page its words are of, for
+ * a copy (data-copy-key, utils/passage-copy.js); a verse's words name their own.
+ * @param {{ num: string, mark?: string, name: any, label: string, words: any, more: any, className?: string, from?: string, open: boolean, onToggle: (num: string, row: HTMLElement) => void }} props
+ */
 export function FoldRow({ num, mark = num, name, label, words, more, className = '', from, open, onToggle }) {
   const onClick = (/** @type {any} */ e) => {
     const t = /** @type {Element} */ (e.target);
@@ -104,8 +92,10 @@ export function FootnoteListSection({ page, footnotes, ...doors }) {
   );
 }
 
-/** The list, whatever folds in it. `page` keeps what is open there; `row` draws one of `nums`; `noun` is what "Expand all" opens.
- *  @param {{ page: string, nums: string[], title: string, noun: string, row: (num: string, open: boolean, onToggle: (num: string, row: HTMLElement) => void) => any }} props */
+/**
+ * `page` keeps what is open there; `row` draws one of `nums`; `noun`: what "Expand all" opens.
+ * @param {{ page: string, nums: string[], title: string, noun: string, row: (num: string, open: boolean, onToggle: (num: string, row: HTMLElement) => void) => any }} props
+ */
 export function FoldList({ page, nums, title, noun, row }) {
   const drawn = /** @type {any} */ (React.useContext(BgDrawContext));   // another tab's page, drawn for its picture
   const [open, setOpen] = React.useState(() => openOn(viewOf(LEFT_OPEN, drawn), page));
@@ -141,8 +131,8 @@ export function FoldList({ page, nums, title, noun, row }) {
   React.useEffect(() => {
     const list = listRef.current;
     if (!list || typeof ResizeObserver !== 'function') return undefined;
-    // The words inside the cut, which it does not resize: they do when the page turns, the text size or the font changes, or
-    // a late font or corpus lands.
+    // Watches the words inside the cut: they change with the page's width, the text size, a late font or text; the cut
+    // itself doesn't.
     const sized = new ResizeObserver(() => { if (!movingRef.current.some((a) => a.playState === 'running')) cutLong(list); });
     list.querySelectorAll('.footnote-list-words > div').forEach((w) => sized.observe(w));
     return () => sized.disconnect();

@@ -1,19 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useHoldToMove — hold a card, then carry it to a new place in its column
-   ═══════════════════════════════════════════════════════════════════════
-   Home's cards (12-22; the gesture the one-column Home had until 11-10).
-   The lifecycle is the app's one press-and-drag (press-drag.js: the
-   hold, the scroll held still while a card is up, the click after a drag
-   swallowed, a dead pointer stream let go). This file owns the column's
-   geometry and what a carried card looks like.
-
-   The card itself moves, no copy: it follows the finger by a transform, the
-   cards it passes step aside by its height, and let go it glides into its
-   slot. Then the new order is handed over and every transform is dropped
-   before that order is painted. Cards may differ in height (large text).
-   A card held near the top or the bottom of the screen takes the page along,
-   so the first can be carried to the last place of a column taller than it.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Hold a card, then carry it to a new place in its column (Home). The hold, the scroll held still and the swallowed
+   click are press-drag.js's;
+   here are the geometry and the look. The card itself follows the finger by a transform, those it passes step aside,
+   and let go it glides into its slot; then the new order is handed over, and every transform goes before that order is
+   painted. Near the screen's edge it takes the page along. */
 
 import { createPressDrag, pickupBuzz } from '../../utils/press-drag.js';
 import { dockTop, edgeScrollSpeed } from '../sheets/selection-drag.js';
@@ -22,7 +11,7 @@ const GLIDE = 'transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1)';
 const GLIDE_MS = 210;
 
 /**
- * The slot a carried card is over: how many of the others have their middle above `mid`.
+ * How many of the others have their middle above `mid`.
  * @param {{ top: number, height: number }[]} boxes @param {number} from @param {number} mid @returns {number}
  */
 export function slotFor(boxes, from, mid) {
@@ -30,7 +19,7 @@ export function slotFor(boxes, from, mid) {
 }
 
 /**
- * Under the top bar and over the tab bar and the mini player: what of the page the reader sees while a card is up.
+ * What of the page he sees while a card is up: between the top bar and what is docked at the foot.
  * @param {Element} page @returns {{ top: number, bottom: number }}
  */
 function seen(page) {

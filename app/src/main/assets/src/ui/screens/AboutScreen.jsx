@@ -1,12 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AboutScreen — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   Eager on purpose, and it must stay that way: use-tabs.js opens a fresh
-   install ON this screen (screen = !AboutSeenFlagStore.is() ? 'about' :
-   'home'), so a lazy About would put a bundle fetch in front of the very
-   first paint a new reader ever sees. Landing 23 tried it and the browser
-   look caught it.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Never lazy: a fresh install opens ON this screen (use-tabs.js), so a fetch would stand before the first paint a new
+   reader sees. */
 
 /** The credited song makers in the loaded catalog, most songs first; [] before it loads. @returns {string[]} */
 export function songMakers() {
@@ -18,8 +11,10 @@ export function songMakers() {
   return Array.from(count.keys()).sort((a, b) => count.get(b) - count.get(a));
 }
 
-/** Re-render About when the song catalog lands, and ask for it once About has painted (s18.4): a fresh install opens
-    here, before Home asks for it (the same once-per-launch fetch, HomeScreen's useSongCatalogCount). */
+/**
+ * Draws again when the song catalog is here, and asks for it once it has painted: a fresh install opens here, before
+ * Home asks.
+ */
 function useSongCatalog() {
   const cat = typeof SongCatalog !== 'undefined' ? SongCatalog : null;
   useStoreVersion(cat);
@@ -48,8 +43,10 @@ import { translationOptions } from '../../data/translations.js';
 /** The install, named by what it does as the tasks are; a tap opens the steps for this browser. @param {any} props */
 const InstallTask = ({ icon: _icon, title, meta, ...row }) => (/^Put /.test(meta) ? <ListRow {...row} noLead title={meta} /> : <ListRow {...row} noLead title={title} meta={meta} />);
 
-/** What you can do (Corbin 12-25: "concise but informative and optional"): each row a thing to do, and a tap shows
-    where it is done, on the page itself (utils/tour-steps.js). @param {{ able: { search?: boolean, continue?: boolean, bookmark?: boolean } }} props */
+/**
+ * What you can do: each row a thing to do, and a tap shows where, on the page itself (utils/tour-steps.js).
+ * @param {{ able: { search?: boolean, continue?: boolean, bookmark?: boolean } }} props
+ */
 function Tasks({ able }) {
   const tasks = TOUR_TASKS.filter((t) => !t.needs || able[t.needs] !== false);
   return (
@@ -76,8 +73,11 @@ const MADE_FOR = ['Made for personal study', 'by a believer'];
 /** The Volumes' own line. He wrote 2004-2026; it goes on with the year. */
 const copyrightLine = () => 'Copyright © 2004-' + Math.max(2026, new Date().getFullYear()) + ' ~ All Rights Reserved.';
 
-/** What the translations owe their makers, from their own lines (index.html, `credit`): a card for each thing said, under
-    the names it is said of. Its [words](address) are links. */
+/**
+ * What the translations owe their makers, from their own lines (index.html, `credit`), a card for each, under the names
+ * it is said of. Its
+ * [words](address) are links.
+ */
 function TranslationCredits() {
   /** @type {Map<string, string[]>} */ const said = new Map();
   for (const o of translationOptions()) if (o.credit) said.set(o.credit, [...(said.get(o.credit) || []), o.label]);
@@ -89,8 +89,10 @@ function TranslationCredits() {
   ));
 }
 
-/** Credits and privacy (ab-credits): privacy first. Shared by About and the first run's Credits and privacy page.
-    @param {{ makers: string[] }} props */
+/**
+ * Credits and privacy, privacy first; on About and on the first run's page.
+ * @param {{ makers: string[] }} props
+ */
 function CreditsBody({ makers }) {
   return (
     <>
@@ -136,8 +138,7 @@ function CreditsBody({ makers }) {
   );
 }
 
-/* WS3 settings (ab-about, ab-credits): About reached from Settings is a page of rows, with Credits and privacy and
-   What you can do as pages of their own. The first run is the one-page welcome below. */
+/* About from Settings: a page of rows, with Credits and privacy and What you can do as pages of their own. */
 function AboutHome({ onBack, onYourData, able }) {
   // straight: What you can do opened from Settings, so Back is Settings
   const [{ page, straight }, setView] = useTabView('about', { page: 'about', straight: false });
@@ -194,9 +195,8 @@ function AboutHome({ onBack, onYourData, able }) {
   );
 }
 
-/* The first run's points (fr-1). newcomer (2026-11-27, mock 3-first-run-B, cleared by the hub): the welcome is one
-   page, and the two points that keep the app from passing for the official site stay on it, without that word: the app calls nothing
-   official, not even to say what it is not (Corbin 11-18 02:09, DECISIONS; e2e:official). */
+/* The first run's points. Two of them keep the app from passing for the site itself; the word "official" is never used,
+   not even to say what it is not (the owner's rule; e2e:official). */
 
 const WELCOME_POINTS = [
   ['pen', ...MADE_FOR],
@@ -206,15 +206,14 @@ const WELCOME_POINTS = [
 const WELCOME_HOLDS = 'Includes: The Volumes of Truth and the Bible in their entirety, Bible/Letter Studies, and audio for every Letter of The Volumes and every chapter of the Bible.';
 
 /**
- * The first run: one page (newcomer, Corbin 2026-11-27: "Make sure new users aren't bombarded with info, only what is
- * essential to use the app"). What the app is, what it holds, the two source points, Begin reading, and the tour as a
- * quiet link: the one place the tour is offered unasked. "What you can do" is in Settings and About.
+ * The first run: one page, only what is essential: what it is, what it holds, the two source points, Begin reading, and
+ * the tour as a quiet link, the one place it is offered unasked.
  * @param {{ onContinue: () => void, onBack: () => void, firstRun?: boolean, onYourData?: (() => void) | null, onTour?: (() => void) | null, onMove?: (() => void) | null, able?: { search?: boolean, continue?: boolean, bookmark?: boolean } }} props
  */
 export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = null, onTour = null, onMove = null, able = {} }) {
   const [page, setPage] = React.useState(/** @type {number | string} */ (1));
   useSongCatalog();
-  // The welcome ran in this session: nothing unasked follows it until the next one (utils/unasked.js).
+  // The welcome ran in this session: nothing unasked follows it until the next (utils/unasked.js).
   React.useEffect(() => { if (firstRun) markFirstRunSession(); }, [firstRun]);
   // Back on Credits returns to the welcome, the phone's Back too.
   useInnerBack(firstRun && page !== 1 ? () => setPage(1) : null);
@@ -235,7 +234,7 @@ export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = 
           <h1 className="ws4-fr-name">VOTReader</h1>
           <p className="ws4-fr-lead">{WHAT_THEY_ARE}</p>
         </div>
-        {/* Its own row of the page, so at large text it can follow the source points (app.css .vot-large-text). */}
+        {/* its own row, so at large text it can follow the source points (app.css .vot-large-text) */}
         <p className="ws4-fr-holds">{WELCOME_HOLDS}</p>
         <div className="ws4-fr-points">
           {WELCOME_POINTS.map(([icon, head, text]) => (
@@ -246,7 +245,7 @@ export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = 
           ))}
         </div>
         <div className="ws4-fr-foot">
-          {/* The e2e walks and tools/first-run.mjs find this button by its name "Begin Reading" (21 tools). */}
+          {/* the walks and tools/first-run.mjs find this button by its name */}
           <UiButton kind="primary" wide ariaLabel="Begin Reading" onClick={onContinue}>Begin reading</UiButton>
           {typeof onTour === 'function' ? (
             <UiButton kind="text" wide onClick={onTour}>Show me around first · 1 min</UiButton>

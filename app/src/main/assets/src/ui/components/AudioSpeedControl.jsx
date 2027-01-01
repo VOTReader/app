@@ -1,24 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   AudioSpeedControl — playback speed in 1 % steps (Cluster D, bundle-d)
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin 2026-09-21: "Audio player speed should be variable ... shouldn't be
-   fixed at quarter speed jumps, should be by 1% increments." The full player's
-   Speed sheet (pl-l2, picture 11) is ONE control with three ways in and ONE way
-   out (AudioPlayer.setPlaybackRate, which retimes the element and persists to
-   AudioLibraryStore.rate):
-
-     AudioSpeedReadout  "1.37×" in the sheet's head; a button: tap = a number box
-                        (Enter/blur commit, Esc cancel)
-     chips              the AUDIO_PLAYBACK_RATES presets, one radio group
-     −  /  +            1 % per press; held past 400 ms it repeats 12×/s
-
-   The desk's slider went with the desk (brief 3b: three ways to set one thing
-   was the problem, picture 06 of the 10-22 look); the 1 % stepper keeps
-   Corbin's fine control, and a typed value reaches any speed in one go.
-   Hold-repeat: pointerdown fires the first step and arms the timers; the
-   button's click is honoured ONLY for keyboard activation (event.detail 0),
-   otherwise a mouse press would step twice (pointerdown + click).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Playback speed in 1 % steps (the owner's wish), in the player's Speed sheet:
+   AudioSpeedReadout "1.37×" in the head; a tap opens a number box (Enter or blur sets it, Esc cancels)
+   chips AUDIO_PLAYBACK_RATES, one radio group
+   − / + 1 % a press; held past 400 ms it repeats 12 times a second
+   pointerdown makes the first step, so the click counts ONLY from a keyboard (event.detail 0), or a mouse would step
+   twice. */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { AUDIO_PLAYBACK_RATES, AUDIO_RATE_MAX, AUDIO_RATE_MIN, formatAudioRate } from '../../utils/audio-track.js';
@@ -39,9 +24,9 @@ const applyPct = (pct) => AudioPlayer.setPlaybackRate(Math.min(PCT_MAX, Math.max
 export function AudioSpeedReadout({ rate }) {
   /** Text in the number box while it is open; null = showing the readout. */
   const [typed, setTyped] = React.useState(/** @type {string | null} */ (null));
-  // The number box opens EMPTY with the current rate as placeholder: Chrome
-  // refuses selection APIs on type=number, so a pre-filled "1.5" made a typed
-  // "3.5" read "1.535" (headless look, 2026-09-21). Empty = cancel.
+  // The box opens EMPTY with the speed as its placeholder: Chrome allows no selection in type=number, so "3.5" typed
+  // into "1.5" would read "1.535".
+  // Empty cancels.
   const commitTyped = () => {
     const n = Number(typed);
     if (typed !== '' && Number.isFinite(n) && n > 0) applyPct(Math.round(n * 100));
@@ -84,8 +69,7 @@ export function AudioSpeedReadout({ rate }) {
  */
 export function AudioSpeedControl({ rate }) {
   const pct = Math.round(rate * 100);
-  // lw-check-7 #4 (TalkBack): Faster/Slower by 1 % said nothing after the press (the value between them is
-  // aria-hidden). After a step, a visually hidden status says the speed reached; presets say their own state.
+  // After a step a hidden status says the speed reached; the value between the buttons is aria-hidden.
   const [stepped, setStepped] = React.useState(false);
   const hold = React.useRef(/** @type {{ t: any, i: any } | null} */ (null));
 

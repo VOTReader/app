@@ -1,30 +1,12 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   TourOverlay — "Show me around", and the card of a task from "What you can
-   do", drawn over the real page (bundle-d)
-   ═══════════════════════════════════════════════════════════════════════
-   One shade over the whole screen, a hole in it with a gold line around each
-   thing the stop speaks of, and a card of few words beside them.
-
-   THE SHADE TAKES EVERY TOUCH. It was four panes around a hole the finger
-   went through, so what was ringed really opened, over the page and under
-   the card, and the ring stayed behind on nothing; and a stop that ringed
-   nothing left the whole page live. Now nothing behind it ever hears a tap:
-   a tap in the ring is Next, a tap beside it is nothing.
-
-   A TASK'S RING IS OPEN, on purpose: he came to do the thing. The finger that
-   comes down in it ends the card there and then, ring and shade with it, and
-   the thing has the whole gesture, a tap or a hold.
-
-   THE CARD NEVER COVERS WHAT IT SPEAKS OF, never scrolls and never cuts its
-   words: it goes where there is room for it whole (placeTourCard), and the
-   page is scrolled until there is some.
-
-   The place of both is taken from the page on every frame, so they follow a
-   turned phone, another text size and a page still loading. What the page
-   does not hold within WAIT_MS is left out: the card stands in the middle.
-
-   Escape and the phone's Back come through the modal registry and mean Skip.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* "Show me around", and the card of a task from "What you can do", over the real page: one shade, a hole with a gold
+   line around each thing the stop speaks of, and a card beside them.
+   THE SHADE TAKES EVERY TOUCH: a tap in the ring is Next, a tap beside it nothing; the page behind never hears one.
+   Only A TASK'S RING IS OPEN:
+   the finger that comes down in it ends the card, and the thing has the whole gesture.
+   THE CARD never covers what it speaks of, never scrolls, never cuts its words (placeTourCard); the page is scrolled
+   until there is room.
+   Places are taken from the page on every frame. What the page doesn't hold within WAIT_MS is left out. Escape and Back
+   mean Skip. */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
@@ -32,14 +14,19 @@ import { findPart } from '../../utils/tour-steps.js';
 import { stickyCover } from './MiniTitleBand.jsx';
 
 const PAD = 6, R = 16, GAP = 12, EDGE = 12, WAIT_MS = 3000, SCROLL_EVERY_MS = 300;
-/** A second tap this soon is the same tap: a shaking hand, or a button that did not seem to answer. The tour neither
-    begins with it nor, once over, lets it through to the page: the shade stays, unseen, for that long. */
+/**
+ * A second tap this soon is the same tap (a shaking hand): the tour doesn't begin with it, nor let it through to the
+ * page once over.
+ */
 const TWICE_MS = 350;
 const MARK = ['tour-mark', 'hl-mark', 'hl-yellow'];
 
 /** @typedef {{ left: number, top: number, width: number, height: number }} Box */
 
-/** The ring around a thing: PAD outside it, but its line stays in sight at the screen's edge. @param {Element} el @param {number} vw @param {number} vh @returns {Box} */
+/**
+ * PAD outside it, its line in sight at the screen's edge. @param {Element} el @param {number} vw @param {number} vh
+ * @returns {Box}
+ */
 export function ringAround(el, vw, vh) {
   const r = el.getBoundingClientRect();
   const left = Math.max(2, r.left - PAD), right = Math.min(vw - 2, r.right + PAD);
@@ -60,8 +47,8 @@ const inRings = (rings, e) => rings.some((b) => e.clientX >= b.left && e.clientX
 const hole = (b) => `M${b.left + R} ${b.top}h${b.width - 2 * R}a${R} ${R} 0 0 1 ${R} ${R}v${b.height - 2 * R}a${R} ${R} 0 0 1 ${-R} ${R}h${2 * R - b.width}a${R} ${R} 0 0 1 ${-R} ${-R}v${2 * R - b.height}a${R} ${R} 0 0 1 ${R} ${-R}z`;
 
 /**
- * Where the card goes, whole and clear of the ring: under it, over it, to its right, to its left. `clear` is false when
- * there is room nowhere; it is then at the screen's edge farther from the ring. With no ring it stands in the middle.
+ * Under the ring, over it, to its right, to its left, whole and clear of it. `clear` is false when there is room
+ * nowhere: then at the edge farther from it. Without a ring, in the middle.
  * @param {{ vw: number, vh: number, ring: Box | null, w: number, h: number }} g
  */
 export function placeTourCard({ vw, vh, ring, w, h }) {
@@ -198,8 +185,10 @@ export function TourOverlay() {
   );
 }
 
-/** Where the page ends: at the foot of the screen, or at what is docked over it (the tab bar, a recording's bar), unless
-    the thing stands in that. @param {Element[]} els @param {number} vh */
+/**
+ * The page's end: the screen's foot, or what is docked over it, unless the thing stands in that. @param {Element[]} els
+ * @param {number} vh
+ */
 function footOf(els, vh) {
   const tops = [...document.querySelectorAll('.tabbar, .audio-bar')].filter((d) => !els.some((e) => d.contains(e))).map((d) => d.getBoundingClientRect().top);
   return Math.min(vh, ...tops.filter((t) => t > vh / 2));   // a rail beside the page is no foot

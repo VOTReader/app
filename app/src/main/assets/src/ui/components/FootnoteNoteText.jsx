@@ -1,24 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   FootnoteNoteText — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   A note footnote's text, followable (share-fn, Corbin 2026-10-25: "we need
-   to make these followable with good UX, links/refs inside footnotes").
-   utils/footnote-note.js reads the pieces; this lays them out:
-
-     [A] [B]        nested markers: a tap brings their line into view, lit;
-     A. B.          the lines they point at, each on its own line under the
-                    text; the label takes the reader back to its marker;
-     Acts 17:30     a Bible reference, tapped like any in a letter (onRef);
-     “Death and…”   the letter the passage is quoted from (onLetter),
-                    opened on the passage.
-
-   Every word is the published text, in its order (footnote-note.test.js).
-   A note published in bold or italics has `segments` beside its text, the
-   same words (tools/validate-schemas.js holds them equal): emphasized().
-   A note with nothing to follow renders as the plain string it always did.
-   The in-body footnote list sits inside a card that scrolls to the bubble on
-   a tap, so every control here keeps its click to itself.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A note's text with its links (utils/footnote-note.js reads the pieces):
+   [A] [B] a tap brings their line into view, lit
+   A. B. those lines; the label leads back to its marker
+   Acts 17:30 a reference, tapped as in a letter (onRef)
+   “Death and…” the letter it is quoted from, at the passage (onLetter)
+   Every word is the published text, in its order. A note in bold or italics has `segments` beside its text, the same
+   words (tools/validate-schemas.js). The list around it scrolls on a tap, so every control here keeps its click to
+   itself. */
 
 import { parseFootnoteNote, hasFollowable } from '../../utils/footnote-note.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
@@ -35,7 +22,7 @@ function onKeyActivate(e, go) {
 const LOOK = /** @type {Record<string, string>} */ ({ bold: 'bold-text', italic: 'italic-text', 'bold-italic': 'bold-italic' });
 
 /**
- * A run of a note's text in the emphasis its segments give it.
+ * A run of the text in the emphasis its segments give it.
  * @param {string} v @param {any[] | undefined} segments  of the whole text @param {number} [at]  where v stands in it @param {string} [note] the whole text
  * @returns {any}
  */

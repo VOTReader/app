@@ -1,9 +1,4 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   HighlightsScreen — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
-/* normalizeExcerptDisplay is read as a free global (tests put a stand-in there), not imported.
-   mark-kinds.js is the exception: pure, stateless, a few lines (v05-04). */
+/* normalizeExcerptDisplay is read as a global at call time. */
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyOrder } from '../../utils/made-place.js';
@@ -16,8 +11,7 @@ import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx
 import { UiIcon } from '../components/UiIcon.jsx';
 import { _HL_COLOR_HEX, _hlColorHex } from '../components/NoteRow.jsx';
 
-/* The screen's CSS is app.css's "W2 LIBRARY FAMILY: Highlights" block (the UI pass moved it out of the old injected
-   sheet, so the static sheet's tooling sees it). */
+/* The screen's CSS: app.css "W2 LIBRARY FAMILY: Highlights". */
 
 /* Flatten AnnotationStore into one row per groupId. */
 export function _collectMarks() {
@@ -46,9 +40,8 @@ export function _collectMarks() {
   });
   return Object.keys(groups).map(function(gid) {
     var g = groups[gid];
-    /* One selection's segments share `created` (SelectionToolbar adds them in one loop), and
-       `start` is an offset inside each segment's own container, so it orders only segments
-       that share a key; across keys the order is the keys' reading order (sweep v067). */
+    /* Pieces of one selection share `created`, and `start` counts within a piece's own key: it orders only pieces of
+       one key; across keys the keys' reading order does. */
     g.segs.sort(function(x, y) {
       return (x.created - y.created) || (x.key === y.key ? x.start - y.start : keyOrder(x.key, y.key));
     });
@@ -68,8 +61,7 @@ function _tint(hex, alpha) {
 /** The three kinds by their one name each (X-hidden-decisions: Highlighter, Underline, Wavy). */
 export var KIND_NAME = { highlight: 'Highlighter', underline: 'Underline', squiggle: 'Wavy underline' };
 
-/* One row (mock v2 l-high): a colour bar, the words drawn in their own mark (a highlighter behind them, an
-   underline or a squiggle under them), then "place · when". The whole row opens the place. */
+/* A bar in the mark's colour, the words drawn in their own mark, then "place · when". The row opens the place. */
 export function HighlightRow(props) {
   var m = props.mark;
   var sourceLabel = props.source || markSourceLabel(m.keys || [m.hlKey], window._bookmarkSourceLabel);
@@ -122,9 +114,7 @@ export function HighlightsScreen(props) {
   useStoreVersionByName('NoteStore');
   var hasNote = function(m) { return typeof NoteStore !== 'undefined' && !!NoteStore.get(m.groupId); };
 
-  /* One walk of the store and one source label per mark per store version (sweep W69): a fresh
-     _collectMarks() per render kept both memos below from ever holding, and the search and every
-     row resolved each label again (a corpus or journal lookup). */
+  /* One walk of the store and one label per mark, for each version of the store. */
   var corpora = useMarkedCorpora();
   var marks = useMemo(_collectMarks, [annVer]);
   var sourceOf = useMemo(function() {
@@ -137,8 +127,7 @@ export function HighlightsScreen(props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters or the studies land (corpora)
   }, [marks, corpora]);
 
-  // Distinct colors present, in palette order — drives the filter dots.
-  // intuit-fix #25: the kind row shows only when the marks hold more than one kind (the colour row already did this)
+  // The colours present, in the palette's order, for the dots; the kinds only when there is more than one.
   var presentKinds = useMemo(function() {
     var seen = {};
     marks.forEach(function(m) { seen[m.kind === 'underline' || m.kind === 'squiggle' ? m.kind : 'highlight'] = 1; });
@@ -169,8 +158,7 @@ export function HighlightsScreen(props) {
 
   var TYPES = [{ id: 'all', label: 'All' }, { id: 'highlight', label: 'Highlighter' }, { id: 'underline', label: 'Underline' }, { id: 'squiggle', label: 'Wavy' }];
 
-  /* A row's ⋯ opens what a tap on the mark in the text opens: its colors, its style, Add note, Copy, Share, Remove; or
-     its note, where the note's own Delete keeps the highlight or takes both. */
+  /* A row's ⋯ opens what a tap on the mark in the text opens, or its note. */
   function openMenu(m, btn) {
     if (hasNote(m)) { window.__openNote(m.groupId); return; }
     var r = btn.getBoundingClientRect();

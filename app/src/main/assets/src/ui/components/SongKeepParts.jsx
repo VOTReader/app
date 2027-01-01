@@ -1,23 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SongKeepParts — "Keep on this phone" for Songs of the Letters (K1;
-   README 3.9, picture mockups/images/r2-more-screens.png, third panel)
-   ═══════════════════════════════════════════════════════════════════════
-   The keep controls every songs surface draws, over utils/song-keep.js:
-
-     SongKeepAction   keep, keeping and kept on one line, for a letter's
-                      songs card and a list of songs
-     songDownload     one song's own, for its menu and its page
-
-   Sizes are the catalog's bytes. A refusal ("Not enough room: needs 380 MB,
-   212 MB free.") shows under the control that asked. An iPhone in a Safari
-   tab is told to add the app to its Home Screen instead of being offered a
-   keep that Safari would clear within a week. Words: "Keep" and "On this
-   phone", never "Save" (the listener's favourites) nor "Download" (the
-   recordings' own words).
-
-   Cluster D beside the bar and the letter card; the Songs screens read
-   these as globals.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* What every songs screen shows for keeping songs (utils/song-keep.js). A refusal ("Not enough room: needs 380 MB, 212
+   MB free.") stands under the control that asked. In a Safari tab on an iPhone it asks to add the app to the Home
+   Screen, as Safari would clear the songs within a week. */
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { SongKeep, formatSongBytes, IOS_TAB_TEXT } from '../../utils/song-keep.js';
@@ -35,9 +18,8 @@ export function useSongKeep() {
 }
 
 /**
- * false while network-only features are off: the phone has no signal, or a request just failed at the network
- * (NetStatus, Corbin 2026-10-05). Re-renders when it changes. The app's one online hook: bundle-d's parts import it,
- * the lazy screens read it as the useSongsOnline global.
+ * False with no signal, or when a request just failed at the network (NetStatus). The Songs screens read it as a
+ * global.
  * @returns {boolean}
  */
 export function useSongsOnline() {
@@ -54,8 +36,7 @@ export function KeptIcon() {
 }
 
 /**
- * One song's own download, for its menu and its page: what a tap does now, in words. Null where the app keeps no songs
- * and, for a song that is not on the phone, with no signal.
+ * What a tap does now, in words, for one song. Null where the app keeps no songs, and for one not here with no signal.
  * @param {any} song @param {string} name @returns {{ id: string, label: string, sub: string, icon: string, onSelect: () => void } | null}
  */
 export function songDownload(song, name) {
@@ -91,9 +72,8 @@ function waitsForWifi(keep) {
 }
 
 /**
- * One line of keep: a letter card's "Download these songs · 10 MB", how far it has got, what is on the phone.
- * `label` is the words before the size, or holds `{size}` where it goes.
- * `quiet` (under a list's size button, SongsDownload): only how far it has got and why it did not.
+ * "Download these songs · 10 MB", how far it is, what is here. `label`: the words before the size, or with `{size}` in
+ * them; `quiet`: only how far it is, and why not.
  * @param {{ ids: string[], noteKey: string, label: string, quiet?: boolean }} props
  */
 export function SongKeepAction({ ids, noteKey, label, quiet = false }) {

@@ -1,31 +1,28 @@
 // @ts-check
-/* ═══════════════════════════════════════════════════════════════════════
-   hold-aim — wherever on a line a finger holds, Chrome finds the word (2026-12-24)
-   ═══════════════════════════════════════════════════════════════════════
-   A hold in a letter gave words without handles one time in five (Chrome 133). Chrome on Android takes a hold to the place
-   between two letters nearest the finger. Right of the middle of a word's last letter that place is behind the word: it finds
-   a space there, and chooses nothing. Between two lines it chooses nothing now and then. The page then chose the word itself
-   (verse-tap.js), but handles come only with a choice Chrome made; no call from a page brings them.
-
-   So the word goes to the finger before Chrome looks. AIM_MS into a hold that would miss, the block of text moves by the few
-   px that lack, and a filter moves its picture back by as many: a transform moves what is seen and what is touched, a
-   filter's offset only what is seen. Nothing on the screen changes (Chrome 133: not one pixel), and the word Chrome then
-   chooses has its own two handles, magnifier and drag. All is put back when Chrome's menu event comes, which is right after
-   its choice, or when the finger lifts, moves or scrolls.
-   A phone too busy to be in time leaves the word to verse-tap.js, as before. An iPhone finds the word by itself.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Wherever on a line a finger holds, Chrome finds the word. Chrome on Android takes a hold to the place between two
+   letters nearest the finger:
+   right of the middle of a word's last letter that is behind the word, and it chooses nothing; now and then between two
+   lines too. The page can choose the word itself (verse-tap.js), but handles come only with a choice Chrome made.
+   So AIM_MS into a hold that would miss, the block moves by the few px that lack, and a filter moves its picture back
+   by as many: a transform moves what is seen and what is touched, a filter's offset only what is seen. All is put back
+   at Chrome's menu event, right after its choice, or when the finger lifts, moves or scrolls. A phone too busy to be in
+   time leaves the word to verse-tap.js. An iPhone finds it by itself. */
 
 import { appleTouch } from './selection-drag.js';
 import { wordHeld } from './verse-tap.js';
 
-/** How long a finger rests before the word is brought to it (ms): longer than a tap, well before Chrome looks (400, and
- *  300 where a reader set the shortest touch-and-hold delay there is). */
+/**
+ * How long a finger rests first, in ms: longer than a tap, well before Chrome looks (400, or 300 at the shortest delay
+ * a reader can set).
+ */
 export const AIM_MS = 150;
 /** A finger that moved this far (px) is no hold. */
 const MOVED = 10;
 
-/** Bring the word at (x, y) under the finger, its picture staying where it is. Null when Chrome finds the word as it is, or
- *  there is none. @param {Element | null} target @param {number} x @param {number} y @returns {(() => void) | null} puts it back */
+/**
+ * Brings the word at (x, y) under the finger. Null when Chrome finds it as it is, or there is none.
+ * @param {Element | null} target @param {number} x @param {number} y @returns {(() => void) | null} puts it back
+ */
 export function aimHold(target, x, y) {
   // A footnote's number takes a tap 14 px around itself, over the letters beside it. A hold there means the words.
   const num = /** @type {HTMLElement | null} */ (target && (target.matches('.fn-tap') ? target.parentElement : target.closest('.fn-ref')));
@@ -37,8 +34,10 @@ export function aimHold(target, x, y) {
   return () => { if (moved) moved(); shut(); };
 }
 
-/** Put what stands (byX, byY) away from the finger under it, in the block `node` is in; the picture stays.
- *  @param {Node} node @param {number} byX @param {number} byY @returns {(() => void) | null} puts it back */
+/**
+ * Puts what stands (byX, byY) from the finger under it, in `node`'s block.
+ * @param {Node} node @param {number} byX @param {number} byY @returns {(() => void) | null} puts it back
+ */
 function shift(node, byX, byY) {
   let block = node.parentElement;
   while (block && /^(inline|contents)$/.test(getComputedStyle(block).display)) block = block.parentElement;

@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   NoteSheet — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { marksHere } from './verse-tap.js';
@@ -24,9 +20,11 @@ import {
   readNoteDraft, writeNoteDraft, clearNoteDraft, noteDraftRecoverable, clearNoteDraftWhenSaved, NOTE_DRAFT_DELAY_MS,
 } from '../../utils/note-draft.js';
 
-/** [13] focus trap — Tab stays inside the sheet (mounted = open). The note deleted, and its sign with it, or opened from
- *  the list, with the focus still at the page's head: it goes to the verse the note is on. A button that went with what it did (Save, Delete's question, a color) gives it to the question that
- *  came, or to the sheet's name: it fell on the page behind. @param {string} groupId @param {string} hlKey @param {string} view */
+/**
+ * Tab stays inside. The note deleted, or opened from the list, the focus goes to the verse it is on. A button that went
+ * with what it did gives it to the question that came, or to the sheet's name, never to the page behind.
+ * @param {string} groupId @param {string} hlKey @param {string} view
+ */
 function useNoteTrap(groupId, hlKey, view) {
   const on = React.useRef({ hlKey });
   const ref = useFocusTrap(true, { returnFocus: (prev) => (NoteStore.get(groupId) && !prev?.matches('h1, body') ? null : selectionPlace(on.current)) });
@@ -40,16 +38,11 @@ function useNoteTrap(groupId, hlKey, view) {
  * @param {{ groupId: any, startInEditMode: any, freshGroup?: any, onClose: any, onOpenNotebookPicker?: any, onNavigate?: any }} props
  */
 export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpenNotebookPicker, onNavigate }) {
-  // Subscribe to NoteStore + AnnotationStore mutations. Each store's _bump
-  // triggers a re-render of this component via useSyncExternalStore.
-  // The imperative DOM highlight layer re-applies off the same store
-  // subscriptions (useDomAnnotationSync), so no manual refresh is needed.
   useStoreVersion(NoteStore);
   useStoreVersion(AnnotationStore);
   const note = NoteStore.get(groupId);
   const segs = AnnotationStore.getByGroup(groupId);
-  // dl4 (utils/note-draft.js): words typed here before a kill, a closed tab or a crash
-  // come back in the editor, unsaved, as they were left.
+  // Words typed here before a crash or a closed tab come back in the editor, unsaved (utils/note-draft.js).
   const [recovered] = React.useState(() => {
     const d = readNoteDraft(groupId);
     return noteDraftRecoverable(d, note) ? d : null;
@@ -58,10 +51,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const [body, setBody] = React.useState(recovered ? recovered.body : (note ? note.body || '' : ''));
   const [confirmDelete, setConfirmDelete] = React.useState(false);
   const [showColors, setShowColors] = React.useState(false);
-  // Discard-gate for an edit-mode dismissal with unsaved text. Holds the
-  // dismissal INTENT so confirming lands where the user was headed:
-  //   'cancel' — the footer Cancel button (existing note → back to read mode)
-  //   'close'  — backdrop / Escape / Android back (sheet closes entirely)
+  // Leaving with unsaved words asks first, and remembers where he was going: 'cancel' back to the note, 'close' out of
+  // the sheet.
   const [confirmingDiscard, setConfirmingDiscard] = React.useState(/** @type {null | 'cancel' | 'close'} */ (null));
   const textareaRef = React.useRef(/** @type {HTMLTextAreaElement | null} */ (null));
   const middleRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -73,8 +64,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     ta.focus();
     // Move cursor to end so Edit-after-existing-content lands at the tail
     ta.setSelectionRange(ta.value.length, ta.value.length);
-    // The box is as tall as its words, so what scrolls is the middle of the sheet: when the keyboard comes up under it,
-    // the end he is writing at stays in sight.
+    // The box is as tall as its words, so the sheet's middle scrolls: when the keyboard comes up, the end he is writing
+    // at stays in sight.
     if (typeof ResizeObserver !== 'function') return undefined;
     const ro = new ResizeObserver(() => {
       if (document.activeElement === ta && ta.selectionEnd === ta.value.length) middle.scrollTop += Math.max(0, ta.getBoundingClientRect().bottom + 4 - middle.getBoundingClientRect().bottom);
@@ -84,18 +75,13 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     return () => ro.disconnect();
   }, [mode]);
 
-  // The sheet owns its OWN modal-registry entry (moved out of AppShellSheets
-  // 2026-07-12): Escape / Android back must route through requestClose so an
-  // edit-mode dismissal gets the same honest cancel/discard semantics as the
-  // backdrop — a bare setNoteSheetTarget(null) used to strand a fresh
-  // never-saved note group ("Save" looked cosmetic; owner-reported).
+  // Back and Escape go by requestClose, or unsaved words would go unasked.
   useModalRegistry({ id: 'note-sheet', dismiss: () => requestClose() });
   // ds2: the text being typed lives only here, so an app update waits until the edit ends.
   useUpdateHold(mode === 'edit', 'note');
 
-  // dl4: the words being typed are written down (synchronously, in localStorage) a beat
-  // after a key, when the page is hidden or left, and when the sheet goes away
-  // without Save or Cancel. Refs, so the mount-only listeners read the latest words.
+  // The words being typed are written down a moment after a key, when the page is hidden, and when the sheet goes
+  // without Save or Cancel. Refs, so the listeners read the latest.
   const bodyRef = React.useRef(body); bodyRef.current = body;
   const modeRef = React.useRef(mode); modeRef.current = mode;
   const discardedRef = React.useRef(false);   // Cancel's discard or Delete: the words go on purpose
@@ -104,14 +90,13 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     if (discardedRef.current || modeRef.current !== 'edit') return;
     const cur = NoteStore.get(groupId);
     if (!cur) return;
-    // Unchanged words write nothing, unless a draft is already down: it follows the words,
-    // so typing back to the saved text never leaves older words to be offered.
+    // Unchanged words write nothing, unless a draft is there already: that one follows, or older words would be
+    // offered.
     if (bodyRef.current !== (cur.body || '') || readNoteDraft(groupId)) writeNoteDraft(groupId, bodyRef.current);
   }, [groupId]);
   React.useEffect(() => {
-    // A draft no longer worth offering (saved since, or the same words) goes once the note
-    // store's latest write is on disk. A Save whose write failed (a full device) left those
-    // words in memory only, so the draft is then the one copy that outlives the app closing.
+    // A draft with nothing new goes once the store's last write is on disk: after a Save that failed it is the only
+    // copy that lasts.
     if (!recovered && note) {
       const stale = readNoteDraft(groupId);
       if (stale) clearNoteDraftWhenSaved(NoteStore, groupId, stale.body);
@@ -139,11 +124,9 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const anchor = noteAnchor(note, segs);
   const truncatedAnchor = quotesKept(anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor, segs.map((s) => s.key).join(' '), segs[0]?.ann.start);
 
-  // A "fresh" note = never saved: opened by the tap that made it (freshGroup, true or false), or its first words come back
-  // after a break and nothing has changed it since (a Save dates it on). Discarding one removes the NoteStore record; if its
-  // tap also CREATED the annotation group (freshGroup; after a break, one as old as the note), the group goes too (2).
-  // When note-ness was attached to a PRE-EXISTING mark, that mark survives the discard (1).
-  // "Edit note" in the list gives no freshGroup: a note may be kept without words, and Cancel leaves it (0).
+  // fresh: a note never saved, opened by the tap that made it (freshGroup) or brought back by its draft. Discarding it
+  // removes the note (1), and the mark too if that tap made it (2); an older mark stays. 0: Cancel leaves it, as a note
+  // may be kept without words.
   const fresh = note.body ? 0
     : startInEditMode && freshGroup !== undefined ? 1 + +freshGroup
     : recovered && note.updated === note.created ? 1 + +(segs[0]?.ann.created > note.created - 1000) : 0;
@@ -154,12 +137,12 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     const edited = !!(note.body || '').trim();
     // dl4: the words stay written down until the save that carries them is on disk.
     writeNoteDraft(groupId, body);
-    // Deleted in another window meanwhile, the words saved here bring the note back (store-merge.js), and its mark with them:
-    // a mark this window did not touch stayed gone, and the note stood in Notes with no sign at its verse.
+    // Deleted in another window meanwhile: the words saved here bring the note back, and its mark with it
+    // (store-merge.js).
     if (segs[0]) AnnotationStore.convertGroup(groupId, segs[0].ann.kind);
     NoteStore.update(groupId, { body });
-    // lw-data-24.12: a write that fails keeps the note and its marks in the draft, to be put back at the next start.
-    // "Note saved" is said once it is: where saves fail, the banner says that and nothing else.
+    // A write that fails keeps the note and its marks in the draft, put back at the next start. "Note saved" is said
+    // only once it is.
     clearNoteDraftWhenSaved(NoteStore, groupId, body, AnnotationStore, edited ? undefined : sayNoteSaved);
     if (edited) setMode('read'); else { NoteDefaultStore.set(curStyle, color); onClose(); }
   };
@@ -200,12 +183,9 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     performDiscard(intent);
   }
 
-  // Single dismissal entry point — backdrop, Escape, Android back all land
-  // here. Steps back through transient panels first, then applies the
-  // edit-mode cancel semantics, and only then closes.
+  // The one way out: the small panels first, then the question about unsaved words, then close.
   function requestClose() {
-    // Record vanished (render bailed to null before the consts above
-    // initialized) — just close; nothing left to cancel or discard.
+    // the note is gone: nothing to ask
     if (!note) { onClose(); return; }
     if (confirmingDiscard) { setConfirmingDiscard(null); return; }
     if (confirmDelete) { setConfirmDelete(false); return; }
@@ -226,8 +206,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     setShowColors(false);
   };
 
-  // Switch the note's visual style. Squiggle/underline can't be blank, so a
-  // blank color is promoted to yellow when leaving the highlight style.
+  // A squiggle or a line can't be blank: it becomes yellow.
   const setStyle = (style) => {
     AnnotationStore.convertGroup(groupId, style);
     let c = color;
@@ -239,9 +218,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     NoteDefaultStore.set(style, c);
   };
 
-  // held4 #32 (Corbin 11-28, the hub's ruling): the delete offers the note alone (gold; its words stay highlighted)
-  // or the note and its highlight. RC.11: when that highlight sat over an older one, the older one comes back once it
-  // goes, so the confirm says that too. Either way a toast's Undo brings back exactly what was there.
+  // Delete offers the note alone (gold; its words stay marked) or the note and its mark, and says so when an older mark
+  // under it will come back. Undo brings back what was there.
   const canKeep = noteCanKeepHighlight({ color }, segs);
 
   /** @param {boolean} keep */
@@ -259,10 +237,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const verses = mode === 'edit' ? [] : versesHere(segs.map((s) => s.key));
   const toVerses = (/** @type {any} */ e) => { const tapped = e.detail > 0; onClose(); setTimeout(() => openVerses(verses, tapped), 0); };
 
-  // r-note / r-note-view (the UI pass, mock v2 readers): one bottom sheet. Writing: the place, its words as a
-  // quote that stays in sight over his own (app.css), the text area, "Colour" (style switch, blank + ten), a Notebook row, Cancel | Save. Reading: the
-  // colour dot, "Note" and a close, the quote, the note, "when · notebook", then Edit / Notebook / Share /
-  // Delete as four worded buttons (no menu inside a menu).
+  // One sheet. Writing: the place, its words as a quote that stays in sight, the box, Colour, a Notebook row, Cancel |
+  // Save. Reading: the quote, the note, "when · notebook", and Edit / Notebook / Share / Delete as worded buttons.
   const nbNames = (note.notebookIds || []).map(id => NotebookStore.get(id)?.name).filter(Boolean);
   const openPicker = () => { onOpenNotebookPicker && onOpenNotebookPicker(groupId); };
   const styleBtn = (id, label, word) => (

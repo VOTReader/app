@@ -1,14 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   VoicePicker — the one voice sheet (listen side job, 2026-12-15)
-   ═══════════════════════════════════════════════════════════════════════
-   Four doors ask "which voice?", and all four open this sheet: Letter voice
-   on the Listen root and in Settings > Listening, the player's Voice for
-   this letter, and Which voice to download (the Downloads chooser and a
-   collection's Download sheet). The same reader names in the same order
-   (utils/audio-track.js AUDIO_READERS), the same rows (SelectSheet's radio
-   rows; a line only under the computer voice), picked on a tap.
-   Each door keeps its own title, its own saved setting and its own first
-   row (Automatic; Your Letter voice). Cluster D (bundle-d.js). */
+/* The one sheet for "which voice?": the Letter voice, the player's Voice for this letter, the voice to download. The
+   same names in the same order (utils/audio-track.js AUDIO_READERS); each door keeps its own title, its own setting and
+   its own first row. */
 
 import { AUDIO_READERS } from '../../utils/audio-track.js';
 import { SelectSheet } from './SelectField.jsx';
@@ -31,7 +23,7 @@ export function voiceRank(code) {
 }
 
 /**
- * The rows: the door's own first row, then every reader (or the door's `readers`) in the registry order.
+ * The door's own first row, then every reader (or the door's `readers`).
  * @param {{ readers?: string[] | null, first?: { id: string, label: string, desc?: string } | null }} [o]
  * @returns {{ id: string, label: string, desc?: string }[]}
  */
@@ -44,12 +36,10 @@ export function voiceOptions({ readers = null, first = null } = {}) {
 }
 
 /**
- * The sheet. Rows come from voiceOptions unless the door hands its own (`options`: the player's rows for one
- * recording, or its Bible editions); everything else is SelectSheet's (title, value, onChange then onClose, note,
- * portal, the modal registry and the focus trap).
+ * Rows from voiceOptions, or the door's own (`options`); the rest is SelectSheet's.
  * @param {{ open: boolean, onClose: () => void, title: string, value: string, onChange: (id: string) => void,
- *   first?: { id: string, label: string, desc?: string } | null, options?: any[] | null,
- *   id?: string, eyebrow?: string, note?: string, portal?: boolean, sub?: any, top?: any, children?: any, className?: string }} props
+ * first?: { id: string, label: string, desc?: string } | null, options?: any[] | null,
+ * id?: string, eyebrow?: string, note?: string, portal?: boolean, sub?: any, top?: any, children?: any, className?: string }} props
  */
 export function VoicePickSheet({ first = null, options = null, className = '', ...rest }) {
   return (

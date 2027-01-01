@@ -1,13 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SongsDownload — taking songs along: a list's size button, and the page that has everything
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin 2026-12-24: "the download all button mentions 9 playlists, but what are those playlists?" So Download shows the
-   covers Songs shows, each with its size: tick one, a few, or Everything. Two ways, the same two everywhere: on this phone
-   (to play here offline), or as MP3 files, which are offered only where the publisher has made them (by kind of words, by
-   person and by volume; none by sound).
-
-     SongsTake      a list's size button, and its sheet: this list on the phone, as MP3 files, or something else
-     SongsDownload  the page (frame 'down') */
+/* Taking songs along, two ways: on this phone (to play here offline), or as MP3 files, only where the publisher has
+   made them.
+   SongsTake a list's size button, and its sheet
+   SongsDownload the page with every cover Songs shows, each with its size: tick one, a few, or Everything */
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
@@ -41,8 +35,10 @@ const lacksOf = (key) => listsOf(key).filter((k) => !SongCatalog.zipOf(k));
 /** @param {any} library @returns {any[]} the playlists kept on this phone */
 export const keptSets = (library) => (library && library.songSets ? library.songSets() : []);
 
-/** What a list takes on the phone: every version, or one of each song where he keeps it that way or has those already.
- *  @param {any} keep @param {any} library @param {string} key @param {Song[]} songs @returns {Song[]} */
+/**
+ * What a list takes: every version, or one of each song where he keeps it that way or has those already.
+ * @param {any} keep @param {any} library @param {string} key @param {Song[]} songs @returns {Song[]}
+ */
 const taken = (keep, library, key, songs) => {
   const all = (/** @type {Song[]} */ list) => list.every((s) => keep.isKept(s.id));
   const rec = keptSets(library).find((x) => x.k === key), one = oneOfEach(songs);
@@ -50,9 +46,8 @@ const taken = (keep, library, key, songs) => {
 };
 
 /**
- * Download to this phone: every version or one of each song, whether new ones follow, what is here already and the room
- * left; one button. What is taken by its key is remembered (audio library songSets), so the backup carries it and
- * On this phone lists it by name.
+ * Every version or one of each, whether new ones follow, what is here and the room left. What is taken by its key is
+ * remembered (audio library songSets), so the backup has it and On this phone lists it by name.
  * @param {{ onClose: () => void, name: string, shelves: Shelf[], songs: Song[], library: any, noteKey: string }} props
  */
 function KeepSheet({ onClose, name, shelves, songs, library, noteKey }) {

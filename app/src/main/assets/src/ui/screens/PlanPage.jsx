@@ -1,13 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   PlanPage — a reading plan's own page (Corbin's layout of 12-28)
-   ═══════════════════════════════════════════════════════════════════════
-   How far it is and when it ends, what it is behind and Catch up, Pause and
-   Change, today's readings with Read ahead and Skip today, the days ahead,
-   and how far each part is. Every action stands in one place: here, or under
-   the dots (PlanMenu), never both.
-   What it says comes from utils/plan-now.js and utils/plan-dates.js; every
-   state of a plan is this same page with other rows.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* A plan's own page: how far it is and when it ends, what it is behind, today's readings, the days ahead, each part.
+   Every action stands in one place: here or under the dots (PlanMenu). What it says comes from utils/plan-now.js and
+   utils/plan-dates.js. */
 
 import { UiButton, SectionLabel } from '../components/UiParts.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';

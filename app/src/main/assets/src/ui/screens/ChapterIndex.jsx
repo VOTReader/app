@@ -1,16 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   ChapterIndex — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   A Bible book's chapters (bible-idx) and the Matthew study's (matthew-idx).
-
-   Built from the UI pass's parts as a volume's contents page is (vot-ui,
-   2026-11-15): the contents hero with the book's Listen, the card that says
-   where the reader is, then the chapters. A row is the chapter's number in gold
-   down the left edge, its heading, and one line of facts ("5 min"). One way to a
-   chapter, its row (Corbin 12-22, on the grid of numbers that stood above them:
-   "I'm not sure I like doubling up on the chapter selector, I think we should just
-   leave it to the cards themselves"), and nothing says what has been read. The
-   Psalms alone, 150 rows, have a button that opens their numbers in a sheet. */
+/* The chapters of a Bible book (bible-idx) and of the Matthew study (matthew-idx): the hero with Listen, where the
+   reader is, then a row for each:
+   number, heading, facts. One way to a chapter, its row, and nothing says what has been read (both the owner's choice);
+   only the Psalms, 150 rows, have their numbers in a sheet. */
 
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { BarAction } from '../components/RootNav.jsx';
@@ -48,15 +39,13 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
   // "N min", or "N% read · M min left" for a chapter part read (the one shared chip, keyed as the tracker records).
   const _wpm = readingChipWpm();
   const minChip = (ch) => readingMinChip(ch, progressKeyFor ? progressKeyFor(ch.num) : null, _wpm);
-  // Half-baked 8 (main aac60f2b9): on the study Bible (`study`) the fact is a plain count ("12 notes"), of all the notes
-  // the chapter shows: the verses of other books and the letters. The minute chip counts verses only, by design.
+  // On the study Bible: "12 notes", of all it shows, verses and letters. The minutes count verses only.
   const noteChip = (ch) => {
     const n = study ? (ch.scriptures || []).length + (ch.votNotes || []).length : 0;
     if (!(n > 0)) return null;
     return <span className="idx-note-chip ui-nowrap">{n} {n === 1 ? 'note' : 'notes'}</span>;
   };
-  /** One line of facts, joined by middots; parts that are null drop out. Each dot follows a no-break space, so a line
-      that wraps never starts with one (lw-ui-8). */
+  /** Facts joined by middots; null ones drop out. Each dot follows a no-break space, so no line begins with one. */
   const facts = (parts) => {
     const on = parts.filter(Boolean);
     return on.length ? on.map((p, i) => <React.Fragment key={i}>{i ? '\u00a0· ' : null}{p}</React.Fragment>) : null;
@@ -80,8 +69,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
   const read = (ch) => !!(markAsReadEnabled && ch && isRead && isRead(ch.num));
   const byId = chapters.map((ch) => ({ id: ch.num, ch }));
   const step = studyNextStep(byId, currentChapter, (x) => read(x.ch));
-  // The card shows only once there is progress (Continue / Up next): at zero it repeated row 1 word for word and, at
-  // text 2.0, pushed every chapter row off the first screen; all read ('Read again') leaves the list to speak.
+  // Only with progress (Continue / Up next): at zero it would repeat row 1, and all read the list speaks for itself.
   const next = step && (step.k === 'Continue' || step.k === 'Up next') ? step.ch.ch : null;
 
   return (
@@ -91,8 +79,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     >
       <div className="sty" ref={pageRef}>
         <ContentsHero label={eyebrow || 'The Holy Bible'} title={book.title} line={(subtitle ? subtitle + ' · ' : '') + countOf(chapters.length, piece.toLowerCase())}>
-          {/* The recorded edition (null = Settings 'Off'): the book from its first chapter, auto-advance carrying
-              on; a book the edition's manifest does not carry hides it. */}
+          {/* The edition chosen in Settings (null = off), from the first chapter on; none for a book it lacks. */}
           {bibleAudio && AudioPlayer.hasAudio(bibleAudio.volKey, bibleAudio.bookId || book.id) ? <HeroListen {...bibleHero(bibleAudio, { ...book, id: bibleAudio.bookId || book.id })} /> : null}
         </ContentsHero>
         {study && book.preface ? <StudyIntroduction preface={book.preface} onInAppLink={onInAppLink} /> : null}

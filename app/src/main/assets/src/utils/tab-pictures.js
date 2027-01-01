@@ -1,30 +1,12 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   tab-pictures — every open tab's picture, kept by the tab's own id
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-d.js only (it holds state).
-
-   WHOSE. A picture belongs to the tab (`tab.id`, use-tabs.js), with the page's
-   key beside it: two tabs on the same chapter each keep their own place, and a
-   tab that has gone on to another page has no picture until one is taken.
-
-   WHEN one is taken: as the switcher opens (TabSwitcher.jsx), which is the
-   only way a tab is left, so nothing is copied while a page is being read. The
-   tabs that have none (just after an update, or opened by an older build) are
-   drawn off screen by TabStage.jsx. Not App state: only who subscribes hears of
-   it, so a new picture does not draw the whole app again.
-
-   WHEN one no longer fits: another page (`key`), another stylesheet
-   (`styles`, an older build's), another text size, font or translation
-   (`look`), another width. The theme is not in the list: it is applied as the
-   picture is drawn.
-
-   ON DISK: IndexedDB `vot-thumbs` (stores/thumb-store.js), one row a tab,
-   2-30 KB, written when idle and when the app is put away. An older build's
-   rows (a JPEG, or the reading column alone) are not pictures any more and are
-   removed as they are met. Rows of closed tabs go once a session, never
-   before the reader's own tabs have loaded (a boot on defaults must not read
-   as "all closed").
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Every open tab's picture, by the tab's id (use-tabs.js), with the page's key beside it: a tab gone on to another page
+   has none until one is taken. Taken as the switcher opens (TabSwitcher.jsx), the only way a tab is left, so nothing is
+   copied while he reads; tabs without one are drawn off screen by TabStage.jsx. Not App state, or a new picture would
+   draw the whole app again.
+   It no longer fits with another page (`key`), stylesheet (`styles`), text size, font or translation (`look`), or
+   width; the theme is applied as it is drawn.
+   On disk in IndexedDB `vot-thumbs` (stores/thumb-store.js), written when idle and when the app is put away. An older
+   build's rows are removed as they are met, those of closed tabs once a session, never before his own tabs have loaded,
+   or a start on defaults would read as "all closed". */
 
 import { pictureRow, readPicture, stylesName, takePicture } from './page-picture.js';
 import { tabContentKey } from './tabs.js';
@@ -91,8 +73,10 @@ export function savePictures() {
   owed.clear();
 }
 
-/** Until 12-27 a picture's key held what the pages before had left in its tab as well, and not the page of Reading plans: one of the
- *  page the tab is on goes by today's key, or the update would take it from every card that is not drawn off screen. @param {any} p @param {any} t */
+/**
+ * Before 12-27 a picture's key held more, and not the page of Reading plans: one of the page the tab is on goes by
+ * today's key, or an update would take it from every card not drawn off screen. @param {any} p @param {any} t
+ */
 function underTodaysKey(p, t) {
   const now = tabContentKey(t), left = ['bookId', 'chapterNum', 'letterId', 'studyId', 'studyChapterId', 'genreId', 'gardenPage'].map((f) => t[f] ?? '');
   const then = [t.screen || 'home', ...left, ...(t.screen === 'reading-plans' ? [t.listId].filter(Boolean) : now.split('|').slice(8))].join('|');

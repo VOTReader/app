@@ -1,21 +1,10 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   DownloadChooser — the Downloads screen's Choose tab (downloads brief 2026-10-23, D3; 3b, 3c, 3e)
-   ═══════════════════════════════════════════════════════════════════════
-   Built to the dl-mock pictures ($SWARM/calls/downloads-mockups/ 03-07, 20): The Volumes of Truth by collection
-   and letter, the Bible by edition, testament, book and a chapter grid; a tick means "on this phone after Apply",
-   so what is on the phone starts ticked and an untick reads "Will be removed". The footer totals what Apply does;
-   Apply asks once, in the one confirm sheet (DownloadConfirm, shared with a collection's Download), with what is
-   added and removed; over 100 MB on mobile data that same sheet asks about Wi-Fi.
-
-   The tree logic is utils/download-tree.js. Globals read at call time, as the other Cluster H screens do:
-   OfflineAudio's store comes in as `off`; AudioPlayer, COLLECTIONS, colPreface/colLetterArr (the lazy VOT
-   corpus), BIBLE_AUDIO_EDITIONS/BOOKS, AudioLengths, useFocusTrap and useModalRegistry.
-
-   Voices (dl-rework B and C, 2026-11-10): the Letter voice at the top IS Settings > Letter Voice (one saved setting;
-   changing either changes both), above the groups so it stays in view when they fold. With a voice chosen, a line
-   says from the data how many letters it reads and what the rest download in, with a switch for only its letters;
-   each letter row names the reading Apply fetches, and a letter with more than one reading has a tick per reading.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The Downloads screen's Choose tab: the Volumes by collection and letter, the Bible by edition, testament, book and
+   chapter. A tick means "on this phone after Apply": what is there starts ticked, and an untick reads "Will be
+   removed". The footer adds up what Apply does, and Apply asks once (DownloadConfirm), on mobile data about Wi-Fi too.
+   The trees are utils/download-tree.js. `off` is OfflineAudio's store; the other globals are read at call time.
+   The Letter voice at the top IS the one in Settings. With one chosen, a line says how many letters it reads and what
+   the rest come in;
+   a letter with more than one reading has a tick for each. */
 
 import { formatBytes, SPACE_MARGIN } from './OfflineAudioControls.jsx';
 import { VoicePickSheet } from './VoicePicker.jsx';
@@ -44,8 +33,7 @@ function _secondsOf(url) {
 }
 
 /**
- * The trees the Choose tab ticks, built from the player's catalog: The Volumes of Truth (in `voice`, or each letter's
- * default reading), each offered Bible edition, and the Studies.
+ * The trees: the Volumes (in `voice`, or each letter's usual reading), each Bible edition offered, and the Studies.
  * @param {{ voice?: string }} o
  */
 export function useDownloadTrees({ voice = '' }) {
@@ -76,14 +64,14 @@ export function useDownloadTrees({ voice = '' }) {
 /** A player with no catalog (an older shell, a test): every tree is empty. */
 const _noPlayer = { playbackTracks: () => [] };
 
-/** The reader a Bible edition's recordings carry ('B' for The Scriptures of Truth), or ''. @param {any} tree */
+/** The reader of a Bible edition's recordings ('B' for The Scriptures of Truth), or ''. @param {any} tree */
 function _editionReader(tree) {
   const u = tree && tree.units && tree.units[0];
   return u && u.reader ? String(u.reader) : '';
 }
 
 /**
- * Count, size, length and how much of it is on the phone, for one row.
+ * For one row: how many, how big, how long, and how much of it is on the phone.
  * @param {any} off @param {import('../../utils/download-tree.js').Unit[]} units
  */
 function statsOf(off, units) {
@@ -100,12 +88,12 @@ function statsOf(off, units) {
   return { count: units.length, here, bytes: known ? bytes : null, seconds: timed && units.length ? seconds : null };
 }
 
-/** "30 recordings · 232 MB" (listen.html au-dl). @param {ReturnType<typeof statsOf>} s @param {string} noun */
+/** "30 recordings · 232 MB" @param {ReturnType<typeof statsOf>} s @param {string} noun */
 function statsLine(s, noun) {
   return [countOf(s.count, noun), s.bytes ? formatBytes(s.bytes) : ''].filter(Boolean).join(' · ');
 }
 
-/** The download list item for one track, named as the rows' own Download names it ("Christmas · Part 2"). */
+/** Named as the rows' own Download names it ("Christmas · Part 2"). */
 function _item(/** @type {any} */ t, /** @type {string} */ name) {
   return { url: t.url, key: t.key || '', title: name + (t.partLabel ? ' · ' + t.partLabel : '') };
 }
@@ -113,8 +101,7 @@ function _item(/** @type {any} */ t, /** @type {string} */ name) {
 function CheckGlyph() { return <path d="M6.5 12.5l3.8 3.8 7.2-8.3" />; }
 
 /**
- * The tri-state box (README: 22 px rounded square in a 48 px target): ticked, dash, empty, or empty in brick when
- * its rows on the phone are marked for removal.
+ * The box: ticked, dash, empty, or empty in brick when what is on the phone will be removed.
  * @param {{ state: 'all' | 'some' | 'none', removing?: boolean, label: string, onClick: () => void }} props
  */
 function Box({ state, removing, label, onClick }) {
@@ -149,9 +136,9 @@ function Chevron({ open }) {
 }
 
 /**
- * A parent row: box, title, its line, its on-phone mark, and the disclosure.
+ * A parent row: box, title, its line, its mark, and the arrow that opens it.
  * @param {{ node: any, noun: string, wanted: Set<string>, off: any, open: boolean, onOpen: () => void,
- *   onBox: () => void, sub?: string, level: number, children?: any }} props
+ * onBox: () => void, sub?: string, level: number, children?: any }} props
  */
 function GroupRow({ node, noun, wanted, off, open, onOpen, onBox, sub, level, children }) {
   const s = statsOf(off, node.units);
@@ -180,12 +167,12 @@ function GroupRow({ node, noun, wanted, off, open, onOpen, onBox, sub, level, ch
   );
 }
 
-/** "Will be removed", or "Will be cancelled" for one only on its way (defect 28). @param {any} off @param {any[]} tracks */
+/** "Will be removed", or "Will be cancelled" for one only on its way. @param {any} off @param {any[]} tracks */
 function _leaveWords(off, tracks) {
   return tracks.some((t) => off.statusOf(t.url) === 'saved') ? 'Will be removed' : 'Will be canceled';
 }
 
-/** Where one reading's tracks stand: the bytes on their way, Waiting, Will try again, or ''. @param {any} off @param {any[]} tracks */
+/** The bytes on their way, Waiting, Will try again, or ''. @param {any} off @param {any[]} tracks */
 function _movingOf(off, tracks) {
   let moving = '';
   for (const t of tracks) {
@@ -199,8 +186,8 @@ function _movingOf(off, tracks) {
 }
 
 /**
- * A reader's name as a small label: the reading Apply fetches, in brick-free gold; one the chosen voice did not read
- * says so. @param {{ reader: string, fallback?: boolean, voice?: string }} props
+ * The reading Apply fetches; one the chosen voice didn't read says so. @param {{ reader: string, fallback?: boolean,
+ * voice?: string }} props
  */
 function ReaderTag({ reader, fallback, voice }) {
   const name = readerName(reader);
@@ -214,8 +201,8 @@ function ReaderTag({ reader, fallback, voice }) {
 }
 
 /**
- * One letter: box, title, the reader of the reading Apply fetches, "1 of 2 parts · 14 min · 11 MB" or "Will be
- * removed"; with more than one reading, a tick per reading (dl-rework A: one can be added or removed by itself).
+ * One letter: box, title, reader, "1 of 2 parts · 14 min · 11 MB" or "Will be removed"; a tick for each reading if
+ * there are several.
  * @param {{ unit: any, wanted: Set<string>, off: any, onBox: () => void, onReading: (reader: string) => void, voice: string, num?: number }} props
  */
 function UnitRow({ unit, wanted, off, onBox, onReading, voice, num }) {
@@ -224,8 +211,7 @@ function UnitRow({ unit, wanted, off, onBox, onReading, voice, num }) {
   const s = statsOf(off, [unit]);
   const readings = readingsOf(unit);
   const held = readings.filter((r) => readingOnPhone(off, r)).map((r) => r.reader);
-  // A tick per reading where it matters: a voice is chosen, or a reading is on the phone already (au-dlpick shows
-  // plain rows in the one Listen plays).
+  // ...but only where it matters: a voice is chosen, or a reading is on the phone.
   const many = readings.length > 1 && !!unit.reader && (!!voice || held.length > 0);
   const part = partsOnPhone(off, unit);
   const parts = part.n > 1 ? (part.k && part.k < part.n ? part.k + ' of ' + part.n + deviceCopy(' parts on this phone') : part.n + ' parts') : '';
@@ -268,8 +254,7 @@ function UnitRow({ unit, wanted, off, onBox, onReading, voice, num }) {
 }
 
 /**
- * A book's chapters as a chip grid (brief 3c): a tap toggles one; Range, then the first and last, ticks a run; a long
- * press starts a range too. On the phone = a tick on a quiet fill; picked to add = the strong gold (hub 03:14).
+ * A book's chapters as a grid: a tap toggles one; Range, or a long press, then the first and last ticks a run.
  * @param {{ book: any, wanted: Set<string>, setWanted: (next: Set<string>) => void, off: any }} props
  */
 function ChapterGrid({ book, wanted, setWanted, off }) {
@@ -335,8 +320,8 @@ function _bytesOf(units, off, saved) {
 }
 
 /**
- * "41 in Benjamin's voice · 709 in another reading (67 Timothy, 642 text-to-speech)": what a voice does to the letters
- * being added (dl-rework C). '' with no voice chosen or no letters among them.
+ * "41 in Benjamin's voice · 709 in another reading (67 Timothy, 642 text-to-speech)"; '' with no voice chosen or no
+ * letters among them.
  * @param {any[]} add the plan's entries @param {string} voice
  */
 export function splitWords(add, voice) {
@@ -348,11 +333,9 @@ export function splitWords(add, voice) {
 }
 
 /**
- * The Downloads door to the one confirm sheet (listen item 2, DownloadConfirm): what Apply adds and removes, by
- * collection and book (brief 3c, picture 06), the split a voice makes of the letters, and the voice row when letters
- * are added.
+ * What Apply adds and removes, by collection and book, in the one confirm sheet.
  * @param {{ open: boolean, plan: any, groups: any[], off: any, free: number, voice: string, pick: string,
- *   onPick: (id: string) => void, onCancel: () => void, onApply: (now: boolean) => void }} props
+ * onPick: (id: string) => void, onCancel: () => void, onApply: (now: boolean) => void }} props
  */
 function ApplySheet({ open, plan, groups, off, free, voice, pick, onPick, onCancel, onApply }) {
   if (!open) return null;
@@ -361,7 +344,7 @@ function ApplySheet({ open, plan, groups, off, free, voice, pick, onPick, onCanc
   const title = add.length && remove.length ? 'Download and remove?' : add.length ? 'Download these?' : 'Remove these?';
   const line = (/** @type {any} */ g, /** @type {boolean} */ saved) => {
     const bytes = _bytesOf(g.units, off, saved);
-    // Removing what is only on its way cancels it (defect 28: it read as a removal of something on the phone).
+    // on its way only: that is cancelled, not removed
     const onItsWay = saved && !bytes ? 'on their way: canceled' : '';
     return [countOf(g.units.length, g.noun), formatBytes(bytes), onItsWay].filter(Boolean).join(' · ');
   };
@@ -377,7 +360,7 @@ function ApplySheet({ open, plan, groups, off, free, voice, pick, onPick, onCanc
 }
 
 /**
- * The sticky footer (brief 3c, picture 05): what Apply adds and removes, the free space, and the one button.
+ * The footer that stays: what Apply adds and removes, the free space, the button.
  * @param {{ plan: any, free: number, told: number, onApply: () => void }} props free = the room there is, told = what the phone says is free (-1: it does not)
  */
 function Footer({ plan, free, told, onApply }) {
@@ -411,10 +394,9 @@ function Footer({ plan, free, told, onApply }) {
 }
 
 /**
- * The letter voice: Settings > Letter Voice itself (one saved setting), and what it does to the letters, said before
- * any tap from the data. Above the groups, so it stays in view when they fold (dl-rework B, C).
+ * The letter voice, and what it does to the letters, said before any tap. Above the groups, so it stays when they fold.
  * @param {{ voice: string, pick: string, onPick: (code: string) => void, units: any[], only: boolean, onOnly: (on: boolean) => void }} props
- *   units = every letter as the tree builds it in this voice (the "only" switch off); pick = the sheet's choice
+ * units = every letter as the tree builds it in this voice (the "only" switch off); pick = the sheet's choice
  */
 function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
   const s = voiceSplit(units, voice);
@@ -424,8 +406,7 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
     line = (s.voice ? name + ' reads ' + countOf(s.voice, 'letter') + '.' : name + ' reads none of these letters.')
       + (s.other ? ' The other ' + s.other.toLocaleString('en-US') + ' come in another voice (' + byReaderWords(s.byReader) + ').' : '');
   }
-  // listen.html au-dl / au-dlvoice: one row, "Which voice to download · Your Letter voice", its own short sheet. The
-  // choice is this download's ('' = the Letter voice setting, W3 decision); what it does is said once a voice is named.
+  // This download's own choice; '' = the Letter voice setting.
   const [picking, setPicking] = React.useState(false);
   const options = downloadVoiceOptions(null);
   const shown = (options.find((o) => o.id === pick) || options[0]).label;
@@ -477,7 +458,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
   };
   const [editionId, setEditionId] = React.useState(firstEdition);
   const allUnits = React.useMemo(() => [...tvot.units, ...bibles.flatMap((b) => b.tree.units), ...studies.units], [tvot, bibles, studies]);
-  // The leaves the confirm sheet groups by: collections and books. A book names its edition when more than one is offered.
+  // What the confirm sheet groups by. A book names its edition when several are offered.
   const groups = React.useMemo(() => [
     ...tvot.children || [],
     ...bibles.flatMap((b) => (b.tree.children || []).flatMap((tm) => (tm.children || []).map((book) => (
@@ -485,10 +466,8 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
     ...studies.children || [],
   ], [tvot, bibles, studies]);
 
-  // The ticks: what is held now, with the listener's changes over it (so a download finishing keeps its tick, and an
-  // edit the phone has caught up with changes nothing).
-  // Opened from a row's menu (walk #30, "Download this letter…"), that letter comes ticked, or that book of the Bible
-  // with all its chapters; one already on the phone settles at once below, so nothing is offered twice.
+  // The ticks: what is held now with the listener's changes over it, so a download that finishes keeps its tick. Opened
+  // from a row's menu, that letter or book comes ticked; what is on the phone already settles below.
   const half = pickUnit ? bibles.flatMap((b) => b.tree.children || []).find((tm) => (tm.children || []).some((book) => book.id === pickUnit)) : null;
   const [edits, setEdits] = React.useState(() => {
     const book = half && half.children.find((/** @type {any} */ x) => x.id === pickUnit);
@@ -497,8 +476,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
   const base = initialWanted(off, allUnits);
   const wanted = new Set(base);
   for (const [id, on] of edits) { if (on) wanted.add(id); else wanted.delete(id); }
-  // An edit the phone has caught up with is over (an Apply carried it out): dropped, so taking that letter off the
-  // phone later does not bring the old tick back.
+  // A change the phone has caught up with is dropped, or taking that letter off later would bring the old tick back.
   const settled = [...edits].some(([id, on]) => on === base.has(id));
   React.useEffect(() => {
     if (settled) setEdits((prev) => new Map([...prev].filter(([id, on]) => on !== base.has(id))));
@@ -549,7 +527,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
       const s = off.statusOf(t.url);
       if (s !== 'saved' && s !== 'queued' && s !== 'downloading') items.push(_item(t, u.name));
     }
-    // Ticked and already on its way for a plan, it is not asked for again: the plan's switch must not take it back either.
+    // Ticked while on its way for a plan: not asked for again, but the plan's switch must not take it back either.
     askedByHand(allUnits.filter((u) => wanted.has(u.id)).flatMap((u) => u.tracks.map((t) => t.url)));
     if (items.length) {
       // One letter or chapter by itself goes ahead of a set already downloading (dl-rework D).
@@ -667,14 +645,14 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
       {after}
       {/* listen.html au-dl: no bar until something is ticked or unticked */}
       {plan.add.length || plan.remove.length ? <Footer plan={plan} free={free} told={told} onApply={() => setAsking(true)} /> : null}
-      {/* listen item 2: the one confirm sheet, shared with a collection's Download; off Wi-Fi it asks in place. */}
+      {/* off Wi-Fi it asks in place */}
       <ApplySheet open={asking} plan={plan} groups={groups} off={off} free={told} voice={voice} pick={pick} onPick={setPick}
         onCancel={() => setAsking(false)} onApply={run} />
     </div>
   );
 }
 
-/** A collection's preface as a unit id ('' when it has none): the preface carries no number (au-dlpick). @param {string} volKey */
+/** A collection's preface as a unit id ('' without one): it has no number. @param {string} volKey */
 function _prefaceId(volKey) {
   const pre = openingOf(collectionOf(volKey));
   return pre && pre.id ? volKey + ':' + pre.id : '';

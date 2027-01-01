@@ -1,18 +1,6 @@
-/*
-   ReadWithMusic -- "Letters read with music" (README §3.8, L7; picture final-06).
-
-   A frame of the Songs screen ({ k: 'readings' }). These are READINGS, not
-   songs: letters read aloud over music (reader M, now labelled "Read with
-   music"). The list is the catalog's `readings` joined with every letter the
-   app ships a reader-M rendition of (AUDIO_ALTERNATES, or AUDIO_MANIFEST where
-   M is the only reader). A row's length is the whole reading's, every part of it
-   (r11: two letters in two parts stated the first part's), and a reading that
-   leaves out some of its letter says so. A row's ▶ plays the READING with M as the start
-   voice, so read-along paints and the queue carries on through the collection
-   like any letter; READ-ALONG plays it and opens the letter to read with it.
-
-   The player, the catalog and the song pieces are read as free globals.
-*/
+/* "Letters read with music", a page of Songs ({ k: 'readings' }): READINGS, not songs (reader M): the catalog's
+   `readings` and every letter with a reading by M (AUDIO_ALTERNATES, AUDIO_MANIFEST). A row plays the reading in M's
+   voice, so the read-along and the queue go on as for any letter. The player and the catalog are read as globals. */
 
 import { READING_CHAIN } from '../../data/scripture-resolution.js';
 import { useOnline } from '../components/OfflineAudioControls.jsx';
@@ -33,8 +21,8 @@ function slugTitle(id) {
 }
 
 /**
- * Every letter read with music, in reading order, with the length of what its ▶ plays (the build's lengths over every
- * part; until they land the catalog's own, which knows the first part only) and its note ("Part of the letter").
+ * In reading order, with the length of every part (until the built-in lengths are here the catalog's, which knows the
+ * first part only) and its note ("Part of the letter").
  * @returns {{ key: string, volKey: string, id: string, title: string, colLabel: string, index: number, d: number, note?: string }[]}
  */
 export function readingLetters() {

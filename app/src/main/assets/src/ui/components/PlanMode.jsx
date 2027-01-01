@@ -1,25 +1,10 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   PlanMode — reading inside a plan: its bar, today's list, the day's page
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin 12-22: "a self-contained container while they are reading. It's
-   kind of obvious that you're in a special mode ... and it doesn't get mixed
-   up with other stuff." While the page on screen belongs to a plan day:
-
-   - the plan's bar stands in the reader bar's place, at its height: X
-     leaves, the plan and the day in the middle, today's list, the reading
-     tools (the reader's own … menu). No tabs, no search: those are the rest
-     of the app. Under it the day's readings by name (DayStrip.jsx).
-   - the frame (app.css, .screen-layout[data-list="plan"]) is the plan's
-     warm tint, and the page is a panel inside it; the pages turn in there.
-   - a link tapped in the text is a side trip: the frame stays and the bar
-     says "Back to Genesis 17".
-   - after the last reading comes the day's own page (PlanDayPage), an
-     ordinary page of the pager: what was read, what tomorrow holds, Done.
-   - the phone's status bar wears the frame's tint while it stands.
-
-   utils/reading-list.js mounts all this; utils/plan-mode.js is the day as a
-   list, and what counts.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Reading inside a plan, a place of its own (the owner's wish). While the page on the screen belongs to a plan day:
+   - the plan's bar stands in the reader bar's place: × leaves, the plan and the day, today's list, the reading tools;
+   no tabs, no search. Under it the day's readings (DayStrip.jsx);
+   - the frame has the plan's tint (app.css, .screen-layout[data-list="plan"]), and so has the phone's status bar;
+   - a link in the text is a side trip: the frame stays, and the bar says "Back to Genesis 17";
+   - after the last reading comes the day's own page (PlanDayPage), a page of the pager like any other.
+   utils/reading-list.js mounts this; utils/plan-mode.js is the day as a list, and what counts. */
 
 import { UiIcon } from './UiIcon.jsx';
 import { whole, ListGroup, ListRow } from './UiParts.jsx';
@@ -65,10 +50,10 @@ function leavePlan() {
 }
 
 /**
- * The plan's bar (the reading list's Bar, mounted by the page-turn engine in the reader bar's place).
+ * The plan's bar (the reading list's Bar).
  * @param {{ list: string, place: Place, home?: Place | null, sideTrip?: boolean, onReturn?: () => void, drawn?: boolean }} props
- *   list: the plan day's list id; place: the page on screen; home: the plan's page a side trip goes back to; drawn: it stands in a
- *   tab's picture (TabStage.jsx) and offers the app nothing
+ * list: the plan day's list id; place: the page on screen; home: the plan's page a side trip goes back to; drawn: it stands in a
+ * tab's picture (TabStage.jsx) and offers the app nothing
  */
 export function PlanBar({ list: id, place, home = null, sideTrip = false, onReturn, drawn = false }) {
   usePlanVersion();
@@ -122,8 +107,9 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
 }
 
 /**
- * The page after a day's last reading. It tells the truth: a day with a reading left is "The end of day 6", names it and
- * opens it. A day that is done names the other plan still waiting today, if the reader keeps two. `active` is false while the page is only the next one in the pager.
+ * After a day's last reading. With one left it is "The end of day 6", names it and opens it; done, it names the other
+ * plan still waiting today.
+ * `active` is false while it is only the next page on the strip.
  * @param {{ place: { runId: string, day: number }, active: boolean }} props
  */
 export function PlanDayPage({ place, active }) {
@@ -166,10 +152,16 @@ export function PlanDayPage({ place, active }) {
   );
 }
 
-/** The day whose reading finished the plan: with the days read the other way round not the last one. @param {import('../../data/plan-engine.js').PlanRun} run */
+/**
+ * The day whose reading finished the plan: read the other way round it isn't the last.
+ * @param {import('../../data/plan-engine.js').PlanRun} run
+ */
 const endedOn = (run) => { let d = totalDays(run) - 1; while (d >= 0 && dayDoneOn(run, d) !== run.finished) d--; return d; };
 
-/** The next day with something left to read: which, when it is due, and its readings. From a day read again it is the plan's own. @param {any} run @param {number} day @param {Date} now */
+/**
+ * The next day with something left: which, when it is due, its readings. From a day read again it is the plan's own.
+ * @param {any} run @param {number} day @param {Date} now
+ */
 function nextDay(run, day, now) {
   const v = planNow(run, now), view = planDaysView(run, now), to = view.nextDay;
   if ((v.state === 'done' || v.state === 'rest') && v.title && to != null) return { day: to, when: v.when, label: v.title };
@@ -177,7 +169,10 @@ function nextDay(run, day, now) {
   return view.ahead.find((d) => d.day > day && !d.done) || null;
 }
 
-/** On to the day the page names: a page turned when it is the next one, else opened at its first reading left. @param {any} run @param {number} day @param {number} to */
+/**
+ * A page turned when it is the next day, else opened at its first reading left. @param {any} run @param {number} day
+ * @param {number} to
+ */
 function goOn(run, day, to) {
   const { readings } = dayOf(run, to), k = (readings.find((r) => !r.done) || readings[0]).k;
   if (to === day + 1 && k === readings[0].k) turnPage('next'); else openReading(run.id, to, k);

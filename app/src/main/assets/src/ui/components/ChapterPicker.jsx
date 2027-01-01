@@ -1,8 +1,6 @@
-/* The way from a chapter to any other: its own name. "John 3 ⌄" at the head of the page, and the same name in the band that
-   stands there once the head has gone (MiniTitleBand), open one sheet: this book's chapters by number, and under "Another
-   book" the books, as the Bible's own page has them. "Chapter headings" opens the book's own page, where each chapter says what it
-   holds; the line over the name led there too until 12-23, and two things side by side led to chapters. Before 12-23 Isaiah 53 was four taps and two pages from John 3. In a
-   list of its own (a plan's day) the name is only a name, as the line over it is (HeroPlace). */
+/* The way from a chapter to any other: its own name, "John 3 ⌄", at the page's head and in the band after it
+   (MiniTitleBand). It opens a sheet: this book's chapters, the books under "Another book", and "Chapter headings", the
+   book's own page. In a list of its own (a plan's day) the name is only a name (HeroPlace). */
 import { ActionSheet } from './SelectField.jsx';
 import { Segmented } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
@@ -14,8 +12,7 @@ import { tapToggle } from '../../utils/tap-guard.js';
 
 /** @typedef {'ot' | 'nt'} Half */
 
-/** The groups as they are shown: a group of one book (Acts, Revelation) stands with the one before it, under both names,
- * so no book hangs alone with a gap over it. @param {any[]} groups */
+/** A group of one book (Acts, Revelation) stands with the one before it, under both names. @param {any[]} groups */
 const shownGroups = (groups) => groups.reduce((out, g) => {
   const before = out[out.length - 1];
   if (g.books.length === 1 && before) out[out.length - 1] = { ...before, label: before.label + ' & ' + g.label, books: [...before.books, ...g.books] };

@@ -1,7 +1,3 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   LetterView — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════ */
-
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
 import { blockReadText } from '../../utils/segment-dom-text.js';
@@ -38,17 +34,15 @@ import { collectionOf, pageIn } from '../../utils/collection-pages.js';
 
 /** Whitespace-squashed — the search index's text domain (index-builder letterText). */
 const _squash = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-/** A block's plain text in the search index's own domain: blockReadText is the
-    very function index-builder flattens a letter with (prose segments or poetry
-    lines, no footnote numbers), so an excerpt cut from the index lands on the
-    words it came from. Headings carry no hl-key (nothing to land on). */
+/**
+ * A block's plain text as the search index has it, so words cut from the index are found in the block they came from.
+ */
 const _blockText = blockReadText;
-/** A study chapter with this many prophecies has a list of them to go by (Section Six has 30, two and a half hours of cards). */
+/** With this many prophecies or more, a study chapter has a list of them. */
 const PROPHECY_LIST_FROM = 4;
 
 /**
- * W44: the saved-state key of every prophecy card a letter renders: ProphecyGroup's
- * own list of cards (prophecyCardsOf, s15.6).
+ * The key of every prophecy card of a letter.
  * @param {{ id: string, blocks: any[] }} letter
  * @returns {string[]}
  */
@@ -65,25 +59,24 @@ export function prophecyCardKeysOf(letter) {
 
 export function LetterView(props) {
   const { letter, volKey, onHome, onNavigate, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, onUnmark, isRead, markAsReadEnabled, volumeLabel, studyMode, onLetterClick, onInAppLink, onNavigateToLink, onWriteInJournal, backHint, onBack, navBack = null, prophecyCardStatesRef, saveProphecyCardStates, readAlongOn = true, readAlongFollow = true, showSongs = true } = props;
-  // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
+  // Beside the page being read, or drawn for a tab's picture, it shows everything and does nothing.
   const inert = !usePageActive();
   const ends = usePageEnds();
-  // The band's one line cut a long study title before its position: a study names itself short there, and on the way back to it.
+  // A long study title would push its position off the band's one line.
   const studyParts = studyMode && volumeLabel ? studyTitleParts(volumeLabel) : null;
   const bandLabel = studyParts ? studyParts.head : volumeLabel;
-  /* What the way back to this page is called, on every page opened from it ("Purity Part Two" names its study itself). */
+  /* What the way back to this page is called on the pages opened from it. */
   const from = { sourceLetterTitle: letter.title, sourceVolumeLabel: letter.title.startsWith(bandLabel) ? null : bandLabel };
   const journal = { card: { type: 'letter-card', volKey, letterId: letter.id }, from, onNavigateToLink, onWriteInJournal };
   const wrappedInAppLink = onInAppLink ? (link) => onInAppLink(link, from) : null;
-  /* The one note open on this page: a footnote by its number, or a Bible reference (NoteCard.jsx). */
+  /* the one note open on this page (NoteCard.jsx) */
   const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
   const [surpriseBlockKey, setSurpriseBlockKey] = React.useState(null); // hl-key of the landing block while it flashes; ReadAlongHighlight's seekTo
   const [surpriseBlockOff, setSurpriseBlockOff] = React.useState(/** @type {number | null} */ (null)); // where in that block the landing text starts
   const [highlightExcerpt, setHighlightExcerpt] = React.useState(null);
   const [expandSignal, setExpandSignal] = React.useState(0);
-  /* 11-18 (app map): the word follows what the cards are. They open from their saved state (ProphecyCard), so the word
-     starts from this chapter's saved cards (Collapse while any is open, Expand when all are shut) and follows a card
-     toggled by hand; before, it said Collapse all on every chapter and a return visit's first tap did nothing. */
+  /* Collapse while any card is open, Expand when all are shut; from the saved state, and it follows a card toggled by
+     hand. */
   const cardsOpen = () => {
     const keys = prophecyCardKeysOf(letter);
     return !prophecyCardStatesRef || !keys.length || keys.some((k) => prophecyCardStatesRef.current[k] !== false);
@@ -96,10 +89,10 @@ export function LetterView(props) {
     if (saveProphecyCardStates) saveProphecyCardStates();
     Promise.resolve().then(() => setAllExpanded(cardsOpenRef.current()));
   }, [saveProphecyCardStates]);
-  // POL1 (rule: nothing floats over a reader): Expand / Collapse all sits in the page, just above the first group.
+  // in the page, above the first group: nothing floats over a reader
   const firstProphecyGroup = letter.blocks.findIndex((b) => b.type === "prophecy-group");
-  /* The chapter's prophecies, a list of them (the sheet an Answers topic has), and which one it was opened from (-1: from
-     above the first). A pick closes the sheet, then brings that prophecy to the top, under what covers it. */
+  /* The list of this chapter's prophecies, and which one it was opened from (-1: above the first). A pick closes the
+     sheet, then brings that one to the top. */
   const prophecies = letter.blocks.filter((b) => b.type === "prophecy-group");
   const listed = prophecies.length >= PROPHECY_LIST_FROM;
   const [listFrom, setListFrom] = React.useState(/** @type {number | null} */ (null));
@@ -112,47 +105,37 @@ export function LetterView(props) {
       el.scrollIntoView({ behavior: 'auto', block: 'start' });
     }));
   };
-  // W44: an expand/collapse-all belongs to the letter it was pressed on. This view
-  // stays mounted from one letter (or study chapter) to the next.
+  // Expand or collapse all belongs to the letter it was pressed on; this view stays mounted from one to the next.
   React.useEffect(() => { setExpandSignal(0); setAllExpanded(cardsOpenRef.current()); }, [letter.id]);
 
   const mainRef = React.useRef(null);
   const introRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  /* search200 UX B10 (1): a landing mid-letter names the letter in a band pinned under
-     the top bar once this hero has scrolled away (MiniTitleBand). Its eyebrow is the
-     hero's own; an inert peek draws it too (TABS2), so a peek landed mid-page shows it as the page it becomes. */
+  /* The page's name in a band under the bar once its head has scrolled away (MiniTitleBand). A page beside draws it
+     too. */
   const heroRef = React.useRef(null);
-  /* A02.10: a study names its units as the Studies list does ("6 Parts · Bible Study"; a study grouped in parts
-     calls its units chapters): the shim's unitWord. The footers, the hero and the band all say it. */
+  /* What a study calls its parts (unitWord), as the Studies list does. */
   const unit = studyMode ? (letter.unitWord || 'Chapter') : 'Letter';
   const position = letter.num === 0 ? (studyMode ? prefaceWord(letter.title) : "Preface") : `${unit} ${letter.num}`;
-  /* Studies pass 3 (hub, 2026-11-18): a study's page names itself in the three levels its contents page uses. The study
-     by its short name and the chapter's own label ("Section One", "Part One") sit above; the heading is the chapter's
-     name alone. Before, the eyebrow was the study's 108-character title cut with an ellipsis, and the heading said
-     "Section One: ..." under an eyebrow that already said "Chapter 1". No word of the title is dropped. */
-  /* A one-page study (the Odds Chart) is its own only chapter, titled as the study is: the name goes above and the
-     rest of the title is the heading, with no "Part 1" of one. */
+  /* A study's page: the study's short name and the part's label above, the heading the part's own name alone. */
+  /* A one-page study is its own only part: its name above, the rest of the title as the heading. */
   const onePage = !!studyParts && letter.title === volumeLabel && !!studyParts.tail;
-  // `heading`: the website's heading has a mark its page's name cannot hold ("Who Is First?"); lists and links keep the title.
+  // `heading`: the website's heading has a mark its page's name can't hold ("Who Is First?"); lists and links keep the
+  // title.
   const named = onePage ? { over: '', name: studyParts.tail }
     : studyMode ? chapterTitleParts(letter.title, studyParts ? studyParts.head : '') : { over: '', name: letter.heading || letter.title };
   const heroCol = studyMode ? bandLabel : volumeLabel;
   const heroPos = onePage ? '' : named.over || position;
-  // The first block that is words (a title plate or a cover may stand before it): a heading there that only repeats
-  // the hero's name is not drawn (studies pass 3).
+  // The first block that is words: a heading there that only repeats the page's name isn't drawn.
   const firstWords = studyMode ? letter.blocks.findIndex((b) => b.type !== 'study-image' && b.type !== 'cover-image') : -1;
   const miniTitle = (
     <MiniTitleBand heroRef={heroRef} eyebrow={[bandLabel, heroPos].filter(Boolean).join(' · ')} title={named.name} pageKey={letter.id} />
   );
-  /* The title is what the reader says before the body's first timed row
-     (ReadAlongHighlight's lead-in, 2026-09-22). */
 
   // Only the page being read counts as read.
   useMarkAsRead(inert ? false : markAsReadEnabled, onMarkRead, readTrackKey);
 
-  // Warm the stream pipe for this letter's track the moment it opens, so the
-  // Listen tap is Bandcamp-instant (no-op while anything is playing, offline,
-  // or in an inert peek). Store-side guards make repeats free.
+  // Opens the line to this letter's recording, so Listen starts at once. Nothing happens while something plays, or
+  // offline.
   React.useEffect(() => {
     if (!inert) AudioPlayer.prewarm(volKey, letter.id);
   }, [volKey, letter.id, inert]);
@@ -184,8 +167,7 @@ export function LetterView(props) {
     if (!surpriseAnchor || surpriseAnchor.landed || surpriseAnchor.type !== "excerpt") return;
     // Made for another unit (the follower or the arrows moved on; the anchor did not): not ours.
     if (surpriseAnchor.letterId && surpriseAnchor.letterId !== letter.id) return;
-    // A title named (search200 B5, the S22 look): the landing is the letter's top, where its title is. No
-    // block is landed on, pulsed or sought, though the excerpt (the text's first words) would find one.
+    // A title was looked for: the landing is the letter's top.
     if (surpriseAnchor.top) {
       const topTimer = setTimeout(() => {
         const sc = mainRef.current && mainRef.current.closest(".screen-scroll");
@@ -193,19 +175,12 @@ export function LetterView(props) {
       }, 150);
       return () => clearTimeout(topTimer);
     }
-    // The excerpt comes from the search index's flattened text (a search hit's
-    // matched words, matchExcerpt). Its HEAD is what must sit inside one block:
-    // it starts at the matched word and may run past the block's end, so
-    // shorter heads are tried before giving up, in the index's whitespace
-    // domain. (Until 2026-09-20 this looked up `#letter-block-<i>`, an id
-    // nothing renders — the anchor never scrolled; blocks carry data-hl-key.)
-    // (excerptLanding: head then TAIL at every length — the engine's cut can
-    // open with the previous block's last words, read-along find 2026-09-22.)
+    // The words come from the search index. Their start must lie in one block but they may run past its end, so shorter
+    // heads are tried, then tails, as the cut can begin with the last words of the block before (excerptLanding).
     const excerpt = _squash(surpriseAnchor.text);
     const blocks = letter.blocks || [];
     const terms = surpriseAnchor.find && surpriseAnchor.find.terms;
-    // A landing that names its block (Scripture Web's Open letter: the citation's own block, F1)
-    // lands there, the excerpt only placing the words within it; else the excerpt finds the block.
+    // A landing that names its block goes there, and the words only find the place in it.
     const para = surpriseAnchor.para;
     const inPara = Number.isInteger(para) && para >= 0 && para < blocks.length
       ? (excerpt ? excerptLanding(excerpt, [_squash(_blockText(blocks[para]))], terms) : { index: -1, off: null }) : null;
@@ -221,12 +196,12 @@ export function LetterView(props) {
     }
     const hlKey = letterHlKey(letter.id, blockId(blocks[found], found));
     setSurpriseBlockKey(hlKey);
-    setSurpriseBlockOff(off);   // the rows' domain is the block's DOM text; the squash and any footnote numbers before the landing drift it by a few characters
+    setSurpriseBlockOff(off);   // the rows count in the block's DOM text, so this is off by a few characters
     const timer = setTimeout(() => {
       // a heading has no key of its own (it takes no marks): a link to a section names it by its place
       const el = mainRef.current && mainRef.current.querySelector(`[data-hl-key="${hlKey}"],[data-at="${found}"]`);
       if (!el) return;
-      // the landed words: a tall block centres on them (F1), and a landing that named its block marks them
+      // the landed words: a tall block centres on them, and a landing that named its block marks them
       const range = landingRange(el, excerpt);
       scrollLandingIntoView(el, range, scrollBehavior());
       if (inPara) markLanding(range);
@@ -236,8 +211,7 @@ export function LetterView(props) {
     return () => { clearTimeout(timer); clearTimeout(fadeTimer); clearLanding(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- identity-based cache key: letter.blocks is corpus data (read-only after boot); letter.id uniquely identifies the letter. Re-running when surpriseAnchor changes OR letter.id changes is the intent — letter.blocks changing without letter.id changing is impossible by design.
   }, [surpriseAnchor, letter.id]);
-  // The read-along's rows name a block by its place in the letter (data/audio-sync.js, made with
-  // the corpus); the block's key names its id (address stage). The swipe neighbour's rows are its own.
+  // The timings name a block by its place, the page by its id.
   const readAlongKey = React.useCallback((/** @type {string} */ id, /** @type {number} */ bi) => {
     const l = id === letter.id ? letter : pageIn(collectionOf(volKey), id);
     return letterHlKey(id, blockId(l && Array.isArray(l.blocks) ? l.blocks[bi] : null, bi));
@@ -245,16 +219,15 @@ export function LetterView(props) {
 
   const openRef = (/** @type {string} */ ref) => setNote({ ref });
   const openFn = (/** @type {string} */ num) => setNote({ num });
-  /** A verse's words: the letter's own, as the site quotes them, else the Bible on this device. @param {string} ref */
+  /** The letter's own words of a verse, as the site quotes them, else this device's Bible. @param {string} ref */
   const lookupVerse = (ref) => (letter.nkjv && letter.nkjv[ref]) || (typeof lookupVersesFromBooks === 'function' ? lookupVersesFromBooks(ref) : null) || null;
-  // A passage opened from a note: navigateToLink owns the verse's flash, the "Back to …" pill and Android Back
-  // (from-letter stack); the meta names THIS letter for the pill.
+  // Opens a passage from a note; the meta names THIS letter for the way back.
   const goToScriptureRef = onNavigateToLink ? (/** @type {any} */ endpoint) => {
     setNote(null);
     onNavigateToLink(endpoint, { ...from, sourceNote: note });
   } : null;
 
-  // A page a note links to. share-fn: the push names the note the card shows, so Back opens it again.
+  // A page a note links to: Back opens that note again.
   const openNoteLink = onInAppLink ? (/** @type {any} */ link) => {
     setNote(null);
     onInAppLink(link, { ...from, sourceNote: note });
@@ -264,15 +237,10 @@ export function LetterView(props) {
 
   const hasFn = letter.footnotes ? Object.keys(letter.footnotes).length > 0 : false;
 
-  /* What stands before the text: a study chapter's opening words, or the dream a letter interprets (Recompense), which its page
-     has above the letter's own header, its first line set as a header line is and its words as the letter's. */
+  /* What stands before the text: a study part's opening words, or the dream a letter interprets. */
   const intro = letter.sectionIntro && letter.sectionIntro.length > 0 && (
     <div className={"section-intro-quote" + (studyMode ? "" : " is-dream")} ref={introRef}>
-      {/* data-read-seg (NOT data-hl-key): this prose renders in the
-          reading flow and countItemWords counts it, so the read
-          detector has to see it — but it is not annotatable, and
-          giving it an annotation key would silently widen that
-          surface. See use-read-tracker.js's candidates(). */}
+      {/* data-read-seg, not data-hl-key: it is read and counted, but takes no marks (use-read-tracker.js candidates()). */}
       {letter.sectionIntro.map((block, si) => {
         if (block.type === "heading") return <h3 key={si} className="section-intro-heading" data-read-seg={"intro-h:" + si}>{block.text}</h3>;
         if (!block.segments) return null;
@@ -285,10 +253,9 @@ export function LetterView(props) {
     </div>
   );
 
-  /* The letter's header. A line may be segments, for a note's number or a link in it. Fourteen Letters from Timothy had these lines once
-     more as their first paragraph until c89 (block 0): there the header has that paragraph's key, so the marks made on it, and a place
-     kept in it, are on the same words. A study's section has no such lines: a link to one that begins at block 1 (More Than a Man,
-     Section One) marked this empty place. */
+  /* The letter's header; a line may hold a note's number or a link. Fourteen Letters from Timothy had these lines as
+     block 0 until c89:
+     there the header has that block's key, so the marks on it stay. Not in a study, which never had them. */
   const headKey = studyMode || letter.blocks.some((b, i) => blockId(b, i) === 0) ? null : letterHlKey(letter.id, 0);
   const headLine = (line) => (Array.isArray(line) ? <Segments segments={line} {...fnProps} /> : line);
   const header = (
@@ -316,17 +283,8 @@ export function LetterView(props) {
     <ScreenLayout
       placeKey={(volKey || '') + ':' + (letter && letter.id)}
       navChildren={LibraryNav({
-        // The back button was the app's ONLY `nav-volume` — and app.css's
-        // .nav-volume rule sits AFTER .nav-back-icon at equal specificity, so
-        // it shrank this arrow to 11.52px on 13 screens. LibraryNav renders
-        // `nav-home nav-back-icon` like every other screen. `nav-volume` is gone.
-        // onHome — NOT onBack. onBack is the in-content back-hint pill.
-        // C2-C [C2]: the fallback was "Volume Two" — a CONFIDENT wrong answer
-        // (the misattribution class) for any caller that forgets the prop.
-        // Every route now passes volumeLabel explicitly, so this only fires
-        // for a future caller, and it says the one thing that is always true.
-        // navBack (screen-routes _navBack): back to the results, or to the page that opened this one, named so; else up
-        // to the contents, where the line over the title always leads.
+        // The ‹ leads to what opened this page (screen-routes _navBack), else up to the contents. onHome, not onBack:
+        // that is the pill's.
         onBack: navBack ? navBack.onBack : onHome, backLabel: navBack ? navBack.label : (bandLabel || "Read"),
         arrows: pageArrows(ends),   // they say the page's unit (chapter, part, letter), as its end cards do
         reading: true,
@@ -340,34 +298,19 @@ export function LetterView(props) {
       {/* Plain black, no banner (Corbin 2026-11-01: blue on letters, amber on studies). */}
       <header className="hero" ref={heroRef}>
         <div className="hero-content">
-          {/* C2-C [C2]: no volumeLabel → the collection half of the eyebrow is
-              OMITTED (and its separator with it) rather than asserting
-              "Volume Two". The position label alone is honest. */}
-          {/* A long collection name (a study's 108-character title) holds one line with an
-              ellipsis; the position after it always shows (studies pass, 2026-11-12). */}
+          {/* no volumeLabel: left out, never guessed */}
+          {/* a long collection name ends in "…", so the position always shows */}
           <HeroPlace onOpen={heroCol ? onHome : null} opens="Contents" className={studyMode ? 'is-study' : ''} col={heroCol} pos={heroPos} />
           <h1 className="hero-title">{named.name}</h1>
           {letter.subtitle && <div className="hero-subtitle">{studyMode ? setQuotes(letter.subtitle) : letter.subtitle}</div>}
-          {/* Streaming audio letter (2026-08-05). Presence + reader come from
-              the AUDIO_MANIFEST lazy-corpus global (same bundle as the letter
-              corpus, so it's loaded whenever a letter renders). A study chapter
-              is the same: BibleStudyChapterView mounts this view with volKey
-              'study' and the manifest keys its recordings study:<chapterId>
-              (ruling (4), 2026-09-11); a chapter without one misses the
-              manifest and the pill self-hides — the manifest is the gate,
-              never studyMode. An inert peek KEEPS the pill — the swipe
-              preview must stay pixel-identical to the committed page (it
-              can't fire: the peek is pointer-events:none + HTML inert). */}
-          {/* Songs of the Letters (L4): ♪ HEAR IT SUNG sits beside LISTEN, and both pills show a playing state
-              (W3-08). C2-C [C2] still holds: collectionLabel becomes the track's `sub` — the second line of the
-              mini-player, the desk, the shelves and the native media card; a wrong volume there OUTLIVES the
-              screen. `sub` is nullable through the whole Track shape and every reader guards it. */}
+          {/* Listen shows only when AUDIO_MANIFEST has a recording under this key; a study's are study:<chapterId>. A page beside keeps it, to
+look the same as it will. */}
+          {/* collectionLabel becomes the track's second line in every player and on the lock screen: null rather than wrong. */}
           <LetterListenRow volKey={volKey} letter={letter} collectionLabel={volumeLabel || null} showSongs={showSongs && !studyMode} />
         </div>
       </header>
 
-      {/* data-copy-key: words copied from this page outside its blocks (the
-          intro quote, a heading) still name the letter (utils/passage-copy.js). */}
+      {/* data-copy-key: words copied outside the blocks still name the letter (utils/passage-copy.js) */}
       <div className="page-wrapper" data-copy-key={'letter:' + letter.id}>
         {studyMode ? null : intro}
         {headKey ? <div key={headKey} className="letter-meta" data-hl-key={headKey} data-hl-dom={true}><StaticSubtree>{header}</StaticSubtree></div>
@@ -376,9 +319,9 @@ export function LetterView(props) {
         {studyMode ? intro : null}
 
         <div className="content-layout">
-          {/* data-mark-entry/-blocks: marks a corpus edit moved go back to their words (stores/corpus-mark-remap.js, n4-02) */}
+          {/* data-mark-entry, -blocks: for stores/corpus-mark-remap.js */}
           <div className="letter-body" ref={mainRef} data-mark-entry={'letter:' + letter.id + ':'} data-mark-blocks={letter.blocks.length}>
-            {/* The question a letter answers (four of Volume Two's): its first paragraph, as published. No block, so no mark moves. */}
+            {/* The question a letter answers, as published. No block, so no mark moves. */}
             {letter.preamble && !studyMode && <p className="letter-para is-question">{letter.preamble}</p>}
             {letter.blocks.map((block, bi) => {
               if (block.type === "intro") return (
@@ -390,14 +333,12 @@ export function LetterView(props) {
               );
 
               if (block.type === "heading") return bi === firstWords && headingRepeatsName(block.text, named.name) ? null : (
-                /* A heading that cites a verse ("The Sign of Jonah ({{ref:Matthew 12:39-40}})") draws the reference as
-                   the paragraphs do; it showed the raw marker before (studies pass 3). */
+                /* a heading can hold a reference */
                 <h2 key={bi} data-at={bi} className={studyMode ? `study-heading study-heading-l${block.level || 2}` : 'letter-heading'}>{block.text.indexOf('{{') >= 0 ? <Segments segments={[{ t: 'text', v: block.text }]} {...fnProps} /> : block.text}</h2>
               );
 
               if (block.type === "para") {
-                // A dated addendum header under its heading, a closing or a poem (V1 Christmas and God Is The Fosterer,
-                // V4 Obey God): the letter header's lines, same characters (mw-close). A study's headings are its own.
+                // A dated header under a heading, a closing or a poem: as the letter's own header lines.
                 const over = bi > 0 ? letter.blocks[bi - 1].type : '';
                 const headLines = (over === 'heading' ? !studyMode : /^(closing|closing-fn|poetry)$/.test(over)) ? addendumHeadLines(block.segments) : null;
                 if (headLines) return (
@@ -466,8 +407,7 @@ export function LetterView(props) {
                 setAllExpanded(expand);
                 setExpandSignal(expand ? expandSignal >= 0 ? expandSignal + 1 : 1 : expandSignal <= 0 ? expandSignal - 1 : -1);
                 if (prophecyCardStatesRef) {
-                  // W44: every card of this letter, not only the keys already saved (the
-                  // cards someone toggled by hand): untouched ones came back expanded.
+                  // every card of this letter, not only those already saved
                   prophecyCardKeysOf(letter).forEach((k) => { prophecyCardStatesRef.current[k] = expand; });
                   saveProphecyCardStates && saveProphecyCardStates();
                 }
@@ -485,7 +425,7 @@ export function LetterView(props) {
                 </React.Fragment>
               );
 
-              /* A study's cover block that is really a title plate (The Lamb of God's) is drawn as the plate it is. */
+              /* a study's cover that is really a title plate */
               if (block.type === "cover-image") return studyFigureKind(block.src) === 'plate' ? (
                 <StudyFigure key={letter.id + ":" + bi} src={block.src} alt={block.alt} />
               ) : (
@@ -497,8 +437,7 @@ export function LetterView(props) {
               if (block.type === "study-image") return (
                 <div key={letter.id + ":" + bi}>
                   <StudyFigure src={block.src} alt={block.alt} />
-                  {/* Captions are readable prose — annotatable like the
-                      paragraph beside them (2026-08-09 study-surface sweep). */}
+                  {/* a caption takes marks, like a paragraph */}
                   {block.caption && (
                     <p className="study-image-caption" data-hl-key={letterHlKey(letter.id, blockId(block, bi))} data-hl-dom={true}>
                       <StaticSubtree>{block.caption}</StaticSubtree>
@@ -513,8 +452,7 @@ export function LetterView(props) {
             {/* Reading-end sentinel: positioned at the actual end of body text. */}
             <div className="reading-end" />
 
-            {/* text-plain D05 (Corbin 2026-11-26: "Go and do the star"): the ✦ divider that sat here (the 08-05 finishing
-                rule) is gone; this empty gap keeps its 2.5rem / 1.5rem of space before Mark as read and the footnotes. */}
+            {/* the space before Mark as read; no ✦ here (the owner's choice) */}
             <div className="reading-end-gap" aria-hidden="true" />
 
             {!studyMode ? (
@@ -540,24 +478,18 @@ export function LetterView(props) {
               {/* Songs of the Letters (L4): in-app songs sit above the website's recordings and videos. */}
               {!studyMode ? <LetterSongsCard volKey={volKey} letterId={letter.id} letterTitle={letter.title} showSongs={showSongs} /> : null}
 
-              {/* W2d r-end: the outside recordings and videos are one group, "On the website"; it is not drawn when empty. */}
+              {/* The outside recordings and videos, one group; not drawn when empty. */}
               <LetterWebLinks letter={letter} />
             </div>
 
-            {/* U01.3: the page ends on Next letter too. Related, songs, audio and videos sit above it, and the install
-                offer is one line under it. */}
+            {/* Next letter ends the page. */}
             <EndNav />
           </div>
         </div>
       </div>
 
-      {/* Read-along: gold wash on the sentence being read + follow-scroll.
-          Live pane only — a peek must not fight over the ONE global
-          ::highlight(vot-reading) registration, and must never write the
-          live container's scrollTop. Both halves are separately gated in
-          Settings → Reading. */}
-      {/* Opened from search: every place the words appear, marked, and the pill
-          that steps between them. Live pane only, like the read-along. */}
+      {/* The read-along. Only on the page being read: there is ONE ::highlight(vot-reading), and only that page may scroll. */}
+      {/* Opened from a search: the words marked, and the pill that steps through them. Only on the page being read. */}
       {!inert && <FindInUnit anchor={surpriseAnchor} unitId={letter.id} mainRef={mainRef} beforeRef={introRef} noun={unit.toLowerCase()} keyPrefix={letterHlPrefix(letter.id)} />}
       <JournalHereMenu {...journal} />
       {!inert && <ReadAlongHighlight volKey={volKey} letterId={letter.id} mainRef={mainRef} onListen={AudioPlayer.hasAudio(volKey, letter.id) ? () => AudioPlayer.playLetter({ volKey, letter, collectionLabel: volumeLabel || null }) : null} hlKeyFn={readAlongKey} readAlongOn={readAlongOn} readAlongFollow={readAlongFollow} seekTo={surpriseBlockKey} seekOffset={surpriseBlockOff} nearIds={[ends.prev, ends.next].map((e) => (e ? e.place.id || e.place.chapterId : null))} />}

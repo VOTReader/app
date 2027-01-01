@@ -1,10 +1,4 @@
-/*
-   AudioSavedScreen -- Saved (listen.html au-saved, au-saved0): one list for the recordings and the songs you starred.
-
-   Split out of the Listen root so the root can stay a menu. The search lives HERE, where the list it filters is; the
-   root carries only the one row that leads to it. A row: round play, title, one meta line, its star, and (for a
-   recording) one menu: Play next, Add to the end of Up next, Open the letter. The star takes a row off the list.
-*/
+/* Saved: one list for the recordings and songs he starred, with its own search. The star takes a row off. */
 
 /* Cluster H (the Listening Library) - bundle-d since lz1 (2026-10-13). AudioPlayer, the AudioShelf helpers and the
    audio tables are read as free globals at call time - one player, one shelf, one copy of each table. */
@@ -49,8 +43,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
   // Not the 1 Hz clock: nothing here draws it (s18.3).
   usePlayerShape();
   useAudioPositions();
-  // The VOT registry and manifest are lazy, and a row REBUILDS its collection around itself rather than playing alone
-  // (2026-08-10), which it can only do once those have landed. This screen is reachable directly (a restored tab).
+  // A row plays in its collection, which needs the letters' file. This screen can be the first one (a restored tab).
   useLazyCorpus('vot');
   // The song catalog is fetched once per launch; the saved songs name themselves once it is in.
   useStoreVersion(SongCatalog);

@@ -1,25 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   HomeScreen — the READ tab's root (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   The mockup Corbin kept (12-22; D:/VOTReader-designs/2026-12-21-home,
-   1b-lamplight-column), top to bottom, one column:
-     the bar      the app's mark, Search, Tabs, the gear
-     the titles   The Volumes of Truth & The Scriptures of Truth
-     the cards    all alike, in the reader's own order (HomeOrderStore; ids it
-                  holds that are not here are kept and ignored): hold any card
-                  and carry it, or Alt+arrow. As they come: the Volumes, the
-                  Bible, Answers, Studies, the reader's own row, Scripture
-                  Web, The Garden, Surprise me
-     his own row  one quiet card in two halves: Continue reading (his newest
-                  place, never a plan; or where to start) and, while one runs,
-                  the reading plan (usePlanLine). Either alone fills the row
-   Corbin 12-22: "all elements should be draggable"; and on Continue reading
-   and the plan, two cards on top until then: "subdue/combine ... they seem to
-   detract from the volumes of truth, which we want to be front and center".
-   Left out on purpose: a Listen button, a Today section (his words), a
-   search field (it is the bar's icon) and an offer to start a plan (plans
-   have their row in the Library).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The Read tab's root, one column: the bar, the two titles, and the cards, all alike and in the reader's own order
+   (HomeOrderStore; ids it holds that aren't here are kept and ignored): hold any and carry it, or Alt+arrow. Continue
+   reading and the running plan share one quiet card, so that the Volumes stay in front. Left out on purpose (the
+   owner's choice): a Listen button, a Today section. */
 
 import { resetAnswersLanding } from './AnswersHome.jsx';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
@@ -41,9 +23,11 @@ import { noteLoading, noteDone, noteGaveUp } from '../../utils/wait-notice.js';
 /** Home's cards, in their default order. */
 export const READ_TILES = Object.freeze(['volumes', 'scriptures', 'answers', 'studies', 'resume', 'web', 'garden', 'surprise']);
 
-/** Home's Continue (and the Library's Recently read): what the newest History row names, in History's own
- *  words (historyEntryWords, visual2-8): the title, then its place, "Words To Live By: Part One · Entry 31" or
- *  "Purity · Part 2". A Bible chapter keeps its short "John 3". @param {any} entry */
+/**
+ * What the newest History row names, in History's own words: title and place, "Purity · Part 2"; a Bible chapter stays
+ * "John 3".
+ * @param {any} entry
+ */
 export function continueLabel(entry) {
   if (!entry) return null;
   if (entry.type === 'letter' || entry.type === 'study-chapter') {
@@ -58,9 +42,10 @@ export function continueLabel(entry) {
 /** For how many visits a page read to its end counts as just read. */
 const JUST = 8;
 
-/** Has he just read the page a visit names to its end? Its newest visit says so (`done`, HistoryStore finish), or one a few
- *  back that it only returns to: Back from a note under the last line, the app opened again on it. With a part of it read
- *  since (the read tracker's record) he is in it once more. @param {any[]} visits newest first @param {any} visit */
+/**
+ * Has he just read this page to its end? Its newest visit says so (`done`), or one a few back that it only returns to.
+ * Once a part of it is read again he is in it once more. @param {any[]} visits newest first @param {any} visit
+ */
 function justRead(visits, visit) {
   const page = recordOf(visit);
   if (!page) return !!visit.done;
@@ -73,19 +58,22 @@ function justRead(visits, visit) {
   return false;
 }
 
-/** Did a link in the middle of another page open the page of a visit, and he has stayed on it (aside: false)? The visit says so, or
- *  the one it goes on from, where Continue opened the page again. @param {any[]} visits newest first @param {any} visit */
+/**
+ * A page a link opened from the middle of another: has he stayed on it (aside: false)? @param {any[]} visits newest
+ * first @param {any} visit
+ */
 function stayed(visits, visit) {
   const page = recordOf(visit);
   const from = visits.slice(visits.indexOf(visit)).find((v) => (v.aside == null ? recordOf(v) !== page : recordOf(v) === page));
   return !!from && from.aside === false;
 }
 
-/** The visit Continue goes on with: the newest that is `here` (a place's own Continue), of the pages the app has. A page a link
- *  opened from the middle of another (aside, hooks/use-nav-history-tracking.js) was a look at something in the page he was
- *  reading: that page, also once he has stayed on the other and read it. Any other page he has just read to its end has nothing
- *  left to go on with: the page after it, while that one is `here` too.
- *  @param {any[]} visits @param {(entry: any) => boolean} [here] */
+/**
+ * The visit Continue goes on with: the newest that is `here` (a place's own Continue), of pages the app has. A page a
+ * link opened in the middle of another (aside, hooks/use-nav-history-tracking.js) was a look: the page he was reading
+ * goes on. One read to its end gives the page after it, while that is `here` too.
+ * @param {any[]} visits @param {(entry: any) => boolean} [here]
+ */
 export function continueEntry(visits, here = () => true) {
   const all = visits.filter((v) => v && !isGone(v)), kept = all.filter((v) => here(v));
   let at = kept.find((v) => !v.aside && !(stayed(all, v) && justRead(all, v))) || kept[0] || null;
@@ -103,7 +91,7 @@ export function progressOf(entry) {
   return ref ? readingProgress(ref.key, readingChipWpm()) : null;
 }
 
-/** Where that place belongs, as Home and the Library say it: "Volume Seven · Letter 62", "The Bible". @param {any} entry @param {any} lab */
+/** "Volume Seven · Letter 62", "The Bible". @param {any} entry @param {any} lab */
 export function continueWhere(entry, lab) {
   return lab.place || (entry.type === 'study-chapter' ? 'Studies' : entry.type === 'letter' ? '' : 'The Bible');
 }
@@ -112,7 +100,7 @@ export function continueWhere(entry, lab) {
 export const leftWords = (at) => (!at ? null : at.done ? 'Read' : at.left ? at.left + ' min left' : null);
 
 /**
- * The cards in the reader's saved order: the READ ids as HomeOrderStore holds them, any it lacks after.
+ * The cards in his order, with any the store lacks after them.
  * @param {any} stored @returns {string[]}
  */
 export function readTileOrder(stored) {
@@ -138,8 +126,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
 
   const [moved, setMoved] = React.useState('');   // said to a screen reader alone: the eye saw the card go
 
-  // Warm only the destination the reader is approaching. Offline precaching
-  // remains the service worker's job; opening Home no longer executes corpora.
+  // Loads only what he is about to open; keeping it all offline is the service worker's.
   /** @param {string} id */
   const warmDestination = (id) => {
     const w = /** @type {any} */ (window);
@@ -210,7 +197,10 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
     saveOrder([...new Set([...order, ...ids])].map((o) => (ids.includes(o) ? ids[k++] : o)), id, ids.indexOf(id) < shown.indexOf(id));
   });
 
-  /** What every card takes: its place in the column, the hold that carries it, Alt+arrow, and its tap. @param {string} id @param {number} i */
+  /**
+   * What every card takes: its place, the hold that carries it, Alt+arrow, its tap. @param {string} id @param {number}
+   * i
+   */
   const cardProps = (id, i) => ({
     ...hold.bind(id, i), 'data-tile': id,
     onClick: () => { if (hold.held()) return; if (CARDS[id].onClick) CARDS[id].onClick(); else onSelect(id); },
@@ -247,8 +237,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
                 </div>
               );
             }
-            // Surprise me keeps its own look, a mark over two words. Wave 0 / C2-C [C8]: the visible caption opens the
-            // accessible name (label-in-name), and the name says what the button does.
+            // A mark over two words. Its name for a screen reader begins with the words shown.
             if (id === 'surprise') {
               return (
                 <button key={id} type="button" {...card} ref={btnRef} className="home-tile home-surprise surprise-btn" disabled={surpriseBusy} aria-busy={surpriseBusy}

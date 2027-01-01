@@ -1,13 +1,4 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   StudiesHome — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   studyCoverage and studyCoverageDetail are free globals, read at call time
-   rather than imported (tests put stand-ins there).
-
-   The list in the UI pass's parts (second studies pass, 2026-11-12): a
-   centred hero as Answers has, then one grouped list as The Scriptures of
-   Truth has. A row is the study's name, the rest of its title under it, and
-   one line of facts: how big it is and whether it can be read along with. */
+/* The studies, one list. studyCoverage and studyCoverageDetail are read as globals at call time. */
 
 import { ContentsHero, ListGroup, ListRow, UiButton } from '../components/UiParts.jsx';
 import { PlaceContinue } from '../components/PlaceContinue.jsx';
@@ -22,8 +13,8 @@ import { _matthew } from '../../data/scripture-resolution.js';
 import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 
 /**
- * The studies as the page lists them: in reading order (what Next opens after one is the row under it; the order they had
- * before the overhauls, reading-order.js STUDY_ORDER), the Matthew Study Bible among them. A study whose text has not loaded yet is left out until it has.
+ * In reading order (reading-order.js STUDY_ORDER), the Matthew Study Bible among them; one whose text isn't here yet is
+ * left out until it is.
  * @param {(id: string) => any} getStudyById @returns {any[]}
  */
 export function studiesInOrder(getStudyById) {
@@ -52,10 +43,8 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     return displayCount > 0 ? [countOf(displayCount, 'part'), studyTime(s.chapters || [], wpm)].filter(Boolean).join(' · ') : 'Not ready yet';
   };
 
-  /* Hub order 2026-09-22: the row says whether it can be read along with
-     BEFORE the tap. 52 study chapters have no recording at all (align's
-     census), which nothing on the way in used to admit. The word carries the
-     sentence behind it in its title. A locked study promises nothing yet. */
+  /* The row says whether it can be heard before the tap; the title has the whole sentence. A locked study promises
+     nothing. */
   const factsOf = (s) => {
     if (s.locked) return 'Not ready yet';
     if (!s.isMatthewStudy && (typeof AUDIO_MANIFEST === 'undefined' || !AUDIO_MANIFEST)) return sizeOf(s).replaceAll(' · ', '\u00a0· ');   // not known yet: "Text only" was said of Purity
@@ -63,9 +52,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
     const copy = coverageCopy(coverage.state);
     // "16 parts · ~36 min · Listen to 14 of 16": the parts are named once, where the size stands before it
     const detail = studyCoverageDetail(coverage, s.parts ? 'chapters' : '');
-    // Half-baked 10 (main e6a9d2638): plain words. intuit-fix #65: one audio phrase, every recorded row starts "Listen":
-    // "Listen along" (all of it, words light), "Listen to 14 of 16" (part of it), "Listen" (recorded, untimed);
-    // no recording stays "Text only" (hub 09-22: the row admits it before the tap). The title keeps the sentence.
+    // "Listen along" (all of it, words light), "Listen to 14 of 16", "Listen" (recorded, untimed), "Text only".
     const label = coverage.state === 'no-recording' ? 'Text only' : detail ? 'Listen to ' + detail
       : coverage.state === 'listening-only' ? 'Listen' : 'Listen along';
     return <>{(sizeOf(s) + ' · ').replaceAll(' · ', '\u00a0· ')}<span className="sty-cov" title={copy.title}>{label}</span></>;

@@ -18,9 +18,8 @@ export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onI
     if (event.key === 'Enter') { event.preventDefault(); activate(); }
   };
   return segments.map((seg, i) => {
-    // Published smaller or larger than the words around it ("A still small voice."), or underlined: its words alone, drawn so. The
-    // space the guard below puts before them stays outside, as the published line leaves it; between two underlined runs (a bold word
-    // in an underlined passage) the line goes on under it.
+    // Published smaller, larger or underlined. The space put before it below stays outside; between two underlined runs
+    // the line goes on under it.
     const { size, u, ...plain } = seg;
     if (size || u) {
       const gap = !NOT_WORDS.test(seg.t) && segmentRenderText(segments, i) !== (seg.v || '') ? ' ' : null, on = u && i > 0 && segments[i - 1].u;
@@ -47,10 +46,8 @@ export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onI
       );
     }
     if (seg.t === "letter-link") {
-      // Two tap-through mechanisms:
-      //   (a) seg.link { collection, letterTitle } — cross-volume via
-      //       openInAppLetter, with back-stack routing + back-hint pill.
-      //   (b) seg.letterId + seg.screen — legacy matthew.js path.
+      // seg.link { collection, letterTitle } goes by openInAppLetter, with the way back; seg.letterId + seg.screen is
+      // matthew.js's old way.
       if (seg.link && onInAppLink) {
         return (
           <span key={i} className="letter-link-ref" role="link" tabIndex={0} onClick={() => onInAppLink(seg.link)} onKeyDown={(e) => activateLinkOnKey(e, () => onInAppLink(seg.link))}>{seg.label}</span>
@@ -62,13 +59,9 @@ export function Segments({ segments, onFnClick, onScripClick, onLetterClick, onI
     }
     // A poem's stanza-break is a line of its own. In a paragraph it stands behind a line break ("\n") and makes that an empty line.
     if (seg.t === "stanza-break") return i ? <br key={i} /> : <div key={i} className="stanza-break" />;
-    // Collision guard: inject a leading space when the previous segment ended with
-    // a non-whitespace character and this segment starts with a word char, opening
-    // paren/bracket, or opening quote. Avoids false positives before trailing
-    // punctuation (commas, periods, etc.) that the fetch script split into segments.
-    // Lives in utils/segment-dom-text.js because the read-along extractor has to
-    // measure the SAME text domain \u2014 see that file's header for the drift this
-    // sharing exists to prevent.
+    // A space where the data's pieces lack one: after a character that is no space, before a word, an opening bracket
+    // or quote; not before a comma or a period.
+    // In utils/segment-dom-text.js, as the read-along measures the SAME text.
     const v = segmentRenderText(segments, i);
     if (seg.t === "bold-italic") return <React.Fragment key={i}>{renderTextWithScripRefs(v, "bold-italic", onScripClick, highlightText)}</React.Fragment>;
     if (seg.t === "bold") return <React.Fragment key={i}>{renderTextWithScripRefs(v, "bold-text", onScripClick, highlightText)}</React.Fragment>;
