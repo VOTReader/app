@@ -832,8 +832,8 @@ Previous, the swipe, the arrow keys and what a page's end cards say all ask it.
 - **A new collection** is told what it still lacks by `tools/collection-lists.js`: it finds every hand-written list of the
   collections and names, with file and line, the ones that forgot it.
 - **Gates**: `reading-order.test.js` (every page of the corpus is in the order once and reachable both ways),
-  `registry-order.corpus.test.js`, `validate:data` (no neighbour written by hand), and by hand
-  `node tools/e2e-reading-chain.mjs`, which presses Next in Chrome from Genesis 1 to the end and Previous all the way back.
+  `registry-order.corpus.test.js`, `validate:data` (no neighbour written by hand), and `npm run walks -- tabs`, which turns the
+  page in Chrome over the edge of every collection, by finger and by Next, and back.
 
 It replaced `boundaryConfig`, `use-reading-chain-nav.js`, `bible-chapter-edges.js`, the studies' `CHAIN_ORDER` and the
 `prevLetter` / `nextLetter` fields in the data.
@@ -879,8 +879,8 @@ Corbin: a swipe and Next "use two different images ... It's like a different eng
   slide, a fraction of a pixel off, and the page stayed soft to read.
 - **A page is a containing block** (`contain: strict`): a `position: fixed` sheet or pill opened from one is portaled to `<body>`.
 
-The gate, by hand: `node tools/e2e-page-turn.mjs` (add `--theme light`) films every kind of neighbour by swipe and by Next, and holds
-each to one rule: nothing appears, jumps or changes after the page has landed.
+The gate: `npm run walks -- tabs` turns the page from every kind to the next and holds each to one rule: the neighbour under the finger
+is, element for element, the page after the turn.
 
 ### 18.20 Reading plans (2026-12-22)
 

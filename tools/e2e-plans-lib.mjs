@@ -11,9 +11,8 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { serveOwnTree } from './e2e-read-serve.mjs';
 import { parseInstant, shiftPageClock } from './clock-shift.js';
-import { seenEverything, putReader, sleep } from './e2e-page-turn-lib.mjs';
 
-export { sleep };
+export const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 const TZ = 'America/Denver';
 const FIXTURE = resolve(import.meta.dirname, '../app/src/main/assets/src/stores/plan-runs-31a76523e.fixture.json');
 
@@ -173,4 +172,25 @@ export async function openReader(o = {}) {
   await d.open();
   await d.seed({ runs, nav, settings, places });
   return d;
+}
+
+/* ── seeds, through the app's own stores ── */
+/** The first-run flags, so a fresh profile opens where it is told. */
+function seenEverything() {
+  const w = /** @type {any} */ (window);
+  for (const n of ['AboutSeenFlagStore', 'WelcomedFlagStore', 'TourDoneFlagStore', 'AnnHintDismissedFlagStore', 'GardenWarningFlagStore']) { const s = w[n]; if (s && typeof s.set === 'function') s.set(true); else if (s && typeof s.mark === 'function') s.mark(); }
+}
+
+/**
+ * Put the reader on a page, with these settings, the way an import does: hold the app's own writes, replace the saved
+ * state through its store, reload. @param {{ nav: any, settings?: any, theme?: string, places?: any }} s  (runs in the page)
+ */
+async function putReader(s) {
+  const w = /** @type {any} */ (window);
+  const cur = w.StateStore.get() || {};
+  const tab = { ...((cur.tabs && cur.tabs[0]) || {}), screen: 'home', bookId: null, chapterNum: null, letterId: null, studyId: null, studyChapterId: null, surpriseAnchor: null, fromLetterStack: [], navOrigin: null, fromSearch: false, fromSurprise: false, scrollPositions: s.places || {}, ...s.nav };
+  w.__freezePersistState(true);
+  w.StateStore.set({ ...cur, tabs: [tab], activeTabIdx: 0, theme: s.theme || 'dark', settings: { ...(cur.settings || {}), fontScale: '1', autoScroll: false, arrowLayout: 'off', ...(s.settings || {}) } });
+  await w.StateStore.whenSaved();
+  try { sessionStorage.clear(); } catch (_e) { /* nothing kept there */ }
 }

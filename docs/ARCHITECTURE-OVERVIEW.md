@@ -185,8 +185,8 @@ design document, and the summary is:
   reader cannot see.
 - **CSP.** `index.html` locks `script-src` to sha256 hashes of its inline scripts. `npm run build` (`build:csp`,
   `tools/sync-csp-hashes.js`) re-hashes them, so never edit the tokens by hand, because drift causes a black screen.
-- Tests: `assets/service-worker.test.js`, `assets/service-worker-1.contract.test.js`, and the e2e scripts
-  `tools/e2e-sw-chrome.mjs` and `tools/e2e-update-reload.mjs`.
+- Tests: `assets/service-worker.test.js`, `assets/service-worker-1.contract.test.js`, and the
+  `update-*` walks (`npm run walks -- update`).
 
 The APK loads the same files from its bundled assets through the WebView. `tools/check-apk-assets.js` checks that
 every runtime asset survives the APK's ignore list.

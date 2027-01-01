@@ -109,7 +109,7 @@ export function installLook() {
       }
       for (const n of nodes) {
         const split = !/\w[?/]\w+[=/]|\w\.\w+\.\w|\w\.(com|org|net|io)\b|https?:|[a-z][A-Z]\w*[a-z][A-Z]/.test(n.data) && [...n.data.matchAll(/[^\s\u00ad\u200b\u2014\u2013/-]+/g)].find((m) => {
-          if (m[0].length < 2) return false;
+          if (m[0].length < 2 || m[0].length > 15) return false;   // longer is no word but a name run together (a channel's), and has nowhere else to break
           const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
           const q = [...rg.getClientRects()].filter((r) => r.width > 0.5);
           return q.length > 1 && q.some((r) => r.top >= q[0].bottom - 1);
@@ -149,9 +149,9 @@ export function installLook() {
     }
     // Two buttons one over the other. One that stands wholly in a bigger one of its own part (a card's ✕, a field's clear) is meant.
     const bare = (/** @type {Element} */ e) => !(e.textContent || '').trim() && !/** @type {any} */ (e).value && !e.querySelector('svg,img,canvas') && !/** @type {any} */ (e).placeholder;
-    const answers = (/** @type {any} */ c) => { const x = (c.r.left + c.r.right) / 2, y = (c.r.top + c.r.bottom) / 2, h = x > 0 && x < W && y > 0 && y < H ? document.elementFromPoint(x, y) : null; return !h || h === c.e || c.e.contains(h); };
+    const takes = (/** @type {any} */ b, /** @type {any} */ a) => { const x = (a.r.left + a.r.right) / 2, y = (a.r.top + a.r.bottom) / 2, h = x > 0 && x < W && y > 0 && y < H ? document.elementFromPoint(x, y) : null; return !!h && b.e.contains(h) && !a.e.contains(h); };
     const meant = (/** @type {any} */ a, /** @type {any} */ b) => {
-      if (bare(a.e) || bare(b.e)) return answers(a) && answers(b);   // a place to touch and nothing to see: each of the two still has its own
+      if (bare(a.e) || bare(b.e)) return !takes(a, b) && !takes(b, a);   // a place to touch and nothing to see: each of the two still has its own
       const [s, g] = a.r.width * a.r.height <= b.r.width * b.r.height ? [a, b] : [b, a], up = s.e.parentElement, OVER = 12;
       if ((g.e.textContent || '').trim() && !(up && (up.contains(g.e) || (up.parentElement && up.parentElement.contains(g.e))))) return false;   // one without words is a whole card's
       if (s.r.left < g.r.left - OVER || s.r.top < g.r.top - OVER || s.r.right > g.r.right + OVER || s.r.bottom > g.r.bottom + OVER) return false;
