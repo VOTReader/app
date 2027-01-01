@@ -8,6 +8,7 @@ import { render, cleanup, act } from '@testing-library/react';
 import { buildScreenRoutes, LETTER_VIEW_ROUTES, ENTRY_VIEW_ROUTES } from './screen-routes.jsx';
 import { COL_BY_KEY, COL_BY_INDEX_SC, COL_BY_LETTER_SC, colLetterArr, colPreface } from '../data/scripture-resolution.js';
 import { navHandoff } from '../utils/nav-handoff.js';
+import { planHost } from '../utils/plan-mode.js';
 import { tap, controls } from './test-utils.js';
 
 const ANY = /./, BACK = /^‹/;
@@ -139,6 +140,15 @@ it('a letter of an old History, which did not say its volume, opens in its own, 
     await act(async () => { here(); });
     expect(a.app.navigateToLink.mock.calls.map(([to]) => to)).toEqual([{ screen: 'vot-three-letter', letterId: 'an-old-letter' }]);
   } finally { delete window.LETTERS_V3; }
+});
+
+it('a page drawn only for its card among the tabs takes nothing over from the page he is on', () => {
+  const doors = () => Object.entries(window).filter(([k]) => k.startsWith('__')), host = () => planHost();
+  buildScreenRoutes(app({ screen: 'journal-editor', journalEntryId: 'e1' }).app);
+  const were = [doors(), host()];
+  buildScreenRoutes(app({ screen: 'home', bgDraw: true }).app);
+  expect([doors(), host()]).toEqual(were);
+  expect(host()).toBe(were[1]);
 });
 
 it('the words of a study recording are a tap away: each part of every study the app ships opens in its own study', () => {

@@ -1,5 +1,6 @@
 // @ts-nocheck -- the real stores on the classic globals
-/* A mark stays on its words: where the site puts a paragraph above them, where a study note has moved, and on every copy of a note. */
+/* A mark stays on its words: where the site puts a paragraph above them, where a study note has moved, on every copy of a note, and while
+   a topic of Answers gets its links, notes and folded sections. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
@@ -9,17 +10,19 @@ import { WtlbEntryView } from './WtlbEntryView.jsx';
 import { Segments } from '../components/Segments.jsx';
 import { StudyPanels } from '../components/StudyPanels.jsx';
 import { InlineNotes } from '../components/InlineNotes.jsx';
+import { AnswersTopic } from '../components/AnswersTopic.jsx';
 import { noteKeys, notesOnVerse } from '../components/VerseNotes.jsx';
 import { renderTextWithScripRefs } from '../../utils/render-text.jsx';
 import { segmentRenderText } from '../../utils/segment-dom-text.js';
 import { getNotesForVerse } from '../../utils/scripture-parse.js';
+import { answersFoldable } from '../../utils/answers-topic.js';
 import { applyDOMHighlights, StaticSubtree } from '../../renderer/annotation-engine.jsx';
 import { AnnotationStore } from '../../stores/annotation-store.js';
 import { NoteStore } from '../../stores/note-store.js';
 import { BookmarkStore } from '../../stores/bookmark-store.js';
 import { LinkStore } from '../../stores/link-store.js';
 import { remapCorpusMarks, _resetCorpusRemap } from '../../stores/corpus-mark-remap.js';
-import { memoryDisk } from '../test-utils.js';
+import { memoryDisk, tap } from '../test-utils.js';
 
 const aloud = vi.hoisted(() => ({ keyOf: null }));
 vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: (p) => { aloud.keyOf = p.hlKeyFn; return null; } }));
@@ -63,6 +66,37 @@ it.each([['a letter', letter], ['a Words To Live By entry', entry]])('%s gets a 
   draw([{ text: NEW, bid: 4 }, ...WORDS.map((w, bid) => ({ text: w, bid }))]);
   expect(painted()).toEqual(marked);
   expect([aloud.keyOf('l1', 0), aloud.keyOf('l1', 2)]).toEqual([keyOf(NEW), keyOf(WORDS[1])]);
+});
+
+describe('a topic of Answers', () => {
+  const ANSWERS = data('answers.js', 'ANSWERS'), META = data('answers-meta.js', 'ANSWERS_META'), topic = (id) => ANSWERS.find((e) => e.id === id);
+  /** As it stands before its details are in (`meta` null), or with them. */
+  const draw = (entry, meta = META[entry.id]) => render(<AnswersTopic entry={entry} entries={ANSWERS} meta={meta} metaAll={META} site={null} ready ts2={false} landedPara={-1}
+    mainRef={{ current: null }} isRead={() => false} pathOn={false} act={{ cite: noop, jump: noop, source: noop, letter: noop }} nav={{}} />);
+  const drawn = () => Object.fromEntries(blocks().map((b) => [b.getAttribute('data-hl-key'), b.textContent]));
+
+  // between them: links, signs behind a word, notes, headings, source lines, lines under words, small and large words, indents
+  it.each(['regarding-angels', 'regarding-aliens', 'regarding-the-voice-of-the-lord', 'god-speaks-about-honoring-your-father-and-your-mother', 'regarding-sacred-names', 'god-speaks-about-idolatry'])('%s: what its details bring changes no letter a mark counts by', (id) => {
+    draw(topic(id), null); const plain = drawn();
+    cleanup(); draw(topic(id));
+    expect(Object.keys(plain).length).toBeGreaterThan(5);
+    expect(drawn()).toEqual(plain);
+  });
+
+  it('his marks are there again when its sections are folded, and unfolded', () => {
+    const long = ANSWERS.filter((e) => answersFoldable(META[e.id])).sort((a, b) => a.paragraphs.length - b.paragraphs.length)[0];
+    window.addEventListener('vot-hl-dom', applyDOMHighlights);   // as the app does
+    try {
+      draw(long);
+      const all = blocks().filter((b) => b.textContent.length > 60).map((b) => b.getAttribute('data-hl-key')), keys = [all[2], all[Math.floor(all.length / 2)], all.at(-1)];
+      const marked = keys.map((key) => { const words = text(key).slice(5, 40); mark(words, key, 5); return words; });
+      // a mark that runs into a link is drawn in pieces
+      const standing = () => keys.map((key) => [...blocks().find((b) => b.getAttribute('data-hl-key') === key).querySelectorAll('mark')].map((m) => m.textContent).join(''));
+      applyDOMHighlights();
+      expect(standing()).toEqual(marked);
+      for (let i = 0; i < 2; i++) { tap(/^fold/i); expect(standing()).toEqual(marked); }
+    } finally { window.removeEventListener('vot-hl-dom', applyDOMHighlights); }
+  });
 });
 
 describe('the notes of the Matthew study', () => {

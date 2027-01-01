@@ -9,9 +9,9 @@ import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
 import { LinkStore, persistLink } from '../../stores/link-store.js';
 import { buildSourceEndpoint } from '../../utils/nav-index.js';
 import { segmentsDomText } from '../../utils/segment-dom-text.js';
-import { control, tap, write, settle, memoryDisk } from '../test-utils.js';
+import { control, controls, tap, write, settle, memoryDisk } from '../test-utils.js';
 
-const THESE = /these words|^link to/i, WHOLE = /whole letter/i, UNDO = /^undo/i, DONE = /^done$/i;
+const THESE = /these words|^link to/i, CHOSEN = /these words/i, WHOLE = /whole letter/i, UNDO = /^undo/i, DONE = /^done$/i;
 const LAMP = ['Thy word is a lamp unto my feet.', 'In the beginning.', 'A lamp shines here.', 'Also a lamp in four.', 'five', 'six', 'seven', 'eight', 'nine', 'The last lamp of all.'];
 const entry = { title: 'The Wide Path', blocks: [] };
 const G = {
@@ -108,10 +108,13 @@ describe('the words of a letter', () => {
     }
   });
 
-  it('with nothing chosen, or let go with a tap, it is the whole letter', () => {
+  it.each([['a tap in the text', true], ['the phone’s own bar over them', false]])('words let go by %s are not offered any more: it is the whole letter', (_how, tapped) => {
     open([{ type: 'para', segments: PARA }]);
+    act(() => { document.querySelector('button').focus(); });   // as the screen opens, a button of its own has the focus
     drag(place(0, 'know'), place(0, 'And was', 7));
-    letGo(block(0).firstChild);
+    expect(controls(CHOSEN)).toHaveLength(1);
+    letGo(tapped ? block(0).firstChild : null);
+    expect(controls(CHOSEN)).toHaveLength(0);
     tap(WHOLE);
     expect(made()).toEqual([expect.objectContaining({ key: 'letter:the-wide-path' })]);
   });

@@ -9,7 +9,7 @@ import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { dayItems, markDay, pauseRun, runStatus, tickItem, todayKey } from '../../data/plan-engine.js';
 import { startPlan } from '../../data/plan-catalog.js';
 import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
-import { openReading, _resetPlanModeForTests } from '../../utils/plan-mode.js';
+import { openReading, setPlanHost, _resetPlanModeForTests } from '../../utils/plan-mode.js';
 import { newSet, planOfSet } from '../../utils/plan-set.js';
 import { HOLY_DAYS_LETTER_IDS } from '../../utils/hl-keys.js';
 import { setReadingHost } from '../../utils/reading-list.js';
@@ -205,6 +205,17 @@ describe('the last page of a day', () => {
     expect(plan().status).toBe('finished');
     await go(UNDO);
     expect([plan().status, plan().ticks]).toEqual(['running', last.ticks]);
+  });
+
+  it('is no blank page once its plan is deleted in another window: back where he came from, else to his plans', () => {
+    for (const way of [true, false]) {
+      const host = { leave: vi.fn(() => way), openPlans: vi.fn() }, asked = () => [host.leave.mock.calls.length, host.openPlans.mock.calls.length];
+      setPlanHost(host); dayPage(two(), 0);
+      expect(asked()).toEqual([0, 0]);
+      act(() => { ReadingPlanStore.replaceAll([]); });
+      expect(asked()).toEqual([1, way ? 0 : 1]);
+      cleanup();
+    }
   });
 
   it('an old day read again goes on to what is still to read, not to the next old day', async () => {
