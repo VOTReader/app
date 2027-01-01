@@ -11,6 +11,9 @@ const LIBRARY = {
   bible: {
     genesis: { 1: { 1: 'In the beginning God created the heavens and the earth.', 7: 'Thus God made the firmament; and it was so.' } },
     numbers: { 1: ['Now the LORD spoke to Moses in the wilderness of Sinai.'] },
+    '1samuel': { 31: { 'The Death of Saul': { 4: 'Therefore he took a sword and fell on it.' } } },
+    '2samuel': { 1: { 1: 'Now it came to pass after the death of Saul, that David stayed in Ziklag.' } },
+    '1chronicles': { 10: { 'The Death of Saul': { 4: 'Therefore he took a sword and fell on it.' } } },
     nehemiah: { 2: { 4: 'John the gatekeeper kept the keys of the tower.' }, 6: { 10: 'Let us meet in the temple, within the temple, and close the doors of the temple.' }, 10: { 38: 'Malachi the priest took tithes, and tithes of the tithes, to the house.' } },
     psalms: {
       23: ['The LORD is my shepherd; I shall not want.', 'He makes me to lie down in green pastures.', 'He restores me; He leads me in the paths of righteousness.', 'I will dwell in the house of the LORD Forever.'],
@@ -166,6 +169,16 @@ describe('a place or a command', () => {
     expect(await E.search('numbers', { allWords: true })).toMatchObject({ results: { length: 7 } });
     const psalm = await E.search('shepherd psalm');
     expect([psalm.parsed.kind, psalm.parsed.bookId, psalm.results.length > 0]).toEqual(['named-passage', 'psalms', true]);
+  });
+  it('so has one by the heading that stands over it, and where it is told again comes before a verse that only says it', async () => {
+    const r = await E.search('the death of Saul');
+    expect(r.parsed).toMatchObject({ kind: 'named-passage', bookId: '1samuel', chapter: 31, verseStart: 4, verseEnd: 4 });
+    expect(refs(r).filter((ref) => ref !== '1 Samuel 31:4')).toEqual(['1 Chronicles 10:4', '2 Samuel 1:1']);
+    expect((await E.search('the death of Saul', { scope: { bookId: '1chronicles' } })).parsed).toMatchObject({ bookId: '1chronicles', chapter: 10 });
+    expect((await E.search('"the death of Saul"')).parsed.kind).toBe('text');
+    await E.whenNamed();
+    expect(E.suggest('the death of Sau').map((s) => s.hint)).toEqual(['1 Samuel 31:4', '1 Chronicles 10:4']);
+    expect(E.suggest('the death of Saul').map((s) => s.hint)).toEqual(['1 Chronicles 10:4']);   // the other has its card
   });
 });
 

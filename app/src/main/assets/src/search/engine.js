@@ -46,7 +46,7 @@ import { saidFirst } from './said-first.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
 import { buildMiniSearchOptions, HYPHENED, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
-import { parseReference, fuzzyBookSuggest, levenshtein, damerau } from './ref-parser.js';
+import { parseReference, passageKey, fuzzyBookSuggest, levenshtein, damerau } from './ref-parser.js';
 import { edgeReading, readReference, restWords } from './ref-edge.js';
 import { scopeWord, collectionNamed } from './scope-word.js';
 import { parseTextQuery, applyCorrections } from './query-parse.js';
@@ -2433,7 +2433,7 @@ function swapIn(/** @type {any} */ ms, /** @type {typeof stats} */ st) {
   ready = true;
   buildError = null;
   stats = st;
-  if (typeof document !== 'undefined') onIdle(() => { warmOriginals().then(() => warmExcerpts(ms)).then(() => { passagesNow(); }).catch(() => {}); }, { timeout: 2000, fallbackDelay: 300 });
+  if (typeof document !== 'undefined') onIdle(() => { warmOriginals().then(() => warmExcerpts(ms)).then(passagesNow).then(yieldToPage).then(() => { const T = passagesNow(); if (T) T.named(); }).catch(() => {}); }, { timeout: 2000, fallbackDelay: 300 });
 }
 
 /* THE WARM INDEX IS READ ON THE SEARCH WORKER (sr9, 2026-10-14). MiniSearch.loadJSON restored it in one block on
@@ -2789,6 +2789,24 @@ const ENGINE = {
   VERSE_RUN_HELD,
 };
 
+/** A verse worth this much that says a heading's words is what they are known by ("be still, and know that I am God"). */
+const LINE_WORTH = 1.5;
+/**
+ * The section of the Bible whose heading was typed whole ("the death of saul"), as the named passage it is: null for a heading of
+ * one word, a subject's name, and a line a well-read verse says.
+ * @param {string} query @param {string|null|undefined} bookId  the book searched in
+ */
+function headedPassage(query, bookId) {
+  const T = passagesNow(), key = passageKey(query);
+  if (!T || !key.includes(' ') || topicVerses(query).length || subjectOf(query)) return null;
+  const bare = (/** @type {string} */ id) => id.replace('-plain', ''), secs = (T.named().get(key) || []).filter((s) => !bookId || bare(s.bookId) === bare(bookId));
+  if (!secs.length) return null;
+  const run = runHolders(joinApostropheS(kjvEncode(expandContractions(query))), 2);
+  if (!run || [...run.keys()].some((id) => { const d = msIndex.getStoredFields(id); return d.kind === 'verse' && worthOf(d.bookId, d.chapterNum, d.verseNum) >= LINE_WORTH; })) return null;
+  const s = secs[0], book = bare(s.bookId);
+  return { kind: 'named-passage', bookId: book, bookTitle: (searchData().BOOK_DISPLAY || {})[book] || s.title, chapter: s.ch, chapterEnd: null, verseStart: s.v, verseEnd: s.ve, label: s.heading };
+}
+
 /**
  * Whether a line goes on past a passage's name in small words, and only a verse elsewhere says so much: "in the beginning was the"
  * is John 1:1, still being typed, and no name of Genesis 1. @param {string} query @param {any} p @returns {boolean}
@@ -2871,6 +2889,9 @@ async function searchWords(query, options) {
     const edge = edgeReading(query, { corpus }, refFacts());
     if (edge) parsed = edge;
     if (NAV_ONLY_KINDS.has(parsed.kind) && !parsed.alsoText) return { parsed, results: [], parsedTerms: [], textQuery: null };
+  }
+  if (parsed.kind === 'text' && !options._topic && !options._what && !options._corrected && corpus !== 'volumes' && !(options.scope && options.scope.volumeId) && !/["+]/.test(query)) {
+    parsed = headedPassage(query, options.scope && options.scope.bookId) || parsed;
   }
   // inside one book, a line named in another is its words ("man shall not live by bread alone" in Deuteronomy, not Matthew's card)
   const oneBook = parsed.kind === 'named-passage' && options.scope && options.scope.bookId;
@@ -3886,7 +3907,10 @@ function suggest(query, options) {
   }
   const ms = ready ? msIndex : null;
   if (ms && typeof document === 'undefined' && !(NAMES && NAMES.ms === ms && NAMES.worth === knownBy())) NAMES = { ms, worth: knownBy(), names: suggestNames(ms) };
-  return offered(q, { ms, names: ms && NAMES && NAMES.ms === ms ? NAMES.names : null, ...options });
+  const list = offered(q, { ms, names: ms && NAMES && NAMES.ms === ms ? NAMES.names : null, ...options });
+  // a heading typed whole has its passage's card under the list already
+  const key = passageKey(q), own = list.some((s) => s.kind === 'heading' && passageKey(s.label) === key) && headedPassage(q, null);
+  return own ? list.filter((s) => s.at !== own.bookId + ' ' + own.chapter + ':' + own.verseStart) : list;
 }
 
 /** Drop the in-memory index and the warm cache, and build again for the active (or given) translation. */

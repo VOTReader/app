@@ -16,6 +16,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { kjvEncode } from './tokenize.js';
+import { passageKey } from './ref-parser.js';
 
 const K1 = 1.2;
 const B = 0.6;
@@ -37,7 +38,7 @@ const ONE_NAME = 12;
 const HIS_NAMES = new Set(['god', 'gods', 'lord', 'lords', 'jesus', 'christ', 'messiah', 'yahushua', 'hamashiach', 'yahuwah', 'yahweh', 'holy', 'spirit', 'father', 'son', 'almighty', 'i']);
 
 /** @typedef {{ bookId: string, title: string, ch: number, v: number, ve: number, heading: string, ids: number[], len: number }} Section */
-/** @typedef {{ list: Section[], of: Int32Array, heads: Map<string, number[]>, avg: number }} Table */
+/** @typedef {{ list: Section[], of: Int32Array, heads: Map<string, number[]>, named: () => Map<string, Section[]>, avg: number }} Table */
 
 /**
  * The Bible's sections over one index: which section each verse is in, and the words of each heading.
@@ -79,7 +80,16 @@ export function passageTable(ms, books) {
     list[s].len += len;
     all += len;
   }
-  return { list, of, heads, avg: all / Math.max(1, list.length) };
+  /** @type {Map<string, Section[]>|null} */ let byName = null;
+  /** The sections under a heading, by its name as a passage's is looked up (ref-parser.js passageKey), but one a text is titled with, or a part of a title ("It Is Time... Prepare to Meet Your God"). */
+  const named = () => {
+    if (byName) return byName;
+    byName = new Map();
+    for (const s of list) { const k = passageKey(s.heading); byName.set(k, (byName.get(k) || []).concat(s)); }
+    for (const f of ms._storedFields.values()) if (f.kind !== 'verse' && f.title) for (const part of [f.title, ...f.title.split(/\.\.\.|\u2026| \u2014 |: /)]) byName.delete(passageKey(part));
+    return byName;
+  };
+  return { list, of, heads, named, avg: all / Math.max(1, list.length) };
 }
 
 /** Whether `word` (a token) is only ever written with a capital in these texts, and once past a sentence's start. */
