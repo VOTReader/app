@@ -408,7 +408,7 @@ const CASES = {
       for (let i = 0; i < 6 && (await d.where()).screen !== 'plan-end'; i++) { await d.read(300); if (o.desktop) { await d.page.keyboard.press('ArrowRight'); await sleep(900); } else await d.swipe('next'); }
       await f('day end'); await ownStays(tag);
       await reader({ ...o, runs: [planOf([{ t: 'b', id: 'deuteronomy', some: null }], { mode: 'items', n: 1 })] }); await d.plans(); await d.tap('', '.pl-card-open'); await go(); await d.tap('', '.pm-day'); await f('list of a long name');
-      await reader({ ...o }); await d.plans(); await f('no plans'); await d.tap('New plan', '.ui-empty button'); await f('new'); for (const s of ['The Bible', 'The Volumes of Truth', 'Collections', 'Studies']) { await d.tap('Open ' + s); await f('new ' + s); await d.back(); }
+      await reader({ ...o }); await d.plans(); await f('no plans'); await d.tap('New plan', '.ui-empty button'); await f('new'); for (const s of ['The Bible', 'The Volumes of Truth', 'Collections', 'Studies']) { await d.tap(s, '.pl-pick-main'); await f('new ' + s); await d.back(); }
       await d.tap('Everything', '.pl-pick-main'); await d.tap('Add', '.pl-foot button'); await f('everything'); await d.tap('Done'); await f('settings');
     }
     // The longest names a day can have, at the sizes between normal and large text.

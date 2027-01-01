@@ -21,7 +21,12 @@ const TEST = /\.test\.jsx?$/, HELPER = /fixture|harness|test-utils|axe-run/, ISO
 const OWN_TOOLS = /^tools\/(check-corpus-version|check-css-tokens|deploy-workflow|docs-facts|gates|hooks|link-pages|release-window|sync-sw-version|verify-live-deploy)\.test\.js$/;
 
 /** What the app calls otherwise since then, so that an old walk finds its way: file, then, now. */
-const SINCE = [['tools/e2e-contrast.mjs', "'^new$'", "'^new plan$'"], ['tools/e2e-contrast.mjs', "'^songs of the letters'", "'^songs of the volumes'"], ['tools/e2e-phone-fit.mjs', '/^New$/', '/^New plan$/']];
+const SINCE = [
+  ['tools/e2e-contrast.mjs', "'^new$'", "'^new plan$'"], ['tools/e2e-contrast.mjs', "'^songs of the letters'", "'^songs of the volumes'"],
+  ['tools/e2e-contrast.mjs', `click('button[aria-label^="Open The Bible"]')`, "click('.pl-pick-main', '^the bible')"], ['tools/e2e-contrast.mjs', "click('.pl-pick-main', '^ruth')", `click('.pl-pick-box[aria-label="Ruth"]')`],
+  ['tools/e2e-contrast.mjs', "click('.pl-pick-main', '^genesis')", `click('.pl-pick-box[aria-label="Genesis"]')`],
+  ['tools/e2e-phone-fit.mjs', '/^New$/', '/^New plan$/'], ['tools/e2e-phone-fit.mjs', '/^Open The Bible$/', '/^The Bible\\d/'],
+];
 
 const git = (/** @type {string} */ cwd, /** @type {string[]} */ ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] });
 const lines = (/** @type {string} */ s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
@@ -50,9 +55,18 @@ function isolated(cwd) {
   writeFileSync(join(cwd, ISOLATED), lines(now).filter((l) => l.startsWith('#')).join('\n') + '\n' + [...all].sort().join('\n') + '\n');
 }
 
+/** That checkout is one: a second run waits for the first, or it would take the files from under it. @param {string} common */
+function wait(common) {
+  const lock = join(common, 'vot-old-tests.pid'), alive = () => { try { const pid = Number(readFileSync(lock, 'utf8')); return pid !== process.pid && process.kill(pid, 0); } catch { return false; } };
+  if (alive()) console.log('the old tests run already; these wait for them');
+  while (alive()) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000);
+  writeFileSync(lock, String(process.pid)); process.on('exit', () => rmSync(lock, { force: true }));
+}
+
 /** A checkout of its own, at what is committed here, with its own packages. @param {string} cwd @returns {string} */
 function spare(cwd) {
-  const own = join(dirname(resolve(cwd, git(cwd, 'rev-parse', '--git-common-dir').trim())), '.claude', 'worktrees', 'old-tests'), head = git(cwd, 'rev-parse', 'HEAD').trim();
+  const common = resolve(cwd, git(cwd, 'rev-parse', '--git-common-dir').trim()); wait(common);
+  const own = join(dirname(common), '.claude', 'worktrees', 'old-tests'), head = git(cwd, 'rev-parse', 'HEAD').trim();
   if (git(cwd, 'status', '--porcelain', '--untracked-files=no')) console.log('not committed here, so not looked at:\n' + git(cwd, 'status', '--short', '--untracked-files=no'));
   if (!existsSync(join(own, '.git'))) { git(cwd, 'worktree', 'prune'); git(cwd, 'worktree', 'add', '-q', '--force', '--detach', own, head); }
   git(own, 'reset', '-q', '--hard', head); git(own, 'clean', '-fdq', '-e', 'node_modules', '-e', 'e2e-shots');
@@ -104,7 +118,7 @@ function tests(cwd, words) {
 function walks(cwd, names) {
   const own = spare(cwd), o = old(cwd);
   put(own, [...new Set([...o.walkTools, ...o.tools, LIST])]);
-  for (const [f, then, now] of SINCE) writeFileSync(join(own, f), readFileSync(join(own, f), 'utf8').replaceAll(then, now));
+  for (const [f, then, now] of SINCE) writeFileSync(join(own, f), readFileSync(join(own, f), 'utf8').replaceAll(then, () => now));
   if (run(own, 'npm run -s build') !== 0) throw new Error('the app does not build');
   return run(own, 'node tools/walks.mjs --jobs 2 ' + names.join(' '));
 }

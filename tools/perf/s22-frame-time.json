@@ -1,7 +1,7 @@
 {
-  "measured": "2026-10-30T00:45:08.984Z",
-  "sha": "4e2359820",
-  "sourceHash": "76d373f8efc60002",
+  "measured": "2027-01-01T13:07:36.083Z",
+  "sha": "9d5fa7609+",
+  "sourceHash": "196434358a93366c",
   "device": {
     "renderer": "ANGLE (Qualcomm, Adreno (TM) 730, OpenGL ES 3.2)",
     "viewport": {
@@ -9,36 +9,36 @@
       "h": 360,
       "dpr": 3
     },
-    "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36"
+    "ua": "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36"
   },
   "scenes": {
     "fit": {
-      "frames": 174,
+      "frames": 171,
       "median": 16.7,
       "p90": 16.8,
-      "max": 76,
-      "fps": 58
+      "max": 74.8,
+      "fps": 57
     },
     "mid": {
-      "frames": 172,
+      "frames": 173,
       "median": 16.7,
       "p90": 16.8,
-      "max": 83.3,
-      "fps": 57.3
+      "max": 75.7,
+      "fps": 57.7
     },
     "ceiling": {
       "frames": 173,
       "median": 16.7,
       "p90": 16.8,
-      "max": 92.5,
+      "max": 77.2,
       "fps": 57.7
     },
     "ceilingUp": {
-      "frames": 175,
+      "frames": 174,
       "median": 16.7,
       "p90": 16.8,
-      "max": 75.9,
-      "fps": 58.3
+      "max": 76.1,
+      "fps": 58
     }
   }
 }
