@@ -1,21 +1,10 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   answers-topic — the words, counts and shapes an Answers topic page draws
-   ═══════════════════════════════════════════════════════════════════════
-   Pure functions over one topic (an ANSWERS entry) and its sidecar
-   (ANSWERS_META[id]); no DOM, no React. The topic page
-   (ui/components/AnswersTopic.jsx) reads its hero, Contents rows, foot and
-   every paragraph's decorations from here (AOGCG final design f07-f11).
+/* The words, counts and shapes of an Answers topic page (ui/components/AnswersTopic.jsx), from its ANSWERS entry and
+   its sidecar ANSWERS_META[id]. Pure.
 
-   THE ONE HARD RULE (D3): a decorated paragraph's textContent equals the
-   plain render's. answersInline builds every decoration from the
-   paragraph's own characters (the same split WtlbEntryView's renderLine
-   makes: **bold**, _italic_, {{ref:X}} drawn "(X)", line breaks as <br>),
-   then wraps runs of them: links, underlines, small and big text, note
-   markers. Nothing here adds a character; generated words ("From", " · ",
-   a row's sub) are CSS content or attributes, and hidden characters stay in
-   sr-only spans. Offsets in the sidecar are UTF-16 indices into the raw
-   text (tools/fetch-answers.py).
-   ═══════════════════════════════════════════════════════════════════════ */
+   THE ONE HARD RULE: a decorated paragraph's textContent equals the plain one's, for marks count in it. answersInline
+   goes by the paragraph's own characters, split as WtlbEntryView's renderLine does, and only wraps runs of them.
+   Generated words ("From", " · ", a row's sub) are CSS content or attributes. The sidecar's offsets are UTF-16 indices
+   into the raw text (tools/fetch-answers.py). */
 
 import { pl, SEP, NBSP, answersMinWords, answersSizeWords, answersTopSections, answersRowSub, answersPlaceOf, answersDomain, isDateHead, answersMediaSource, answersChannelName, answersSourceNamed } from './answers-browse.js';
 import { ANSWERS_MAIN_PAGE_ID, answersShortTitle, dateHeadEnd, isAttribution, isTrumpetSection } from './answers-shelves.js';
@@ -38,18 +27,14 @@ export function answersFoldable(meta) {
 /* ── Hero (f07) ─────────────────────────────────────────────────────── */
 
 /**
- * The hero's eyebrow: where the topic stands, in the words every list of it uses (answersPlaceOf), and the shelf a
- * tap opens (a commandment opens its sheet; FD and the Main Page are plain text). The site's own label of a numbered
- * group, "8. Thus Says The Lord...", said nothing here to a reader who came from "The end & the Kingdom"; the
- * group's page still gives it (C13, AnswersShelf.jsx).
+ * Where the topic stands, as every list says it (answersPlaceOf), and the shelf a tap opens.
  * @param {any[]} entries ANSWERS
  * @param {any} entry
  * @returns {{ text: string, shelf: any }}
  */
 export function answersEyebrow(entries, entry) {
   const id = entry && entry.id;
-  // 0125 E: the site's Main Page is "Start here" in rows; its own eyebrow says what it is. Never "Official website":
-  // the app never presents a page as the official site (Corbin 11-18 02:09, DECISIONS)
+  // Never "Official website", as the site has it: the app calls nothing official.
   if (id === ANSWERS_MAIN_PAGE_ID) return { text: 'Introduction', shelf: null };
   const s = answersSiteShelfOf(entries, id);
   return { text: answersPlaceOf(entries, id), shelf: s && s.kind !== 'index' ? s : null };
@@ -86,8 +71,8 @@ function pageMedia(meta) {
 }
 
 /**
- * The hero's meta line: "26 passages · 31 min · 15 sections · 2 playlists · 1 video · audio · PDF · 2 charts";
- * "6 links" for a page of links (never "0 passages"). '' before the sidecar lands.
+ * "26 passages · 31 min · 15 sections · 2 playlists · 1 video · audio · PDF · 2 charts"; "6 links" for a page of links;
+ * '' before the sidecar is here.
  * @param {any} entry
  * @param {any} meta
  */
@@ -219,8 +204,7 @@ export function answersFootOrder(entry, meta) {
 }
 
 /**
- * Related rows in the site's order: each `relatedMore` row (a section link, a letter) at its `pos`, its place in the
- * site's list, and the `related` topics in their own order in the places left.
+ * In the site's order: a `relatedMore` row at its `pos`, the `related` topics in the places left.
  * @param {any} entry
  * @param {any} meta
  * @returns {{ id: string | null, title?: string, anchor?: string, letter?: any, more?: boolean }[]}
@@ -255,8 +239,8 @@ export function answersMediaLabel(m) {
 /* ── Links (f08) ────────────────────────────────────────────────────── */
 
 /**
- * A link row's sub: where its link goes ("In The Holidays of Men", a topic's size, the collection,
- * "Study", "Search everything", the site's domain). Generated words: drawn from data-sub, never text.
+ * Where the link goes ("In The Holidays of Men", a topic's size, the collection, the site's domain). Drawn from
+ * data-sub, never as text.
  * @param {any} L a links / bareLinks sidecar item
  * @param {Map<string, any>} byId
  * @param {Record<string, any> | null} metaAll ANSWERS_META
@@ -283,8 +267,7 @@ export function answersLinkSub(L, byId, metaAll) {
  */
 
 /**
- * The paragraph's characters as the plain render draws them, each with its raw offset and styles.
- * Mirrors WtlbEntryView.renderLine exactly (the same split, the same tests), so the text is the same.
+ * As the plain page draws them, each with its raw offset and styles: split exactly as WtlbEntryView.renderLine does.
  * @param {string} raw
  * @returns {{ chars: Ch[], cites: number }}
  */
@@ -320,8 +303,10 @@ export function answersChars(raw) {
 
 const STOP_RE = /^[,.;:!?…”’"')\]]+/;
 
-/** The marks a run opens with ("_, _" after a cite), or at its `end` the word it closes on, taken off it as a run of its own, or null.
- *  A link stays whole. @param {any} n @param {boolean} [end] */
+/**
+ * The marks a run begins with ("_, _" after a cite), or the word it ends with (`end`), as a run of their own; or null.
+ * A link stays whole. @param {any} n @param {boolean} [end]
+ */
 function cutOff(n, end) {
   if (!n.k || !/^(b|i|u|small|big)$/.test(n.t)) return null;
   const at = end ? n.k.length - 1 : 0, kid = n.k[at];
@@ -334,8 +319,8 @@ function cutOff(n, end) {
 }
 
 /**
- * No line breaks between a cite or a link glyph and the mark after it (WtlbEntryView segmentsOf does the same); a glyph
- * keeps the word before it too, plain or in italics (129 of 223 are), or it would open the next line without it. Wraps characters, adds none.
+ * A cite or a link's glyph keeps the mark after it on its line (as WtlbEntryView segmentsOf), and a glyph the word
+ * before it. Wraps characters, adds none.
  * @param {AnsNode[]} nodes
  * @returns {AnsNode[]}
  */
@@ -369,8 +354,8 @@ function holdMarks(nodes) {
 }
 
 /**
- * A paragraph's characters as a tree of decorated runs. `pm` is the paragraph's slice of the sidecar
- * ({ marks, links, notes, bare }); null draws the plain render (styles, cites, breaks).
+ * As a tree of decorated runs. `pm`: the paragraph's part of the sidecar ({ marks, links, notes, bare }); null gives
+ * the plain one.
  * @param {string} raw
  * @param {{ marks?: any, links?: any[], notes?: any[], bare?: any[] } | null} pm
  * @param {{ from?: number, to?: number, noExt?: boolean, wrapLink?: any, noLinks?: boolean, noSmall?: boolean, noBold?: boolean }} [opts]
@@ -497,8 +482,8 @@ function rawAfter(raw, chars, count) {
 }
 
 /**
- * What paragraph i is, and what it needs to draw. Without the sidecar only what the text alone
- * says (source lines, ornaments, dated headers, also-see rows) is decorated.
+ * Without the sidecar only what the text itself says is decorated: source lines, ornaments, dated headers, also-see
+ * rows.
  * @param {any} entry
  * @param {any} meta
  * @param {number} i
@@ -561,8 +546,7 @@ export function answersParaPlan(entry, meta, i) {
 }
 
 /**
- * A False Doctrine entry's lines, each with its raw range: the "False Doctrine:" line, then its
- * "The Truth:" / "Also See:" lines (each a link to the topic that answers it).
+ * The "False Doctrine:" line, then "The Truth:" / "Also See:", each with its raw range.
  * @param {string} raw
  * @returns {{ kind: 'fd' | 'truth' | 'line', from: number, to: number, lead?: string, leadEnd?: number }[]}
  */
@@ -581,8 +565,7 @@ export function answersFdLines(raw) {
 }
 
 /**
- * Where a note's own words start and end in its note paragraph: the line for this marker, after the
- * marker the site prints before it ("[1]↑ ", "1. ", "A. ", "• ↑ ").
+ * The line for this marker, after the marker itself ("[1]↑ ", "1. ", "A. ", "• ↑ ").
  * @param {string} raw the note paragraph
  * @param {string} marker "[1]", "1", "A"
  */

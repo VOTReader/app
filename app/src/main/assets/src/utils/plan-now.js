@@ -1,27 +1,14 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   plan-now — a reading plan as its reader sees it today
-   ═══════════════════════════════════════════════════════════════════════
-   Every plan screen draws from planNow(run, now) and says its words, so the
-   plan's page, Home's row, the list of plans and the end of a day can never
-   disagree. The date rules are the engine's (data/plan-engine.js); this
-   file decides what they mean to a person, and hides the rest.
+/* A reading plan as its reader sees it today. Every plan screen takes its words from planNow(run, now), so that none
+   can disagree. The dates are the engine's (data/plan-engine.js); this says what they mean. In bundle-d, pure.
 
-   A plan is a place and a pace. What a missed day does (12-22, replacing "3
-   days behind", its Catch up sheet and its two buttons):
-     WHAT YOU SET STAYS, THE OTHER GIVES WAY.
-     - an amount a day is set: a missed day moves the finish;
-     - a finish date is set: the days left get a little longer, as long as
-       that is under twice the amount it was; past that the amount stays and
-       the finish moves (settle, saved by the app once a day).
-   The page says it once, on the day the reader comes back, with the other
-   way as one link (missedNote). It is gone with the next reading. Nothing
-   has to be answered, and nothing piles up.
+   A MISSED DAY: what you set stays, the other gives way.
+   - An amount a day is set: the finish moves.
+   - A finish date is set: the days left get a little longer, up to twice the amount; past that the amount stays and the
+   finish moves (settle, saved once a day).
+   The page says it once, on the day the reader comes back, with the other way as a link (missedNote), and it is gone
+   with the next reading. Nothing has to be answered, and nothing piles up.
 
-   A plan nobody has read from yet begins on the day it is first read: a plan
-   started at 11 pm is not "behind" in the morning.
-
-   Pure: no React, no storage. Bundle-d.
-   ═══════════════════════════════════════════════════════════════════════ */
+   A plan nobody has read from begins on the day it is first read. */
 
 import {
   runStatus, dayItems, planDays, itemsWords, minutesFor, dayNum, dateOf, todayKey, isReadingDay, missedDates, nthReadingDay, readingDaysBetween,
@@ -39,7 +26,8 @@ import { MONTHS } from './day-words.js';
 /** @typedef {import('../data/plan-engine.js').PlanItem} PlanItem */
 /** @typedef {import('../data/plan-engine.js').PlanPace} PlanPace */
 /**
- * One reading of a plan. `from` is where a letter stands ("Volume One · Letter 12"), '' for a chapter; `own` the date it
+ * ── Dates in words ──
+ * One reading of a plan. `from`: where a letter stands ("Volume One · Letter 12"), '' for a chapter; `own`: the date it
  * was read outside a plan that counts only its own reading.
  * @typedef {{ k: string, name: string, from: string, minutes: number, done: boolean, own: string }} Reading
  */
@@ -171,9 +159,8 @@ function fits(run, date, words, now) {
 export const comesTo = (run, now) => !!run.pace && !!run.pace.date && fits(run, run.pace.date, setWords(run), now) > 0;
 
 /**
- * The plan as it stands this morning: the rule at the top of this file, applied. The same run when nothing gives way.
- * The app saves the result (utils/plan-runs.js), so every reader of the run sees one plan. Running it twice a day
- * changes nothing the second time.
+ * The rule above, applied for this morning; the same run when nothing gives way. Saved by utils/plan-runs.js, so that
+ * every screen has the one plan. A second time the same day changes nothing.
  * @param {PlanRun} run @param {Date} now @returns {PlanRun}
  */
 export function settle(run, now) {
@@ -193,8 +180,11 @@ export function settle(run, now) {
   return changePace(out, { mode: 'minutes', n: minutesFor(words), ...said }, now, daysAt(out, st.day, words));
 }
 
-/** settle, for a plan laid by its settings (data/plan-lay.js): its finish date kept by longer days while they fit, and each day put
- *  back on its date. What gives way is said as days behind until the reader answers it. @param {PlanRun} run @param {Date} now @returns {PlanRun} */
+/**
+ * settle, for a plan laid by its settings (data/plan-lay.js): the finish stays by longer days while they fit, each on
+ * its date. What gives way is said as days behind until it is answered. @param {PlanRun} run @param {Date} now @returns
+ * {PlanRun}
+ */
 function steady(run, now) {
   let out = run;
   for (let was = null, i = 0; out !== was && i < 9; i++) { was = out; out = steadied(out, now); }
@@ -210,8 +200,8 @@ function steadied(run, now) {
 }
 
 /**
- * The plan with a finish to be behind of: the one its page last named (`aimed`, plan-engine.js). A plan nothing was changed in since
- * 12-28 measured itself anew at each reading, so what it is behind is what was missed since the last one. @param {PlanRun} run @param {Date} now @returns {PlanRun}
+ * With the finish it is measured by: the one its page last named (`aimed`, plan-engine.js), so that only what was
+ * missed since the last reading counts. @param {PlanRun} run @param {Date} now @returns {PlanRun}
  */
 export function aimRun(run, now) {
   if (run.aimed || run.status === 'finished') return run;
@@ -231,8 +221,8 @@ export const lastRead = (run) => Object.values(run.ticks || {}).reduce((a, b) =>
 const since = (run, now) => [...(run.pauses || []).filter((p) => p && p[1] < todayKey(now)).map((p) => p[1]), run.pace && run.pace.on].reduce((/** @type {string} */ a, b) => (b && b > a ? b : a), lastRead(run));
 
 /**
- * The finish the page named on that day (or on the next, when he went on or changed the plan). Cut anew after missed days the
- * plan does not show it any more, so its pace keeps both. @param {PlanRun} run @param {Date} now @returns {{ was?: string, on?: string }}
+ * The finish the page named then: a plan cut anew does not show it any more. @param {PlanRun} run @param {Date} now
+ * @returns {{ was?: string, on?: string }}
  */
 function saidBefore(run, now) {
   const on = since(run, now), { pace } = run;
@@ -249,8 +239,8 @@ export function answered(run, now) {
 }
 
 /**
- * What the page says on the day a reader comes back after missing days, and the other way it could go; null on every
- * other day, and as soon as one more reading is read.
+ * For the day a reader comes back after missed days, with the other way it could go; null on any other day, and after
+ * the next reading.
  * @param {PlanRun} run a settled run @param {Date} now
  * @returns {{ days: number, text: string, other: { text: string, change: (run: PlanRun, now: Date) => PlanRun } | null } | null}
  */
@@ -295,8 +285,8 @@ function paceText(run, st) {
 }
 
 /**
- * The run as its days are told, with one thing the engine leaves open: a reader who finished today's and went on into
- * tomorrow's has still finished today, and tomorrow's is still tomorrow's. @param {PlanRun} run @param {Date} now @returns {PlanRun}
+ * The engine leaves one thing open: who finished today's and read on into tomorrow's has still finished today. @param
+ * {PlanRun} run @param {Date} now @returns {PlanRun}
  */
 export function told(run, now) {
   const st = runStatus(run, now);
@@ -310,17 +300,17 @@ export function told(run, now) {
 const standing = (run, now) => runStatus(told(run, now), now);
 
 /**
- * state: today (a reading waits), done (today's is read), rest (none is due today), soon (it starts later), paused,
- *   stopped, finished
+ * state: today (a reading waits), done (today's is read), rest (none today), soon (starts later), paused, stopped,
+ * finished
  * day: the day on the card, from 0; `of` its number for a reader
- * line: the one sentence under the plan's name
+ * line: the sentence under the plan's name
  * label, right: the card's small line and its right end ("Today", "7 min left")
- * readings: the card's day; next: the first of them not read
- * place: "Day 33 of 365"; rest: what of the card's day is not read yet, in one line
- * ahead: for done, rest: the next day's readings in one line and when they are due
+ * readings: the card's day; next: the first not read
+ * place: "Day 33 of 365"; rest: what is left of the card's day, in a line
+ * ahead: for done and rest, the next day's readings and when
  * @typedef {{ id: string, name: string, state: 'today' | 'done' | 'rest' | 'soon' | 'paused' | 'stopped' | 'finished', day: number, of: number,
- *   total: number, place: string, rest: string, line: string, label: string, right: string, readings: Reading[], next: Reading | null, title: string, when: string,
- *   missed: ReturnType<typeof missedNote>, counts: string, pace: string }} PlanNow
+ * total: number, place: string, rest: string, line: string, label: string, right: string, readings: Reading[], next: Reading | null, title: string, when: string,
+ * missed: ReturnType<typeof missedNote>, counts: string, pace: string }} PlanNow
  */
 /** @type {WeakMap<PlanRun, { key: string, view: PlanNow }>} */
 const _views = new WeakMap();
@@ -369,12 +359,12 @@ function dueOf(run, now, st) {
 }
 
 /**
- * The plan's days as the page lists them. past: the days read, each with the date it was finished on, and the dates in
- * between with no reading; ahead: today's and every day after it, with its date (no date while the plan waits).
+ * past: the days read with their dates, and the dates between without a reading; ahead: today's and every one after,
+ * with its date (none while the plan waits).
  * @typedef {{ day: number, when: string, label: string, done: boolean }} DayRow
  * @param {PlanRun} run @param {Date} now
  * @returns {{ past: { days: number, label: string, rows: (DayRow | { gap: string })[] } | null, ahead: DayRow[], nextDay: number | null }}
- *   nextDay: the day a reader who goes on now reads from
+ * nextDay: the day a reader who goes on now reads from
  */
 export function planDaysView(run, now) {
   const view = planNow(run, now), st = standing(run, now), all = schedule(told(run, now), now);

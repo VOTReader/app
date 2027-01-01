@@ -1,9 +1,7 @@
 // @ts-check
-/* audio-player/core — what every part of the player shares: the ONE state object, its subscribers
-   and version (the store contract), the handles every module reads (the element, which engine, the
-   source descriptor, the pending restore, the reading speed), the lazy corpus globals read at call time,
-   the words the player says, and `late`, the table of verbs called up the module order. Nothing here
-   plays anything. The public face is utils/audio-player.js (AudioPlayer). */
+/* What every part of the player shares: the ONE state object with its subscribers and version, the handles (the
+   element, the engine, the source, the pending restore, the reading speed), the corpus globals read at call time, the
+   words the player says, and `late`. Nothing plays here. The public face is utils/audio-player.js. */
 
 import { deviceCopy } from '../device-word.js';
 import { showToast } from '../toast.js';
@@ -34,18 +32,9 @@ export const NEXT_OFFLINE_MSG = deviceCopy('You’re offline, and the next recor
 export const PREV_OFFLINE_MSG = deviceCopy('You’re offline, and the one before isn’t on this phone.');
 
 /**
- * Stream URL for a track. The manifest stores Google Drive file ids, but the
- * app does NOT stream from Drive: drive.usercontent.google.com returns 403 to
- * any request whose Sec-Fetch-Site is `cross-site` (hard anti-hotlinking —
- * verified identically from desktop Chrome, headless, and the on-device
- * WebView; plain curl passes only because it sends no sec-fetch headers).
- * The tracks are mirrored to a GitHub release (tools/mirror-audio-release.py,
- * same host family as the Garden images) with each asset named
- * `<driveFileId>.mp3` and an explicit audio/mpeg content type (the release
- * CDN sends `X-Content-Type-Options: nosniff`, under which Chromium media
- * elements refuse application/octet-stream). Verified: HTTP 206 range
- * support, cross-site sec-fetch allowed.
- *
+ * The manifest has Google Drive's ids, but Drive answers 403 to a page of another site. The recordings are mirrored to
+ * a GitHub release (tools/mirror-audio-release.py) as `<driveFileId>.mp3`, with audio/mpeg as their type, for Chromium
+ * plays nothing else there.
  * @param {string} id - Google Drive file id (doubles as the release asset name)
  * @returns {string}
  */
@@ -74,15 +63,14 @@ const _listeners = new Set();
 let _version = 0;
 /** @type {AudioPlayerState} */
 export const _state = { status: 'idle', queue: [], qi: 0, time: 0, duration: 0, rate: 1, sleepEndsAt: 0, sleepMinutes: 0, sleepAtTrackEnd: false, sleepAtQueueEnd: false, restoring: false, sourceMode: /** @type {'letter'|'collection'|'section'|'custom'|'songs'|''} */ (''), sourceLabel: '', shuffle: false, repeat: /** @type {'off'|'one'|'all'} */ ('off'), failed: null, waiting: false };
-/** The READING speed — the listener's chosen rate for letters and chapters.
- *  `_state.rate` is the EFFECTIVE rate of what is playing, which is 1 for a
- *  song: the reader's 1.5× must not warp music (W3-05), and it must come back
- *  unchanged on the next reading. */
+/**
+ * The speed chosen for letters and chapters. `_state.rate` is what plays now, which is 1 for a song; the next reading
+ * has this one again.
+ */
 export let _readingRate = 1;
 /** Write from another module of the player (the binding is read-only outside this one). @param {typeof _readingRate} v */
 export function _setReadingRate(v) { _readingRate = v; }
-/** The skip buttons' step, whole seconds (Corbin 10-25: "10s by default, adjustable in settings"). Settings ›
- *  Listening › Skip Buttons sets it through transport's setSkipSeconds; every skip control reads it. */
+/** The skip buttons' step in whole seconds, from Settings › Listening › Skip Buttons (setSkipSeconds). */
 export const SKIP_DEFAULT_SEC = 10;
 export const SKIP_MIN_SEC = 5;
 export const SKIP_MAX_SEC = 60;
@@ -97,24 +85,24 @@ export const _library = () => _g().AudioLibraryStore || null;
 export const _positions = () => _g().AudioPositionsStore || null;
 /** @returns {Record<string, Array<any[]>> | null} */
 export const _manifest = () => _g().AUDIO_MANIFEST || null;
-/** The address of the recording that plays now where `url`'s did: a newer reading of the same letter took its place
- *  (AUDIO_REPLACED, r11). `url` itself when nothing did. @param {string} url @returns {string} */
+/**
+ * The recording that plays now in place of `url`'s (AUDIO_REPLACED), or `url` itself. @param {string} url @returns
+ * {string}
+ */
 export function nowUrl(url) {
   const id = (_g().AUDIO_REPLACED || {})[String(url).slice(String(url).lastIndexOf('/') + 1, -4)];
   return id ? trackUrl(id) : url;
 }
 /** @returns {Record<string, Array<any[]>> | null} */
 export const _sections = () => _g().AUDIO_SECTIONS || null;
-/** Cross-reader alternate renditions, ordered by reader rank. Same lazy
- *  corpus + same call-time read as the manifest above. Only the ~42 letters
- *  with a genuine second reading appear.
- *  @returns {Record<string, Array<any[]>> | null} */
+/**
+ * The other readings of a letter, by the readers' rank; only letters that have one.
+ * @returns {Record<string, Array<any[]>> | null}
+ */
 export const _alternates = () => _g().AUDIO_ALTERNATES || null;
 /** Bible-edition manifest — rides bundle-a (critical path), so it exists from boot. */
 export const _bibleManifest = () => _g().BIBLE_AUDIO_MANIFEST || null;
-/** 'bible-*' volKeys stream a recorded Bible edition — per-chapter tracks off
- *  that edition's own OT/NT release tags (the retired whole-book tracks on
- *  audio-bible-v1 resolve through the same routing). */
+/** 'bible-*': a recorded Bible, a track for each chapter, from that edition's own releases. */
 export const _isBibleVol = (volKey) => typeof volKey === 'string' && volKey.lastIndexOf('bible-', 0) === 0;
 /** A Songs of the Letters track (`song:<id>`, or anything streaming a song
  *  URL). Songs are not readings: they earn no read credit, no lifetime counts,
@@ -123,9 +111,8 @@ export const _isSong = (track) => !!track && (isSongKey(track.key) || isSongUrl(
 /** The manifest a volKey's entries live in. */
 export const _mapFor = (volKey) => (_isBibleVol(volKey) ? _bibleManifest() : _manifest());
 /** Release-aware asset → stream URL for a volKey's tracks. */
-// The edition's declared release tag travels with every Bible asset URL this
-// module builds. ONE place resolves it, so a URL built here and a URL
-// compared against a saved track cannot route differently.
+// The ONE place that knows an edition's release, so that an address made here and one compared with a saved track are
+// the same.
 export const _assetUrlFor = (volKey, id) => (_isBibleVol(volKey)
   ? bibleAudioAssetUrl(id, bibleReleaseTagFor(volKey))
   : trackUrl(id));
@@ -153,15 +140,15 @@ export function _offline() {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-/** Polite, like the bar's own states (player brief 2026-10-22, 3g; s31.6): an assertive notice cut into whatever
- *  the screen reader was saying, over the audio the listener had started. @param {string} text */
+/** Said politely: an assertive one would cut into the screen reader over the audio. @param {string} text */
 export function _toast(text) {
   showToast({ id: AUDIO_TOAST_ID, className: 'vot-toast', text, ariaLive: 'polite' });
 }
 
-/** A notice with one action on the player's toast spot ("Sleep timer ended · Keep listening +15 min", brief 3b):
- *  the button is the toast's own, replaced with its words by the next notice (showToast writes textContent).
- *  @param {string} text @param {string} label @param {() => void} act */
+/**
+ * With one action ("Sleep timer ended · Keep listening +15 min"). The button goes with the words at the next notice.
+ * @param {string} text @param {string} label @param {() => void} act
+ */
 export function _toastAction(text, label, act) {
   showToast({ id: AUDIO_TOAST_ID, className: 'vot-toast vot-toast-action', text, ariaLive: 'polite', durationMs: 8000 });
   const el = typeof document !== 'undefined' ? document.getElementById(AUDIO_TOAST_ID) : null;
@@ -178,27 +165,17 @@ export function _toastAction(text, label, act) {
 function _syncNativeUpcoming() {
   if (_native && _el) /** @type {any} */ (_el).syncUpcoming();
 }
-/** How the current queue was built — replayed to rebuild it after a boot.
- * `custom` persists a user-edited queue rather than rebuilding corpus order.
- * `startKey`/`startIndex` record the queue's forward-only horizon (where the
- * listener chose to begin), so a rebuilt queue never regrows the tracks that
- * were deliberately left behind it. `startReader` records the voice chosen for
- * the start letter, so the rebuild resumes on that rendition and not the
- * manifest's primary one. `reader` is the voice picked in the middle of the run,
- * for the letters after it (switchVoiceInPlace).
- *
- * `startPartIndex` is the same promise ONE LEVEL DOWN, and it used to stop at
- * the boundary of this object: a multi-part letter shares one key across its
- * parts, so `startKey` alone rebuilds at part 1 however far in the listener
- * actually began. Recorded here, written by _persist and replayed by the boot
- * rebuild through the same slice playCollection uses.
- *
- * A SONGS queue (`mode: 'songs'`) is described, never listed: a `filter` plus a
- * `seed` (shuffle) or an explicit `ids` list, and `startKey`. A 900-song shuffle
- * is a few dozen bytes here, where a `custom` queue would re-serialize 900
- * tracks into IDB every second. song-catalog.js's songQueue() turns it back
- * into the same queue.
- * @type {{ mode: 'letter'|'collection'|'section'|'custom'|'songs', volKey: string, label: string|null, startKey?: string|null, startIndex?: number|null, startReader?: string|null, reader?: string|null, startPartIndex?: number|null, portion?: boolean | string, filter?: any, one?: boolean, seed?: number, shuffle?: boolean, ids?: string[] | null, wrap?: boolean, swaps?: Record<string, string> | null, down?: string[] | null, fromSection?: any, edited?: boolean } | null} */
+/**
+ * How the queue was made, from which a start builds it again.
+ * `custom`: a queue the listener changed, kept as it is.
+ * `startKey`, `startIndex`, and `startPartIndex` within a letter of several parts: where the listener began; what was
+ * left behind never comes back.
+ * `startReader`: the voice of the first letter; `reader`: the one picked on the way, for the letters after
+ * (switchVoiceInPlace).
+ * `mode: 'songs'`: a `filter` and a `seed`, or `ids`, and never the songs themselves, for this is written every second.
+ * song-catalog.js's songQueue() makes the same queue of it.
+ * @type {{ mode: 'letter'|'collection'|'section'|'custom'|'songs', volKey: string, label: string|null, startKey?: string|null, startIndex?: number|null, startReader?: string|null, reader?: string|null, startPartIndex?: number|null, portion?: boolean | string, filter?: any, one?: boolean, seed?: number, shuffle?: boolean, ids?: string[] | null, wrap?: boolean, swaps?: Record<string, string> | null, down?: string[] | null, fromSection?: any, edited?: boolean } | null}
+ */
 export let _source = null;
 /** Descriptor waiting for its queue rebuild (set only by _restoreFromSaved). */
 export let _pendingRestore = /** @type {any} */ (null);
@@ -229,12 +206,8 @@ export function _setPendingRestore(next) {
   _state.restoring = !!_pendingRestore;
   if (next) { _state.sourceLabel = _songsLabel(next); _state.sourceMode = next.mode; }
 }
-/* A paused restore puts the desk up before any track loads, and _load is where
-   the rate is pulled from the library — so the readout said 1× over a store
-   holding 1.37 (item 5 look, 2026-09-21; ra3). While the restore is pending the
-   player follows the store instead: bundle-b hydrates IDB after this module
-   evaluates, so the pull repeats on each store notify. Once a track is live
-   the store is written BY the player and never drives it from behind. */
+/* While a restored bar waits, nothing is loaded that would bring the speed along, so the player follows the store,
+   which is read later than this file. Once a track is live the player writes the store and never follows it. */
 let _libraryWatched = false;
 export function _followLibraryRate() {
   const pull = () => {
@@ -271,23 +244,16 @@ export function subscribe(callback) {
 export function getVersion() { return _version; }
 
 /**
- * The LIVE state object (not a copy — a per-call clone would allocate on every
- * timeupdate). Callers MUST treat it, and the Track objects inside `queue`, as
- * READ-ONLY; mutating them corrupts the store without bumping the version.
- *
+ * The LIVE object and no copy, for it is asked at every timeupdate. READ-ONLY for callers, its tracks too.
  * @returns {AudioPlayerState}
  */
 export function getState() { return _state; }
 
 
-/* ── the late-bound verbs (the split, 2026-09-26) ─────────────────────────
-   The player is mutually recursive: a recording's end calls next(), next()
-   starts a recording, a start that cannot play stops. tools/structure.mjs forbids
-   import cycles, so the modules are ordered (core, catalog, offline, prefetch,
-   sections, credit, persist, sleep, media-session, engine, songs,
-   queue, restore, transport) and a module calls a function of one ABOVE it
-   through this table, which that module fills when it loads. Every module
-   has loaded before anything plays (utils/audio-player.js imports them all
-   ahead of its boot), so no call can find the table empty. */
+/* ── Verbs called upward ──
+   The parts call each other in a circle, and tools/structure.mjs forbids import cycles. So they have an order (core,
+   catalog, offline, prefetch, sections, credit, persist, sleep, media-session, engine, songs, queue, restore,
+   transport), and a call to one ABOVE goes through this table, which that part fills as it loads. All are loaded before
+   anything plays. */
 /** @type {Record<string, any>} */
 export const late = {};
