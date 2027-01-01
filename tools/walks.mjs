@@ -36,6 +36,10 @@ export const WALKS = [
   { id: 'tabs', secs: 20, run: 'e2e-tabs.mjs', proves: 'a finger turns to the real next page, over every edge; the tabs are kept, each with its page on its card' },
   // what it looks like: nothing cut, nothing on top of anything, everything readable
   { id: 'pages', secs: 40, run: 'e2e-pages.mjs', proves: 'every page opens, and nothing on it is cut, covered, out of reach or hard to read, large text, dark and light' },
+  { id: 'sheets-yours', secs: 30, run: 'e2e-sheets.mjs --part yours', proves: 'every menu, sheet and button opens what it says, and that is whole and readable: what a reader has of his own, Settings and Search' },
+  { id: 'sheets-read', secs: 45, run: 'e2e-sheets.mjs --part read', proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the pages for reading, and the bars' },
+  { id: 'sheets-listen', secs: 15, run: 'e2e-sheets.mjs --part listen', proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the pages for listening and the songs' },
+  { id: 'sheets-web', secs: 50, run: 'e2e-sheets.mjs --part web', proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the Scripture Web' },
   { id: 'dock', secs: 2, run: 'e2e-dock-geometry.mjs', proves: 'floating controls never overlap, nor lie on the way back' },
   { id: 'phone', secs: 37, run: 'e2e-phone-fit.mjs', proves: 'faces, swatches and touch targets on a small phone' },
 ];

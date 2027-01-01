@@ -149,7 +149,7 @@ export async function openApp(o = {}) {
   const open = async (more = {}) => {
     const q = { ...o, ...more }, page = await context.newPage();
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: still ? 'reduce' : 'no-preference' }]);
-    await page.setViewport({ width: q.width || width, height: q.height || height, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await page.setViewport({ width: q.width || width, height: q.height || height, deviceScaleFactor: drawn3d ? 1 : 2, isMobile: true, hasTouch: true });
     page.on('pageerror', (e) => fault('an error on the page: ' + /** @type {any} */ (e).message));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) fault('the console says: ' + m.text().slice(0, 300)); });
     page.on('dialog', (d) => { fault(`the browser's own box asks: ${d.message().slice(0, 120)}`); d.dismiss().catch(() => {}); });
