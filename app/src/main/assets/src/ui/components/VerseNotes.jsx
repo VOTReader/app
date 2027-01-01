@@ -1,9 +1,9 @@
 /* The Matthew Study Bible's notes at a verse, with "Study notes: At the end" (ChapterView, mode 'pdf'): a verse with
-   notes ends in a chevron that opens them under it (InlineNotes). One verse is asked about at a time, so a note on
-   several shows no pills up to the others. What is open is kept while the app runs, so Back finds the page as tall as
-   it was. */
+   notes ends in a chevron that opens them under it (InlineNotes). A note on several verses is at each of its places,
+   where a passage begins and where it ends; one verse is asked about at a time, so it shows no pills up to the others.
+   What is open is kept while the app runs, so Back finds the page as tall as it was. */
 import { UiIcon } from './UiIcon.jsx';
-import { echoVersesForRef, getEchoesForVerse, getNotesForVerse, lastVerseOfFirstRange } from '../../utils/scripture-parse.js';
+import { echoVersesForRef, getEchoesForVerse, getNotesBegunAt, getNotesForVerse, lastVerseOfFirstRange, parseRefRanges } from '../../utils/scripture-parse.js';
 import { iconButtonProps } from '../../renderer/icon-button.js';
 
 const KEPT = 'vot-study-notes-open';
@@ -30,14 +30,16 @@ export function useOpenVerseNotes(pageKey, found) {
 }
 
 /**
- * Those shared with other verses too. @param {any} chapter @param {number} verse
+ * Those shared with other verses too. Their order is in the keys of his marks (noteKeys): what is added goes last.
+ * @param {any} chapter @param {number} verse
  * @returns {{ scriptures: any[], votNotes: any[], count: number }}
  */
 export function notesOnVerse(chapter, verse) {
   const own = getNotesForVerse(chapter, verse);
   const shared = getEchoesForVerse(chapter, verse);
-  const scriptures = [...own.scriptures, ...shared.scriptures];
-  const votNotes = [...own.votNotes, ...shared.votNotes];
+  const begun = getNotesBegunAt(chapter, verse);
+  const scriptures = [...own.scriptures, ...shared.scriptures, ...begun.scriptures];
+  const votNotes = [...own.votNotes, ...shared.votNotes, ...begun.votNotes];
   return { scriptures, votNotes, count: scriptures.length + votNotes.length };
 }
 
@@ -49,7 +51,8 @@ export function notesOnVerse(chapter, verse) {
 export function noteKeys(chapter, base, note) {
   const at = (/** @type {any} */ notes, /** @type {string | number | null} */ place) => [['s', notes.scriptures], ['v', notes.votNotes]]
     .filter(([, list]) => list && list.includes(note)).map(([kind, list]) => base + place + '-' + kind + list.indexOf(note));
-  return [...at(chapter, 'panel'), ...[lastVerseOfFirstRange(note.ref), ...echoVersesForRef(note.ref)].flatMap((v) => (v ? at(notesOnVerse(chapter, v), v) : []))];
+  const verses = new Set([lastVerseOfFirstRange(note.ref), ...echoVersesForRef(note.ref), ...parseRefRanges(note.ref).map((r) => r.start)]);
+  return [...at(chapter, 'panel'), ...[...verses].flatMap((v) => (v ? at(notesOnVerse(chapter, v), v) : []))];
 }
 
 /** What a note's block carries for the marks on it: its key here, and its other ones. @param {string} key
