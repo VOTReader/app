@@ -24,14 +24,14 @@ const OTHERS = [
 ];
 const songs = [...OTHERS, VERSIONS[2], VERSIONS[3], VERSIONS[1], VERSIONS[0]];   // not in the order wanted
 const families = [...new Map(songs.map((s) => [s.f, { id: s.f, t: s.t, feat: s.id, n: 1, col: 'one', src, lb: 'letter words', vs: s.vs, vfeat: s.vs ? s.id : null, nvs: 1 }])).values()];
-const CATALOG = JSON.stringify({ schema: 1, version: 'walk.1', generated: '2026-12-27T00:00:00Z', songs, families, readings: [], styles: { folk: 'Folk', pop: 'Pop', rock: 'Rock', metal: 'Metal' } });
+export const CATALOG = JSON.stringify({ schema: 1, version: 'walk.1', generated: '2026-12-27T00:00:00Z', songs, families, readings: [], styles: { folk: 'Folk', pop: 'Pop', rock: 'Rock', metal: 'Metal' } });
 /** How much of the letter each sings, and how many seconds a line takes it. @type {Record<string, [number, number]>} */
 export const SINGS = { dddd00000001: [1, 3], cccc00000001: [0.5, 4], aaaa00000001: [0.25, 5], aaaa00000002: [0.25, 6] };
 /** @type {Promise<string[]> | null} */ let lines = null;
 /** The letter's own lines. @returns {Promise<string[]>} */
 export const linesSung = () => (lines ??= appWords().then((/** @type {any} */ w) => w.linesOf(SUNG.key).clauses));
-/** @param {string} id */
-async function words(id) {
+/** One song's words file. @param {string} id */
+export async function words(id) {
   const [share, pace] = SINGS[id] || [0, 0], all = await linesSung(), sung = share ? all.slice(0, Math.round(all.length * share)) : ['My own words about it'];
   return JSON.stringify({ v: 1, id, synced: id !== 'aaaa00000002', offset: 0, source: 'suno', lines: sung.map((t, i) => ({ t, s: 2 + i * (pace || 4), e: 2 + (i + 1) * (pace || 4) })) });
 }
@@ -46,7 +46,8 @@ function wav(seconds) {
   return b;
 }
 /** @type {Map<number, Buffer>} */ const made = new Map();
-const sound = (/** @type {number} */ s) => { let b = made.get(s); if (!b) made.set(s, (b = wav(s))); return b; };
+/** So many seconds of it, made once. */
+export const sound = (/** @type {number} */ s) => { let b = made.get(s); if (!b) made.set(s, (b = wav(s))); return b; };
 const picture = () => readFileSync(resolve(ASSETS, 'garden-cover.jpg'));
 
 /** @param {string} path host and path, as "github.com/…/garden_001.jpg" @param {import('node:http').IncomingMessage} req @param {import('node:http').ServerResponse} res */

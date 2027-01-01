@@ -37,17 +37,16 @@
  * painted — a whole letter in a couple of seconds. `--live` additionally plays
  * a window in real time to prove the rAF clock agrees with the store's.
  */
-import http from 'node:http';
-import { readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from 'node:fs';
-import { resolve, dirname, normalize, extname, join } from 'node:path';
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { resolve, dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import puppeteer from 'puppeteer';
 import { failureReport } from './e2e-walk-lib.mjs';
+import { ASSETS, startServer } from './e2e-read-serve.mjs';
+import { sound } from './walk-world.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(HERE, '..');
-const ASSETS = resolve(ROOT, 'app', 'src', 'main', 'assets');
 const DATA = resolve(ASSETS, 'src', 'data');
 const OUT = resolve(HERE, '_align-work', 'e2e');
 
@@ -71,14 +70,6 @@ const AUDIO_DIRS = [
 const LEAD_S = 0.15;               // mirrors ReadAlongHighlight's one constant
 
 /* ───────────────────────────────────────────────────────── local audio ── */
-const MIME = {
-  '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css',
-  '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff',
-  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
-  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
-  '.mp3': 'audio/mpeg',
-};
-
 /**
  * The locally cached recording for a release asset, in whatever form the
  * alignment pipeline left it. It converts each download to a 16 kHz mono WAV
@@ -118,24 +109,8 @@ const MIME_BY_EXT = { '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.opus': 'audio
    recording (CSP media-src and isVotAudioUrl judge the URL, never the bytes),
    with Range support. 8-bit mono at 4 kHz: 4 KB per second of clock. */
 const SYNTH = flag('synth');
-const SYNTH_RATE = 4000;
 /** Longer than the latest timed position anywhere (a letter at 2,043 s, a Bible chapter at 1,223 s). */
 const SYNTH_SECONDS = Number(opt('synth-seconds', '2100'));
-let _synthBody = /** @type {Buffer | null} */ (null);
-
-/** A silent 8-bit PCM WAV of SYNTH_SECONDS, built once. */
-function synthWav() {
-  if (_synthBody) return _synthBody;
-  const n = Math.ceil(SYNTH_SECONDS * SYNTH_RATE);
-  const buf = Buffer.alloc(44 + n, 128);            // unsigned 8-bit PCM: 128 is silence
-  buf.write('RIFF', 0, 'ascii'); buf.writeUInt32LE(36 + n, 4); buf.write('WAVE', 8, 'ascii');
-  buf.write('fmt ', 12, 'ascii'); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
-  buf.writeUInt32LE(SYNTH_RATE, 24); buf.writeUInt32LE(SYNTH_RATE, 28); buf.writeUInt16LE(1, 32); buf.writeUInt16LE(8, 34);
-  buf.write('data', 36, 'ascii'); buf.writeUInt32LE(n, 40);
-  _synthBody = buf;
-  return buf;
-}
-
 function localAudio(assetId) {
   if (SYNTH) return { path: null, mime: 'audio/wav', synth: true };
   for (const dir of AUDIO_DIRS) {
@@ -157,24 +132,10 @@ function localAudio(assetId) {
  *   a spy on the module can be satisfied by the module, an unmade request
  *   cannot. A 404 still counts — the point is that the ask happened.
  */
-function startServer(syncHits) {
-  const server = http.createServer((req, res) => {
-    let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-    if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
-    const sync = /\/bible-sync-([a-z0-9-]+)\.js$/.exec(urlPath);
-    if (sync) syncHits.set(sync[1], (syncHits.get(sync[1]) || 0) + 1);
-    const filePath = normalize(resolve(ASSETS, '.' + urlPath));
-    if (!filePath.startsWith(ASSETS) || !existsSync(filePath) || !statSync(filePath).isFile()) {
-      res.writeHead(404); res.end('not found'); return;
-    }
-    res.writeHead(200, {
-      'Content-Type': MIME[extname(filePath).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': 'no-store',
-    });
-    res.end(readFileSync(filePath));
-  });
-  return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)));
-}
+const countSyncs = (syncHits) => (/** @type {string} */ path) => {
+  const sync = /\/bible-sync-([a-z0-9-]+)\.js$/.exec(path);
+  if (sync) syncHits.set(sync[1], (syncHits.get(sync[1]) || 0) + 1);
+};
 
 /**
  * `--hold-hydration <ms>`: every IndexedDB open answers that much later, so
@@ -214,7 +175,7 @@ function interceptAudio(page, misses) {
         else req.respond({ status: 404, body: 'not cached' }).catch(() => {});
         return;
       }
-      const body = file.synth ? synthWav() : readFileSync(file.path);
+      const body = file.synth ? sound(SYNTH_SECONDS) : readFileSync(file.path);
       const range = req.headers().range;
       // Chrome sends `Range: bytes=0-` for media. A plain 200 leaves the
       // element unable to seek, and every seek then silently collapses.
@@ -511,7 +472,7 @@ async function openBibleChapter(page, edition, bookId, chapterNum) {
  *   a harness that painted nothing all night, and one flag cannot say
  *   `john-film/john:1` and `brm-kjv/psalms:3` at once. `--edition` remains the
  *   default for a bare spec.
- * @param {Map<string, number>} syncHits from startServer — see there.
+ * @param {Map<string, number>} syncHits from countSyncs — see there.
  */
 async function checkBible(page, spec, failures, report, ctx, syncHits) {
   const slash = spec.lastIndexOf('/');
@@ -756,7 +717,7 @@ async function run() {
 
   /** @type {Map<string, number>} edition -> bible-sync-<id>.js requests */
   const syncHits = new Map();
-  const server = await startServer(syncHits);
+  const server = await startServer(countSyncs(syncHits));
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await puppeteer.launch({
     headless: true,

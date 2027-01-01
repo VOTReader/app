@@ -16,61 +16,29 @@
    Exit 0 = every assertion held; 1 = a FAIL line says which; 2 = the walk could not be driven. --shots <dir> keeps
    pictures. SONGS_WEBKIT=1 walks in Safari's own engine, where playwright is installed. */
 
-import http from 'node:http';
-import { resolve, dirname, normalize, extname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { mkdirSync, readFileSync, existsSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { exitAfterThrow } from './e2e-exit.mjs';
 import { throughFirstRun } from './first-run.mjs';
 import { failureReport, installFailureReport, noControl, waitTimedOut } from './e2e-walk-lib.mjs';
-import { appWords } from './song-sort/times.mjs';
+import { startServer } from './e2e-read-serve.mjs';
+import { CATALOG, SINGS, SUNG, VERSIONS as FOUR, linesSung, sound, words } from './walk-world.mjs';
 
 installFailureReport('e2e-songs');
 const argv = process.argv.slice(2), shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;
-const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets');
-const HOST = 'https://votreader.github.io', LETTER = 'and-he-shall-be-called-i-am', KEY = 'one:' + LETTER, TITLE = 'And He Shall Be Called I AM';
+const HOST = 'https://votreader.github.io', LETTER = SUNG.letter, TITLE = SUNG.title;
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 
-/* ── the catalog, its words and its sound ───────────────────────────────── */
+/* ── the songs' host (walk-world.mjs holds the songs) ───────────────────── */
 
-const lines = (await appWords()).linesOf(KEY).clauses, src = { k: 'letter', id: KEY, c: 'h' };
-const song = (/** @type {any} */ o) => ({ v: 'Folk', dl: 'sung', lang: 'en', src, d: 400, b: 1e6, sh: 1, lyr: 2, rd: null, fs: '2026-06-01', hid: false, dup: null, vb: 1, vs: true, bs: 'letter-words', dv: 'sung', w: 'only', k: 'letter', ...o });
-/** The four who sing the letter's words, in the order the app is to have them. */
-const FOUR = [
-  song({ id: 'dddd00000001', t: TITLE, f: 'and-he-shall-be-called-i-am', cr: 'Ann', g: 'folk', st: ['folk'], pt: 0 }),
-  song({ id: 'cccc00000001', t: 'I Am The Amen', f: 'i-am-the-amen', cr: 'Ben', g: 'pop', st: ['pop'], pt: [50, 0] }),
-  song({ id: 'aaaa00000001', t: 'I AM', f: 'i-am', cr: 'Cid', g: 'rock', st: ['rock'], pt: [25, 0] }),
-  song({ id: 'aaaa00000002', t: 'I AM', f: 'i-am', cr: 'Cid', g: 'metal', st: ['metal'], pt: [25, 0], lyr: 1 }),
-];
-const OTHERS = [
-  song({ id: 'eeee00000001', t: 'You Are', f: 'you-are', cr: 'Dan', g: 'pop', st: ['pop'], w: 'own', bs: 'letter-inspired', vs: false }),
-  song({ id: 'ffff00000001', t: 'YO SOY', f: 'yo-soy', cr: 'Eva', g: 'pop', st: ['pop'], lang: 'es', vs: false }),
-];
-const songs = [...OTHERS, FOUR[2], FOUR[3], FOUR[1], FOUR[0]];   // not in the order wanted
-const families = [...new Map(songs.map((s) => [s.f, { id: s.f, t: s.t, feat: s.id, n: 1, col: 'one', src, lb: 'letter words', vs: s.vs, vfeat: s.vs ? s.id : null, nvs: 1 }])).values()];
-const CATALOG = JSON.stringify({ schema: 1, version: 'walk.1', generated: '2026-12-27T00:00:00Z', songs, families, readings: [], styles: { folk: 'Folk', pop: 'Pop', rock: 'Rock', metal: 'Metal' } });
-/** How much of the letter each sings, and how many seconds a line takes it. @type {Record<string, [number, number]>} */
-const SINGS = { dddd00000001: [1, 3], cccc00000001: [0.5, 4], aaaa00000001: [0.25, 5], aaaa00000002: [0.25, 6] };
-/** @param {string} id */
-function words(id) {
-  const [share, pace] = SINGS[id] || [0, 0], sung = share ? lines.slice(0, Math.round(lines.length * share)) : ['My own words about it'];
-  return JSON.stringify({ v: 1, id, synced: id !== 'aaaa00000002', offset: 0, source: 'suno', lines: sung.map((/** @type {string} */ t, /** @type {number} */ i) => ({ t, s: 2 + i * (pace || 4), e: 2 + (i + 1) * (pace || 4) })) });
-}
-/** Silence, 8 kHz, 8-bit, one channel. @param {number} seconds */
-function wav(seconds) {
-  const n = 8000 * seconds, b = Buffer.alloc(44 + n, 128);
-  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
-  b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
-  return b;
-}
-const SOUND = wav(400);
-/** What the songs' host answers. @param {string} url @param {string} range @returns {{ status: number, headers: Record<string, string>, body: any } | null} */
-function answer(url, range) {
+const lines = await linesSung(), SOUND = sound(400);
+/** What it answers. @param {string} url @param {string} range @returns {Promise<{ status: number, headers: Record<string, string>, body: any } | null>} */
+async function answer(url, range) {
   if (!url.startsWith(HOST + '/songs')) return null;
   const path = new URL(url).pathname, open = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
   const said = /^\/songs\/lyrics\/(\w+)\.json$/.exec(path);
-  if (path === '/songs/catalog.json' || said) return { status: 200, headers: { ...open, 'Content-Type': 'application/json' }, body: said ? words(said[1]) : CATALOG };
+  if (path === '/songs/catalog.json' || said) return { status: 200, headers: { ...open, 'Content-Type': 'application/json' }, body: said ? await words(said[1]) : CATALOG };
   if (!/\.mp3$/.test(path)) return { status: 404, headers: open, body: '' };
   const m = /bytes=(\d+)-(\d*)/.exec(range), head = { ...open, 'Content-Type': 'audio/wav', 'Accept-Ranges': 'bytes' };
   if (!m) return { status: 200, headers: head, body: SOUND };
@@ -80,15 +48,8 @@ function answer(url, range) {
 
 /* ── the app, served as it is built, and a browser ──────────────────────── */
 
-const MIME = /** @type {Record<string, string>} */ ({ '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' });
-const server = http.createServer((req, res) => {
-  const path = decodeURIComponent((req.url || '/').split('?')[0]), file = normalize(resolve(ASSETS, '.' + (path === '/' ? '/index.html' : path)));
-  if (!file.startsWith(ASSETS) || !existsSync(file) || !statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
-  res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-  res.end(readFileSync(file));
-});
-await new Promise((r) => { server.listen(0, '127.0.0.1', () => r(null)); });
-const BASE = `http://127.0.0.1:${/** @type {any} */ (server.address()).port}/index.html`;
+const server = /** @type {any} */ (await startServer());
+const BASE = `http://127.0.0.1:${server.address().port}/index.html`;
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 
 /** One page in either engine: what the walk needs of puppeteer's and playwright's is the same but for how it answers. */
@@ -96,7 +57,7 @@ async function open() {
   if (process.env.SONGS_WEBKIT) {
     const { webkit } = createRequire(import.meta.url)('playwright'), browser = await webkit.launch();
     const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' })).newPage();
-    await page.route('**/*', (/** @type {any} */ r) => { const a = answer(r.request().url(), r.request().headers().range || ''); return a ? r.fulfill(a) : r.request().url().startsWith('http://127.0.0.1') ? r.continue() : r.abort(); });
+    await page.route('**/*', async (/** @type {any} */ r) => { const a = await answer(r.request().url(), r.request().headers().range || ''); return a ? r.fulfill(a) : r.request().url().startsWith('http://127.0.0.1') ? r.continue() : r.abort(); });
     return { browser, page, tap: (/** @type {number} */ x, /** @type {number} */ y) => page.touchscreen.tap(x, y), resize: (/** @type {number} */ width, /** @type {number} */ height) => page.setViewportSize({ width, height }) };
   }
   const { default: puppeteer } = await import('puppeteer');
@@ -106,7 +67,7 @@ async function open() {
   await resize(390, 844);
   await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
-  page.on('request', (r) => { const a = answer(r.url(), r.headers().range || ''); if (a) r.respond(a); else if (r.url().startsWith('http://127.0.0.1') || r.url().startsWith('data:') || r.url().startsWith('blob:')) r.continue(); else r.abort(); });
+  page.on('request', async (r) => { const a = await answer(r.url(), r.headers().range || ''); if (a) r.respond(a); else if (r.url().startsWith('http://127.0.0.1') || r.url().startsWith('data:') || r.url().startsWith('blob:')) r.continue(); else r.abort(); });
   return { browser, page, resize, tap: (/** @type {number} */ x, /** @type {number} */ y) => page.touchscreen.tap(x, y) };
 }
 
