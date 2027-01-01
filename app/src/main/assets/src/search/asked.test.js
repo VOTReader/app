@@ -6,6 +6,7 @@ import SHIPPED from '../../search-worth.json';
 import { library, refs } from './small-library.fixture.js';
 import { VotSearchMini as E } from './engine.js';
 import { pageOrder, pageSides } from './page-order.js';
+import { toldAgain } from './stage-passage.js';
 import { saidOf, setWorth, subjectOf } from './worth.js';
 
 const filler = (/** @type {number} */ n) => 'The people went up to the house and sat by the gate until the evening came. '.repeat(n);
@@ -181,4 +182,12 @@ describe('the page', () => {
     expect(names(pageOrder(found('V1 V2 P'), { corpus: 'scriptures' }))).toBe('P V1 V2');
     expect(names(pageOrder(found('L1 P'), { corpus: 'volumes' }))).toBe('L1');
   });
+});
+
+it('a story has its other accounts under it, each once: those that mean it, by the verse they mean', () => {
+  const of = (/** @type {string} */ bookId, /** @type {number} */ ch, /** @type {number} */ v, /** @type {number} */ ve, /** @type {string} */ heading) => ({ bookId, ch, v, ve, heading });
+  const list = [of('genesis', 6, 9, 22, 'The Ark Commanded'), of('matthew', 9, 9, 13, 'Matthew Called'), of('mark', 2, 13, 17, 'Levi Called'), of('luke', 5, 27, 32, 'Levi Called'),
+    of('luke', 10, 25, 37, 'The Good Samaritan'), of('matthew', 22, 34, 40, 'The Greatest Commandment'), of('hebrews', 11, 4, 7, 'The Faith of Abel, Enoch, and Noah')];
+  const told = (/** @type {number} */ i) => { const s = list[i]; return toldAgain(list, { bookId: s.bookId, chapter: s.ch, verseStart: s.v, verseEnd: s.ve }); };
+  expect([told(0), told(1), told(2), told(4)]).toEqual([['hebrews:11:7'], ['mark:2:13', 'luke:5:27'], ['matthew:9:9', 'luke:5:27'], []]);   // (the greatest commandment is the first four verses of the good Samaritan's)
 });

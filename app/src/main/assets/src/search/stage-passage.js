@@ -4,7 +4,7 @@
    "rich young ruler" opens Matthew 19:16-30, and under its card stood the typed words' best verses anywhere: Ruth 3:10 says
    "young" and "rich". Under 159 of the 428 names a verse of another story came first. Now the story's own come first:
      - its verse that says the name word for word ("fishers of men", "more than conquerors", "the number of the beast");
-     - where it is told again: another book's section under the same heading (Mark 10:17, Luke 18:18);
+     - where it is told again in another book (Mark 10:17, Luke 18:18): toldAgain;
      - its verse most read (worth.js), one that says the name before one that does not ("Well done, good and faithful servant");
      - the verses elsewhere that say the name ("Remember Lot's wife", Luke 17:32), and more of its own: these before those when
        the name is a common word ("the talents"), after them when few say it ("rahab");
@@ -23,9 +23,10 @@
 import { lemma } from './passage.js';
 import { FIRST, LEAST, sideOf } from './page-order.js';
 import { nearPhrase, NEAR_PHRASE_MIN } from './ranking.js';
-import { TELLING } from './ref-parser.js';
+import { resolveBookToken, TELLING } from './ref-parser.js';
 import { kjvEncode } from './tokenize.js';
 import { worthOf } from './worth.js';
+import { HEADING_PASSAGES } from '../data/heading-passages.js';
 
 const bookOf = (/** @type {string} */ id) => String(id).replace('-plain', '');
 /** Whether a verse stands in the passage a name opens. @param {any} p @param {string} book @param {number} ch @param {number} v */
@@ -41,16 +42,44 @@ const OWN = 3;
 /** Said by more verses elsewhere than this, a name is a common word. */
 const FEW = 12;
 
+/** @typedef {{ bookId: string, ch: number, v: number, ve: number, heading: string }} Section */
+/** How many verses two stretches of one chapter share. */
+const shared = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c, /** @type {number} */ d) => Math.max(0, Math.min(b, d) - Math.max(a, c) + 1);
+/** The passages the NKJV names over a section (data/heading-passages.js). @param {Section} s */
+function namedOver(s) {
+  const rows = HEADING_PASSAGES[s.bookId] || HEADING_PASSAGES[bookOf(s.bookId) + '-plain'] || {};
+  return (rows[s.ch + ':' + s.v] || '').split('; ').map((ref) => /^(.+) (\d+):(\d+)(?:-(\d+))?$/.exec(ref)).flatMap((m) => (m ? [{ book: resolveBookToken(m[1]), ch: +m[2], v: +m[3], ve: +(m[4] || m[3]) }] : []));
+}
+
 /**
- * Where else a passage is told: the sections of other books under the heading of the one it starts in, by their first verse.
- * @param {Array<{ bookId: string, ch: number, v: number, ve: number, heading: string }>} list the Bible's sections (passages.js)
- * @param {{ bookId: string, chapter: number, verseStart?: number|null }} p @returns {string[]} "mark:10:17", the Bible's order
+ * Where else a passage is told, by the verse each account begins with: first those the NKJV names over its section, when they name it
+ * back and mean at least half of it (over the good Samaritan stands the greatest commandment, for its first four verses), then the
+ * sections of other books under the same heading. Of a passage with more sections than one, the one whose heading says most of its
+ * name; of one that is a part of a section ("Jesus sweats blood") only the latter.
+ * @param {Section[]} list the Bible's sections (passages.js)
+ * @param {{ bookId: string, chapter: number, chapterEnd?: number|null, verseStart?: number|null, verseEnd?: number|null }} p
+ * @param {string[]} [name] its name's words that say something, as lemmas @returns {string[]} "mark:10:17"
  */
-export function toldAgain(list, p) {
-  const book = bookOf(p.bookId), v = p.verseStart || 1;
-  const own = list.find((s) => bookOf(s.bookId) === book && s.ch === p.chapter && s.v <= v && v <= s.ve);
-  if (!own || own.heading === NO_STORY) return [];
-  return [...new Set(list.filter((s) => s.heading === own.heading && bookOf(s.bookId) !== book && !(POETRY.has(book) && POETRY.has(bookOf(s.bookId)))).map((s) => bookOf(s.bookId) + ':' + s.ch + ':' + s.v))];
+export function toldAgain(list, p, name = []) {
+  const book = bookOf(p.bookId), v = p.verseStart || 1, half = (/** @type {number} */ n, /** @type {Section} */ s) => 2 * n > s.ve - s.v;
+  const first = list.find((s) => bookOf(s.bookId) === book && s.ch === p.chapter && s.v <= v && v <= s.ve);
+  if (!first || first.heading === NO_STORY) return [];
+  const over = (/** @type {Section} */ s) => (bookOf(s.bookId) !== book || s.ch < p.chapter || s.ch > (p.chapterEnd || p.chapter) ? 0
+    : shared(s.v, s.ve, s.ch === p.chapter ? v : 1, s.ch === (p.chapterEnd || p.chapter) ? p.verseEnd || 999 : 999));
+  const says = (/** @type {Section} */ s) => { const w = new Set(kjvEncode(s.heading).map(lemma)); return name.filter((x) => w.has(x)).length; };
+  const own = list.filter((s) => half(over(s), s)).sort((a, b) => says(b) - says(a) || +(b === first) - +(a === first))[0];
+  /** @type {Map<Section, string>} */ const at = new Map();
+  for (const r of own ? namedOver(own) : []) {
+    if (r.book === book) continue;
+    const on = (/** @type {Section} */ s) => shared(s.v, s.ve, r.v, r.ve);
+    const s = list.filter((x) => bookOf(x.bookId) === r.book && x.ch === r.ch && on(x)).sort((a, b) => on(b) - on(a))[0];
+    if (s && !at.has(s) && namedOver(s).some((b) => b.book === book && b.ch === own.ch && half(shared(own.v, own.ve, b.v, b.ve), own))) at.set(s, r.book + ':' + s.ch + ':' + (s.heading === own.heading ? s.v : Math.max(s.v, r.v)));
+  }
+  for (const s of list) {
+    if (![first, own].some((x) => x && x.heading === s.heading) || bookOf(s.bookId) === book || (POETRY.has(book) && POETRY.has(bookOf(s.bookId)))) continue;
+    if (!at.has(s)) at.set(s, bookOf(s.bookId) + ':' + s.ch + ':' + s.v);
+  }
+  return [...at.values()];
 }
 
 /**
@@ -96,21 +125,22 @@ export function passageStage(ctx) {
     return shown.get(key);
   };
   const found = new Set(out), secs = (passagesNow() || { list: [] }).list, ids = verseIds();
-  const told = toldAgain(secs, p).map((key) => take(ids.get(key))).filter(Boolean);
+  const told = toldAgain(secs, p, name).map((key) => take(ids.get(key))).filter(Boolean);
   // its verses, the most read first, but the one the card quotes
-  /** @type {Array<{ id: string, worth: number, line: boolean }>} */ const best = [];
+  // (one that says it, in a row or all its words but one, stands before the other accounts: "Peter cuts off the ear", John 18:10)
+  /** @type {Array<{ id: string, worth: number, line: boolean, tells: boolean }>} */ const best = [];
   for (const s of secs) {
     if (bookOf(s.bookId) !== book || s.ch < p.chapter || s.ch > (p.chapterEnd || p.chapter)) continue;
     for (let v = s.v; v <= s.ve; v++) {
       const at = s.ch * 1000 + v, id = ids.get(book + ':' + s.ch + ':' + v);
       if (!inPassage(p, book, s.ch, v) || !id || (short && p.verseStart && at === from)) continue;
       const said = docTokens(id, index().getStoredFields(id)), toks = new Set(said.map(lemma)), line = nearPhrase(said, typedTokens, STOP) >= 1;
-      const worth = worthOf(book, s.ch, v) + name.filter((w) => toks.has(w)).length;
-      if (worth) best.push({ id, worth, line });
+      const has = name.filter((w) => toks.has(w)).length, worth = worthOf(book, s.ch, v) + has;
+      if (worth) best.push({ id, worth, line, tells: line || (has > 1 && has >= name.length - 1) });
     }
   }
-  const read = best.sort((a, b) => +b.line - +a.line || b.worth - a.worth).slice(0, OWN + 1).map((x) => ({ e: take(x.id), line: x.line })).filter((x) => x.e);
-  const own = [...new Set(read.map((x) => x.e))].slice(0, OWN), line = read[0]?.line ? 1 : 0;
+  const read = best.sort((a, b) => +b.line - +a.line || b.worth - a.worth).slice(0, OWN + 1).map((x) => ({ e: take(x.id), tells: x.tells })).filter((x) => x.e);
+  const own = [...new Set(read.map((x) => x.e))].slice(0, OWN), line = read[0]?.tells ? 1 : 0;
   const others = out.filter((/** @type {any} */ e) => inside(e.doc) && !own.includes(e) && !(short && p.verseStart && verse(e.doc) === from));
   /** @type {any[]} */ const titled = [], says = [], loose = [], vouched = [], whole = [], rest = [];
   for (const e of new Set([...out, ...rankedIds.slice(0, REACH).map(take)])) {
