@@ -3265,6 +3265,7 @@
     .pl-count { margin-left: 6px; }
     .pl-ahead-row:active, .pl-pick-main:active, .pl-pick-box:active, .pl-read-open:active, .pl-num:active, .pl-title:active, .pl-cell:active, .pl-part-act:active { background: var(--pressed); }
     :is(.pl-ahead-row, .pl-pick-main, .pl-pick-box, .pl-read-open, .pl-more, .pl-check, .pl-num, .pl-title, .pl-cell, .pl-part-act, .pm-day, .pm-back):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-chip); }
+    .pl-pick-box + .pl-pick-main:focus-visible, .pl-read-open:focus-visible { margin-left: -7px; padding-left: 7px; }   /* beside a tick the ring ran through the first letter */
     .pl-card-open:focus-visible { outline: none; }
     .pl-card-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
     .vot-large-text .pl-read:has(> .pl-count) { flex-wrap: wrap; }
