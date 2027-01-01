@@ -6984,6 +6984,12 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on this fill reads 4.22:
 .ans-sheet.is-viewer{display:flex;flex-direction:column}
 .ans-zoom{position:relative;flex:1;min-height:0;grid-template:minmax(0,1fr)/minmax(0,1fr);overflow:hidden;touch-action:none} /* one cell, the stage's own size: ChartViewer measures it from here */
 .ans-zoom img{max-width:100%;max-height:100%;transform-origin:0 0}
+/* Opened it was smaller than on the page: now as wide as a window's height can use, and on a phone on its side all of the screen. */
+@media (min-width:768px) and (min-height:500px){.ans-sheet.is-viewer{max-width:min(94vw,110vh)}}
+@media (max-height:499.98px){
+  .ans-sheet.is-viewer{height:100vh;height:calc(100dvh - var(--inset-top, 0px));padding-bottom:calc(var(--dock-sys) + 8px)}
+  .ans-sheet.is-viewer .ans-meta{display:none}
+}
 
 /* Foot, end card, False Doctrines index, Charts & videos */
 .ans-foot{margin-top:40px}
