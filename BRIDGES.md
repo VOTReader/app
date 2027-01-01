@@ -254,8 +254,6 @@ effects that read one.
 ### `__NAV_INDEX_SIG`
 - **Setter:** `src/utils/nav-index.js`. What it was built from: another signature, another build.
 
-`__loadBibleSync` and `__loadAudioSync` (`_entry-d.js`) load the timings of a recording when it first plays.
-
 ---
 
 ## 6. Saving

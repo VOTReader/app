@@ -64,9 +64,6 @@ import {
   useAudioPositions,
 } from './components/AudioShelf.jsx';
 
-// The read-along timings' loaders, for tools/smoke.js and by hand in the page's console.
-import { loadAudioSync as __loadAudioSync, loadBibleSync as __loadBibleSync } from '../utils/sync-loaders.js';
-
 // ── Late stores + data ──────────────────────────────────────────────────
 import { loadTranslation as loadText, loadBibleStudies, translateVerse, releaseTranslationsExcept } from '../data/translations.js';
 import { moveIntroductionMarks } from '../utils/introduction-marks.js';
@@ -132,8 +129,6 @@ import { BookmarkPopover } from './sheets/BookmarkPopover.jsx';
 import { MultiNotePopover } from './sheets/MultiNotePopover.jsx';
 import { NotebookPickerSheet } from './sheets/NotebookPickerSheet.jsx';
 import { NoteSheet } from './sheets/NoteSheet.jsx';
-import { LetterExcerptPickerScreen } from './sheets/LetterExcerptPickerScreen.jsx';
-import { VersePickerScreen } from './sheets/VersePickerScreen.jsx';
 import { LinkPicker } from './sheets/LinkPicker.jsx';
 import { LinkSidebar } from './sheets/LinkSidebar.jsx';
 import { SelectionToolbar } from './sheets/SelectionToolbar.jsx';
@@ -248,7 +243,6 @@ Object.assign(window, {
   audioLibraryStore, hasTextDestination,
   renditionRemainingLabel, trackMeta, trackName,
   trackSearchText, useAudioPositions,
-  __loadAudioSync, __loadBibleSync,
   // Late stores + data
   loadTranslation, loadBibleStudies, translateVerse, releaseTranslationsExcept,
   // Components
@@ -279,7 +273,6 @@ Object.assign(window, {
   // Sheets
   MultiNotePopover,
   NotebookPickerSheet, NoteSheet,
-  LetterExcerptPickerScreen, VersePickerScreen,
   LinkPicker, LinkSidebar,
   SelectionToolbar, AnnotationActionChip,
   BookmarkCreateSheet,

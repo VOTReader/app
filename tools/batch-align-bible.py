@@ -497,7 +497,7 @@ def ship(ed, belts_dir, want_settings=None, idx=None, text_of=None):
         "   verse, or this edition does not have it at all — some number sparsely,\n"
         "   e.g. the WEB has no acts 8:37 but still calls the next verse 38. The\n"
         "   app paints nothing for a 0 rather than guessing. Loaded lazily by\n"
-        "   window.__loadBibleSync('bible-" + ed + "') the first time a recording\n"
+        "   utils/sync-loaders.js (loadBibleSync) the first time a recording\n"
         "   from this edition plays with read-along on. */\n"
         "var " + var + " = " + body + ";\n"
     )
