@@ -33,7 +33,8 @@ export function CopyFallbackSheet({ text, verb, what = 'passage', onClose, onCop
 
   const rows = Math.min(7, Math.max(2, Math.ceil(text.length / 38)));
 
-  return (
+  // Out of the bar it may be asked for in: there it lay under the tabs, with "Try again" behind them.
+  return ReactDOM.createPortal(
     <div className="copy-fallback-overlay" onClick={(e) => { e.stopPropagation(); onClose(); }}>
       <div
         className="copy-fallback"
@@ -66,6 +67,7 @@ export function CopyFallbackSheet({ text, verb, what = 'passage', onClose, onCop
           <button type="button" className="ui-btn is-primary copy-fallback-btn primary" onClick={retry}>Try again</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

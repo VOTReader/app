@@ -3,6 +3,7 @@
    loses a note, and Undo gives back exactly what was there. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent } from '@testing-library/react';
+import * as ReactDOM from 'react-dom';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { linesFrom } from '../components/VerseLines.jsx';
@@ -23,7 +24,7 @@ const V = {
 };
 const [K14, K15, K16, K17] = [14, 15, 16, 17].map((n) => 'bible:john:3:' + n), long = (key) => V[key.split(':')[3]].length;
 const G = {
-  ConfirmStrip, AnnotationStore, HighlightStore: AnnotationStore, NoteStore, HL_COLORS: ['yellow', 'green', 'pink'], snapSelectionRange, marksWholeVerse,
+  ReactDOM, ConfirmStrip, AnnotationStore, HighlightStore: AnnotationStore, NoteStore, HL_COLORS: ['yellow', 'green', 'pink'], snapSelectionRange, marksWholeVerse,
   _bookTitle: () => 'John', StateStore: { get: () => ({ settings: { translation: 'kjv' } }) }, TRANSLATION_OPTIONS: [{ id: 'kjv', label: 'KJV' }],
 };
 const real = window.getSelection;
