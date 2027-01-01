@@ -19,6 +19,7 @@ const STYLES = [['highlight', 'Highlight', 'Highlighter'], ['underline', 'Underl
 
 export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const [confirming, setConfirming] = React.useState(false);
+  const removeRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   // Reset whenever a fresh chip opens (different group)
   const lastGroupRef = React.useRef(null);
   React.useEffect(() => {
@@ -106,6 +107,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
             // RC.11: a mark it covers comes back, so the question says so.
             question={[`Remove this ${kindLabel}?`, uncoveredLine([groupId], marksHere)].filter(Boolean).join(' ')}
             yesLabel="Yes, remove"
+            asker={() => removeRef.current}
             onCancel={() => setConfirming(false)}
             onConfirm={remove}
           />
@@ -129,7 +131,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
               {!isNote && <button type="button" className="rd-tile ann-chip-btn" onClick={convertToNote} title="Add a note" aria-haspopup="dialog"><UiIcon name="note" /><span>Add note</span></button>}
               <button type="button" className="rd-tile ann-chip-btn" onClick={copy} title="Copy"><UiIcon name="copy" /><span>Copy</span></button>
               <button type="button" className="rd-tile ann-chip-btn" onClick={share} title="Share"><UiIcon name="share" /><span>Share</span></button>
-              <button type="button" className="rd-tile ann-chip-btn is-danger" onClick={() => setConfirming(true)} title="Remove"><UiIcon name="trash" /><span>Remove</span></button>
+              <button ref={removeRef} type="button" className="rd-tile ann-chip-btn is-danger" onClick={() => setConfirming(true)} title="Remove"><UiIcon name="trash" /><span>Remove</span></button>
             </Tiles>
           </>
         )}
