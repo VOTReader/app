@@ -17,14 +17,17 @@ import { NavMenuContext } from './MoreMenu.jsx';
 import { TranslationSheet } from './TranslationSheet.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
+/** Had the last page the room? The next one is drawn with both at once then, and not with one first. */
+let roomy = false;
+
 /** Is there room for both, asked again when the page's column or its words get another size.
  * @param {{ current: HTMLElement | null }} body @param {boolean} on */
 function useRoom(body, on) {
-  const [room, setRoom] = React.useState(false);
+  const [room, setRoom] = React.useState(on && roomy);
   React.useLayoutEffect(() => {
     const el = on ? body.current : null, layout = el && el.closest('.screen-layout'), col = el && el.closest('.screen-scroll');
     if (!el || !col) { setRoom(false); return undefined; }
-    let now = roomForTwo(layout);
+    let now = roomy = roomForTwo(layout);
     setRoom(now);
     if (typeof ResizeObserver !== 'function') return undefined;
     const size = () => col.clientWidth + ' ' + getComputedStyle(el).fontSize;
@@ -32,7 +35,7 @@ function useRoom(body, on) {
     const watch = new ResizeObserver(() => {
       if (was === size()) return;
       was = size();
-      if (roomForTwo(layout) !== now) { now = !now; keepReadersLine(() => ReactDOM.flushSync(() => setRoom(now))); }
+      if (roomForTwo(layout) !== now) { now = roomy = !now; keepReadersLine(() => ReactDOM.flushSync(() => setRoom(now))); }
     });
     watch.observe(col);
     watch.observe(el);
@@ -57,12 +60,13 @@ export function useSecondBible({ on, saved, own, first, bookId, chapter, verses,
   const before = React.useRef(code), putLine = React.useRef(/** @type {(() => void) | null} */ (null));
   if (before.current !== code) { before.current = code; putLine.current = holdReadersLine(); }
   React.useLayoutEffect(() => { const put = putLine.current; putLine.current = null; if (put) put(); }, [code]);
-  const [, redraw] = React.useState(0), [late, setLate] = React.useState(/** @type {'' | 'slow' | 'failed'} */ ('')), again = React.useRef(() => {});
+  const [, redraw] = React.useState(0), [late, setLate] = React.useState(/** @type {'' | 'slow' | 'failed'} */ ('')), again = React.useRef(() => {}), drawn = React.useRef('');
   React.useEffect(() => {
     if (!code) return undefined;
     let live = true, slow = 0;
     const letGo = holdTranslation(code);
     const load = again.current = () => {
+      if (drawn.current === code) return;   // its words are on the page, and its lines come by themselves (useChapterLines)
       clearTimeout(slow);
       setLate('');
       slow = window.setTimeout(() => setLate('slow'), SLOW_MS);
@@ -77,7 +81,7 @@ export function useSecondBible({ on, saved, own, first, bookId, chapter, verses,
     window.addEventListener('online', online);
     return () => { live = false; clearTimeout(slow); letGo(); window.removeEventListener('online', online); };
   }, [code]);
-  const shown = code && isTranslationLoaded(code) ? code : '';
+  const shown = drawn.current = code && isTranslationLoaded(code) ? code : '';
   const wait = late === 'slow' ? 'Loading…' : late && <>{translationLabel(code)} didn’t load. <button type="button" className="two-again" onClick={() => again.current()}>Try again</button></>;
   const lines = useChapterLines(shown, bookId, chapter);
   const dress = useVersePrint(shown, bookId, chapter, shown ? kinds : [], !!shown && shown !== 'nkjv', onNote);

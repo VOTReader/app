@@ -228,7 +228,8 @@ export function BibleChapterView(props) {
     if (surpriseAnchor.landed) { visitCentredRef.current = found; return; }   // made before: the page opens where it was left (utils/scroll-key.js)
     setHighlightedVerses(vs);
     const verseEls = () => vs.map((n) => bodyRef.current && bodyRef.current.querySelector('#v-' + n)).filter(Boolean);   // this page's own: its neighbours have a verse 1 too
-    unmark.current = markPlace(verseEls());
+    let live = true;
+    queueMicrotask(() => { if (live) unmark.current = markPlace(verseEls()); });   // two Bibles side by side are drawn in the same breath (TwoBibles.jsx useRoom), with verses of their own
     const timer = setTimeout(() => {
       const el = verseEls()[0];
       if (el) scrollLandingIntoView(el, spanOf(wordsRef.current()), scrollBehavior());
@@ -236,7 +237,7 @@ export function BibleChapterView(props) {
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
     // The cleanup cancels the fade, so it clears the landing too: this view stays mounted, and the next chapter has the
     // same numbers.
-    return () => { clearTimeout(timer); clearTimeout(fadeTimer); setHighlightedVerses([]); unmark.current(); };
+    return () => { live = false; clearTimeout(timer); clearTimeout(fadeTimer); setHighlightedVerses([]); unmark.current(); };
   }, [surpriseAnchor]);
   // A landing belongs to its chapter, even when the anchor stays set.
   React.useEffect(() => () => { setHighlightedVerses([]); setVisit(null); unmark.current(); }, [book.id, chapter.num]);

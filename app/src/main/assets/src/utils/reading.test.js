@@ -223,13 +223,14 @@ describe('a range', () => {
       expect(keys(readingRange(range(words(15), words(15).length, words(16), 4)))).toEqual([KEY(16)]);
     });
 
-    it('of two Bibles side by side a choice is in one: where it begins, or where it ends if it was dragged up past both', () => {
+    it('of two Bibles side by side a choice is in one: where it begins, where it ends if it was dragged up past both, and of the whole page the one pressed last', () => {
       const verses = wrap.innerHTML;
-      wrap.innerHTML = '<h2>John 3</h2><div class="two-col">' + verses + '</div><div class="two-col is-beside">' + verses + '</div>';
+      wrap.innerHTML = '<h2>John 3</h2><div data-in="second"><div class="two-col">' + verses + '</div><div class="two-col is-beside">' + verses + '</div></div>';
       const [left, right] = wrap.querySelectorAll('.two-col'), at = (col, n) => col.querySelector(`[data-hl-key="${KEY(n)}"]`).firstChild;
       const of = (r) => readingRange(r).blocks.map((b) => (right.contains(b) ? 'right ' : 'left ') + b.getAttribute('data-hl-key').slice(-2));
       expect(of(range(at(left, 16), 0, at(right, 15), 5))).toEqual(['left 16', 'left 17']);
       expect(of(range(wrap.querySelector('h2').firstChild, 0, at(right, 16), 5))).toEqual(['right 15', 'right 16']);
+      expect(new Set(of(range(wrap, 0, wrap, wrap.childNodes.length)).map((b) => b.split(' ')[0]))).toEqual(new Set(['right']));
     });
 
     it('a number alone is its verse; a number of a page beside, or no reading text, is nothing', () => {

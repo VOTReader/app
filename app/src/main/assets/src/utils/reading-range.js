@@ -53,9 +53,9 @@ export function readingBlocksIn(range) {
     while (inside.parentElement && (up = inside.parentElement.closest('[data-hl-key]'))) inside = up;
     return inside.closest(OFF_PAGE) ? [] : [inside];
   }
-  // Of two Bibles side by side (ui/components/TwoBibles.jsx), the one it was chosen in.
+  // Of two Bibles side by side (ui/components/TwoBibles.jsx), the one it was chosen in: of the whole page, the one he pressed last.
   const bible = (/** @type {Node} */ n) => (n.nodeType === 1 ? /** @type {Element} */ (n) : n.parentElement)?.closest('.two-col');
-  const one = bible(range.startContainer) || bible(range.endContainer) || root.querySelector('.two-col:not(' + OFF_PAGE + ' *)');
+  const one = bible(range.startContainer) || bible(range.endContainer) || ['[data-in="second"] > .is-beside', '.two-col'].map((is) => root.querySelector(is + ':not(' + OFF_PAGE + ' *)')).find(Boolean);
   return Array.from(root.querySelectorAll('[data-hl-key]')).filter((el) =>
     range.intersectsNode(el)
     && (!one || one.contains(el) || !el.closest('.two-col'))
