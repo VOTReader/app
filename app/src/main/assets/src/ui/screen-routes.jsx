@@ -1006,8 +1006,8 @@ export function buildScreenRoutes({
         onClearHistory={clearHistory}
         historyCount={visitRows(readHistory)}
         theme={theme} onThemeChange={setTheme}
-        onAbout={goAbout}
-        onTasks={() => { keepView('about', { page: 'features', straight: true }); goAbout(); }}
+        onAbout={() => { window.navHandoff.set('openAtTop', 'about'); goAbout(); }}
+        onTasks={() => { keepView('about', { page: 'features', straight: true }); window.navHandoff.set('openAtTop', 'about'); goAbout(); }}
         onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : null}
         onOpenPlans={goReadingPlans}
         onOpenGarden={() => _toGarden({ screen: 'settings' })}

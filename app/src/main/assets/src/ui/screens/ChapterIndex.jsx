@@ -58,7 +58,7 @@ export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSea
     return bm || f ? <>{bm}{f}</> : null;
   };
   const chapters = book.chapters;
-  // Isaiah is seven screens of rows and the Psalms sixteen: there the numbers open in a sheet.
+  // Luke is ten screens of rows at large text, the Psalms sixteen at any: there the numbers open in a sheet.
   const [picking, setPicking] = React.useState(false);
   const named = chapters.some((ch) => !!titleOf(ch));
   const read = (ch) => !!(markAsReadEnabled && ch && isRead && isRead(ch.num));

@@ -75,7 +75,7 @@
                 study chapter's own id there (reopenFootnoteOf)
         reader: useNoteReopen, on the three pages with notes (peek on mount; opens that card again, then clears)
      openAtTop          string (the screen's scroll key: 'home') | null
-        writer: TabBar (the Read tab) / HomeBtn, just before they go Home
+        writer: TabBar (the Read tab) / HomeBtn, just before they go Home; Settings' About and What you can do
         reader: use-scroll-memory (take on every change of screen: that screen opens at its top, not at its place);
                 use-new-tab-click (take: Home opened in a tab behind)
      journalNewEntry    string (the entry's id) | null
