@@ -9,10 +9,9 @@
    npm run ship asks the same of what it puts on main, once; nobody has to run this first. Here it builds this tree, there the
    ship has (--built). A check is one line below:
    `on` names the files that wake it. Walks are in walks.mjs, unit tests beside their files (touched.mjs picks them). */
-import { constants, setPriority } from 'node:os';
+import { constants, setPriority, tmpdir } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { isBuilt, MIXED, sameByHand } from './built.mjs';
