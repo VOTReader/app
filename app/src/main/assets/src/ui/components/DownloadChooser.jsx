@@ -546,6 +546,9 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
     }
     if (!now) setEdits(new Map());
     setAsking(false);
+    // By keyboard the page goes along with the focus (offerFocusReturn below), to the card of what downloads.
+    const tab = document.querySelector('.dl-tab.is-on');
+    if (tab && !document.documentElement.classList.contains('by-tap')) tab.scrollIntoView({ block: 'center' });
   };
 
   const shownBible = bibles.find((b) => b.id === editionId) || bibles[0] || null;
