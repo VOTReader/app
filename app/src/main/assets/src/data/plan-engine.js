@@ -1,44 +1,22 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   plan-engine — reading plans that follow the reader (mw18, 2026-10-22)
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin approved the robust plans brief ("Go with your picks", 10-22) and
-   added a custom plan of anything, Bible and letters mixed. In short:
+/* The reckoning of reading plans. Pure: no state, no DOM, no storage.
 
-   - A RUN is one start of one plan. It carries its own items (frozen when it
-     starts, so a corpus edit never moves a day), how they are cut into days
-     (`segs`), the reading weekdays, a planned finish (`target`) and its own
-     dated ticks. Progress is the run's ticks only, so a plan run twice starts
-     clean (rp1 counted anything ever read, so a rerun started done).
-   - TODAY is the first day not fully read. A day not read costs nothing:
-     the projected finish moves, and runStatus says by how much (.late).
-     catchUp moves the target there; spreadOut re-cuts what is left to
-     keep it. A paused plan, or one whose start date is still ahead, is
-     never late.
-   - plans2 (2026-11-10, the reading-plans redesign): a run may start on a
-     later date (`start` in the future: no portion until then); reads made
-     before the start can be credited (ticks with no date: they count
-     toward progress, never toward "done today" or days in a row);
-     schedule() lists every day, sections() the road (books or
-     collections). streak() and monthCells() say what each past date was:
-     no screen shows them, the tests of stored and merged plans read them.
-   - markDay, markOn, creditRead, catchUp and spreadOut have no button any
-     more. The tests make with them the runs a reader may still have kept.
+   - A RUN is one start of one plan: its own readings (frozen at the start, so a corpus edit never moves a day), their
+   cut into days (`segs`), its weekdays, a planned finish (`target`) and its own dated ticks. Progress is its ticks
+   only, so a plan begun again starts clean.
+   - TODAY is the first day not fully read. A day not read costs nothing: the projected finish moves (runStatus .late).
+   catchUp moves the target there; spreadOut cuts anew what is left.
+   - A run can start later (`start`), and what was read before can count: ticks without a date, which are progress but
+   never "done today" or days in a row.
+   - schedule() lists every day, sections() the books or collections. streak, monthCells, markDay, markOn, creditRead,
+   catchUp and spreadOut have no screen or button any more: the tests make with them the runs a reader may still have.
 
-   The decisions the screens read, in one place:
-     - is day d done?            isDayDone(run, d)
-     - what is today's portion?  runStatus(run, now).day / .todayItems
-                                 (none while .notStarted or .finished)
-     - is the plan late?         runStatus(run, now).late (calendar days
-                                 later than planned; 0 while paused,
-                                 before the start, or finished)
-   - Bible days are cut by chapter count (the classic one-year table: 365
-     days are its days exactly), letter days by words, so
-     "2 letters" is never 1 minute one day and 25 the next.
+   What the screens ask:
+   - is day d done? isDayDone(run, d)
+   - what is today's portion? runStatus(run, now).day / .todayItems (none while .notStarted or .finished)
+   - is the plan late? runStatus(run, now).late, in calendar days; 0 while paused, before the start, or finished
+   - Bible days are cut by chapters, letter days by words.
 
-   Dates are 'YYYY-MM-DD' local calendar dates and all arithmetic is on whole
-   calendar days (UTC math on the date parts), so DST and the hour never move
-   a day. Pure: no state, no DOM, no storage.
-   ═══════════════════════════════════════════════════════════════════════ */
+   Dates are 'YYYY-MM-DD', local, and reckoned in whole days (UTC on the parts), so that no clock change moves one. */
 
 import { dayKey as todayKey } from '../utils/day-words.js';
 
@@ -110,7 +88,7 @@ export { todayKey };
 export const weekdayOf = (n) => ((n + 4) % 7 + 7) % 7;   // 1970-01-01 was a Thursday
 
 /**
- * Whether date `n` is a reading day of the run: its weekday is on and no pause covers it, or the reader gave the date readings of its own.
+ * Its weekday is on and no pause covers it, or it was given readings of its own.
  * @param {PlanRun} run @param {number} n
  */
 export function isReadingDay(run, n) {
@@ -138,22 +116,17 @@ export function nthReadingDay(run, from, k) {
 }
 
 /**
- * Whether a spread-out plan gave nothing to read on past date `n`: what its Today card said that day ("Nothing to read
- * today", runStatus().spreadOn after the date), worked out from the reads made before it. The next reading follows
- * the date the last one was finished, so a reader who read late or early rests on the days the app told them to and
- * is never marked missed for it, while a day a reading was due and not read stays missed. The week strip (streak)
- * and the month calendar (monthCells) both ask this, for spread-out plans only (hasEmptyDays).
- *
- * Every date between two read dates sees the same reads, and with the same reads the card's next reading date is the
- * same whatever the date (only whether that date is still ahead changes), so one runStatus serves the whole stretch:
- * `rests()` makes the per-call memo that streak and monthCells pass in (a long streak asked one runStatus per date).
+ * Did a spread-out plan (hasEmptyDays) give nothing to read on past date `n`? As its card said that day, from the reads
+ * made before: whoever read late or early rests where the app said so, and only a day that was due and not read is
+ * missed. streak and monthCells both ask here.
+ * Between two read dates the card's answer is the same, so one runStatus serves the whole stretch: `rests()` makes the
+ * memo.
  * @param {PlanRun} run @param {number} n @param {RestMemo} [memo]
  */
 function restedOn(run, n, memo = rests(run)) {
   const key = dateOf(n);
-  // Before a change to the target or the layout (pinRests): what the card said then, kept.
-  // A day the plan did not read on then (a day off, a pause), pinned by a change of days, stays off for good: no
-  // untick or later read moves it (unpinFrom keeps `off`), whatever the reading days are now.
+  // What the card said before a change of the target or the layout stands (pinRests). A day off or a pause from then
+  // stays off, whatever the reading days are now.
   if (memo.pinned && memo.pinned.off.has(key)) return true;
   if (memo.pinned && key < memo.pinned.until) return memo.pinned.dates.has(key);
   // The latest read date before n: the stretch n belongs to (none: from the start).
@@ -179,9 +152,8 @@ function restedOn(run, n, memo = rests(run)) {
 /** @typedef {{ dates: string[], next: Map<string, string>, of: unknown[], pinned: { until: string, dates: Set<string>, off: Set<string> } | null }} RestMemo */
 const _restMemo = new WeakMap();
 /**
- * The memo restedOn uses for one run: its read dates in order, and each stretch's next reading date. Kept per ticks
- * object (a tick makes a new one) while the plan's layout, days off, pauses, start and target are the same objects,
- * so the Today card, the list and the plan page share one set of runStatus calls. @param {PlanRun} run @returns {RestMemo}
+ * The read dates in order and each stretch's next reading date. Kept for as long as the ticks and the layout are the
+ * same objects, so that all screens share it. @param {PlanRun} run @returns {RestMemo}
  */
 function rests(run) {
   const ticks = run.ticks || {};
@@ -196,8 +168,8 @@ function rests(run) {
 }
 
 /**
- * A run's pinned rest days as a set of dates: from its ranges ([first, last] of days in a row), or from the list of
- * single dates an earlier build of this branch stored (never shipped, still read). @param {{ ranges?: string[][], dates?: string[] }} r
+ * The pinned rest days as a set, from ranges ([first, last]) or from a list of dates, as an earlier build stored them.
+ * @param {{ ranges?: string[][], dates?: string[] }} r
  */
 function pinnedDates(r) {
   /** @type {Set<string>} */ const set = new Set();
@@ -220,12 +192,10 @@ function toRanges(dates) {
 }
 
 /**
- * Keep what a spread-out plan's Today card said on the days before today when the target or the layout changes
- * (Catch me up, Spread it out, a new pace or Finish by date, new days, new contents, Start today, Resume): whether a
- * past day was a rest day depends on the target (a reader behind it gets no rest day), so judging the past against
- * the new one turned rest days into missed days and missed days into rest days. `after` gets the rest days up to
- * yesterday as `before` had them (its own earlier pins included). A plan read day after day before and after is
- * returned unchanged, but for a weekday it did not read on and now does: the ones behind him were days off, not missed.
+ * Keep what a spread-out plan's card said on the days before today when its target or layout changes: whether a past
+ * day was a rest depends on the target, and the new one would turn rests into missed days and back. `after` gets the
+ * rest days up to yesterday as `before` had them. A plan read day after day is returned as it is, but for a weekday it
+ * now reads on: those behind were days off.
  * @param {PlanRun} before @param {PlanRun} after @param {Date} now @returns {PlanRun}
  */
 export function pinRests(before, after, now) {
@@ -236,10 +206,8 @@ export function pinRests(before, after, now) {
   if (startN == null || today <= startN) return after;
   const memo = rests(before), spread = hasEmptyDays(before), was = memo.pinned;
   const nopause = { ...before, paused: undefined };
-  // The days an earlier change pinned are kept as they were, whatever the reading days are now (a rest day under the
-  // old weekdays stays one after a second change of days); only the days since are judged, against `before`. A day
-  // the plan did not read on then (a day off, a pause) is kept apart, in `off`: a later change of days never makes it
-  // missed, and an untick or a read dated before it (unpinFrom), which re-judges the rest days, never touches it.
+  // What an earlier change pinned stays; only the days since are judged, against `before`. A day off or a pause is kept
+  // apart in `off`, which nothing judges again.
   const off = was ? [...was.off] : [];
   const dates = was ? [...was.dates].filter((k) => k < was.until && !was.off.has(k)).sort() : [];
   const from = was ? Math.max(startN, /** @type {number} */ (dayNum(was.until))) : startN;
@@ -253,9 +221,7 @@ export function pinRests(before, after, now) {
 }
 
 /**
- * Whether the run has an empty day before a day with readings: a plan spread over more days than it has readings
- * (d682e8ed7). Every other plan (one reading day after another, an old short cut's empty last days included) keeps
- * the days in a row, week strip and month calendar it had before spread-out plans (03d0ea090), exactly.
+ * Is there an empty day before one with readings: a plan over more days than it has readings?
  * @param {PlanRun} run
  */
 export function hasEmptyDays(run) {
@@ -278,12 +244,9 @@ export function readingDaysBetween(run, a, b) {
 const wordsOf = (it) => Math.max(1, Number(it && it.w) || 1);
 
 /**
- * Cut items [from, to) into `days` runs: by count, run d is [from + round(d*N/days), ...); by words, each item
- * goes to the day its words' midpoint falls in, so every day carries about the same words. Returns the start
- * index of each day plus the end (days + 1 numbers).
- * With `opts.fit` a words cut still starts a new day early when the items left only just cover the days left, so no
- * day goes empty while there are items; with `opts.spread` fewer items than days are spread out, the first on the
- * first day and the last on the last.
+ * Cut items [from, to) into `days`: by count, or by words, each item on the day its words' middle falls in. Returns
+ * each day's first index and the end. `opts.fit`: no day is empty while there are items enough. `opts.spread`: with
+ * fewer items than days the first is on the first day, the last on the last.
  * @param {PlanItem[]} items @param {number} from @param {number} to @param {number} days @param {'count' | 'words'} by
  * @param {{ fit?: boolean, spread?: boolean }} [opts]
  * @returns {number[]}
@@ -319,11 +282,10 @@ export function cutPoints(items, from, to, days, by, opts = {}) {
 }
 
 /**
- * The days of a stretch marked `level`: each day as near to the same words as whole readings allow. The Bible and the
- * letters side by side are two lines: the one with fewer readings is cut first, then the other to what that leaves each
- * day, so no day is empty while there are readings enough, and both stand on every day when both have enough. A line too
- * short for the days still free is spread over them, the first reading on the first and the last on the last.
- * What a reader has begun is cut here again at every start: a better cut needs a mark of its own, or his days move.
+ * The days of a stretch marked `level`, as near to the same words as whole readings allow. Of two tracks side by side
+ * the one with fewer readings is cut first, then the other to what that leaves, so that no day is empty and both stand
+ * on every day, when there are enough. One too short is spread over the days.
+ * A reader's days are cut here again at every start: a better cut needs a mark of its own, or their days move.
  * @param {PlanTrack[]} tracks @param {PlanSeg} seg @param {number[]} [share] each day's share of the words, where they are not to be even (they add up to 1)
  * @returns {number[][]} each track's cutPoints
  */
@@ -349,9 +311,9 @@ export function levelCuts(tracks, seg, share) {
 }
 
 /**
- * One line cut so that the days miss their words by the least squares: day d aims at `aim[d]` words and holds at least
- * `least[d]` readings; sums[i] is the words before reading i. It begins with a cut that keeps the least, then takes the
- * best one within 8 readings of it, for as long as that is better.
+ * One track cut by the least squares: day d aims at `aim[d]` words and has at least `least[d]` readings; sums[i]: the
+ * words before reading i. From a cut that keeps the least, to the best within 8 readings of it, for as long as that
+ * helps.
  * @param {number[]} sums @param {number[]} aim @param {number[]} least @returns {number[]}
  */
 function levelCut(sums, aim, least) {
@@ -397,8 +359,8 @@ export function planDays(run) {
   for (let s = 0; s < segs.length; s++) {
     const seg = segs[s];
     const end = s + 1 < segs.length ? segs[s + 1].day0 : seg.day0 + seg.days;
-    // A segment cut since 2026-11-26 (`even`) keeps an item on every day while there are enough, and a one-track plan
-    // shorter than its days spreads them out; older segments keep the cut their readers already have.
+    // `even`: a reading on every day while there are enough, and a short plan spread out. Older segments keep the cut
+    // their readers have.
     const opts = seg.even ? { fit: true, spread: run.tracks.length === 1 } : {};
     const cuts = seg.level ? levelCuts(run.tracks, seg) : run.tracks.map((tr, t) => cutPoints(tr.items, seg.from[t], seg.to[t], seg.days, tr.by, opts));
     for (let d = seg.day0; d < end && d - seg.day0 < seg.days; d++) {
@@ -456,16 +418,21 @@ export function uneven(run, now) {
   return on.some((w) => w !== on[0]) || Object.entries(run.dates || {}).some(([k, n]) => n > 0 && k >= today) || (run.more || []).some((m) => m.until >= today);
 }
 
-/** The days after the next one that he has read already and that no date is kept for: every day holds as much as any other. @param {PlanRun} run @param {Date} now @returns {(d: number) => boolean} */
+/**
+ * The days after the next one that are read already and have no date of their own. @param {PlanRun} run @param {Date}
+ * now @returns {(d: number) => boolean}
+ */
 const readBefore = (run, now) => (uneven(run, now) ? () => false : (d) => dayDone(run, d) && dayItems(run, d).length > 0);
 
-/** Which readings were ticked on day `n`: dated so, or a day later, after a flight west over the date line. A tick dated later still was
- *  made with the clock wrong. @param {Record<string, string>} ticks @param {number} n @returns {(it: PlanItem) => boolean} */
+/**
+ * Ticked on day `n`, or dated a day later, after a flight west over the date line. Later still, the clock was wrong.
+ * @param {Record<string, string>} ticks @param {number} n @returns {(it: PlanItem) => boolean}
+ */
 export function tickedOn(ticks, n) { const on = [dateOf(n), dateOf(n + 1)]; return (it) => on.includes(ticks[it.k]); }
 
 /**
- * The date day d was finished on: its latest dated tick. '' when it is done only by credited (undated) ticks, null
- * when it is not done. @param {PlanRun} run @param {number} d @returns {string | null}
+ * The date day d was finished on: its latest tick. '' when only undated ones did it, null when it is not done. @param
+ * {PlanRun} run @param {number} d @returns {string | null}
  */
 export function dayDoneOn(run, d) {
   if (!isDayDone(run, d)) return null;
@@ -486,16 +453,16 @@ export function totalDays(run) {
  * Where a run stands on `now`'s date.
  * @param {PlanRun} run @param {Date} now
  * @returns {{ total: number, day: number, finished: boolean, todayItems: PlanItem[], todayTicked: number,
- *   doneToday: boolean, doneDays: number, itemsDone: number, itemsTotal: number, projected: string, target: string,
- *   behind: number, ahead: number, late: number, paused: boolean, notStarted: boolean, percent: number,
- *   perDay: { items: number, words: number }, spreadOn: string, lastDay: number, todayDay: number }}
- *   todayDay: the plan's own day today (0-based, from its start), for "Day N of M": a spread-out plan's empty day
- *   counts as its own day, never as the next reading's.
- *   spreadOn: the date the portion falls on when a spread-out plan's empty days put it after today ('' otherwise).
- *   lastDay: the last day with readings before the portion (-1 when none); day - 1 unless empty days lie between.
- *   day: the portion's day (the first day not fully read); todayItems its items. notStarted: the start date is
- *   still ahead (no portion yet). late: calendar days the projected finish lies past the planned one (0 when
- *   paused, not started or finished). behind / ahead: the same in reading days (older callers).
+ * doneToday: boolean, doneDays: number, itemsDone: number, itemsTotal: number, projected: string, target: string,
+ * behind: number, ahead: number, late: number, paused: boolean, notStarted: boolean, percent: number,
+ * perDay: { items: number, words: number }, spreadOn: string, lastDay: number, todayDay: number }}
+ * todayDay: the plan's own day today (0-based, from its start), for "Day N of M": a spread-out plan's empty day
+ * counts as its own day, never as the next reading's.
+ * spreadOn: the date the portion falls on when a spread-out plan's empty days put it after today ('' otherwise).
+ * lastDay: the last day with readings before the portion (-1 when none); day - 1 unless empty days lie between.
+ * day: the portion's day (the first day not fully read); todayItems its items. notStarted: the start date is
+ * still ahead (no portion yet). late: calendar days the projected finish lies past the planned one (0 when
+ * paused, not started or finished). behind / ahead: the same in reading days (older callers).
  */
 export function runStatus(run, now) {
   const total = totalDays(run);
@@ -514,9 +481,8 @@ export function runStatus(run, now) {
   let last = day - 1;
   while (last >= 0 && !dayItems(run, last).length) last--;
   const gap = day - 1 - last;   // empty days between the last day with readings and the portion
-  // A day finished today: one before `day` holds a tick of today's. Not always the last one: a day read ahead, earlier, may stand
-  // behind it.
-  // A finished plan whose last days are empty is not "done today" (as on 03d0ea090): the day just read is not its last.
+  // Does one before `day` hold a tick of today's? Not always the last: one read ahead may stand behind it. Empty days
+  // at the end of a finished plan are not "done today".
   let doneToday = false;
   const readToday = tickedOn(ticks, today);
   if (!todayTicked && !(finished && gap)) for (let d = last; d >= 0 && !doneToday; d--) doneToday = dayItems(run, d).some(readToday);
@@ -528,42 +494,34 @@ export function runStatus(run, now) {
   let remaining = 0;
   for (let d = day; d < total; d++) if (!before(d)) remaining++;
   let from = notStarted ? /** @type {number} */ (startN) : today + (doneToday || paused ? 1 : 0);
-  // The empty days still take their reading days: the portion after them falls on its spread day, counted from the
-  // date the last reading was finished, never sooner (reading Ruth 1 on Thursday keeps Ruth 2 on Saturday).
+  // The empty days take their reading days: the next portion comes on its spread day, counted from the last one read,
+  // never sooner.
   let spreadOn = '';
-  // The plan's own day today, counted from its start ("Day N of M"): the day just read once today's is done, else the
-  // portion's; on a spread-out plan's empty day, that empty day's own number.
+  // "Day N of M": the day just read, else the portion's, or on an empty day that one's own number.
   let todayDay = doneToday ? last : day;
   if (!finished && !notStarted && gap > 0) {
-    // A day done only by credit (read before the start) counts as read on the start date, so the empty days after it
-    // still come first: Ruth 1 credited, the start day is Day 1 and Ruth 2 falls on day 3, never on the start day.
-    // Only a real day with readings can be credited: a plan that opens with empty days (2 Peter over 7 days) has no
-    // day read yet, and its empty days count from the start date as the layout lays them out.
+    // A day done only by credit counts as read on the start date, so the empty days after it still come. A plan that
+    // opens with empty days counts them from the start.
     const doneOn = last >= 0 ? dayDoneOn(run, last) : null;
     const lastOn = last < 0 ? (startN == null ? null : startN - 1) : doneOn === '' ? startN : dayNum(doneOn || '');
     const due = lastOn == null ? null : nthReadingDay(run, lastOn + 1, gap);
-    // A paused or stopped plan's day stays where it was on the pause or stop date.
-    // (Never before the start: a plan paused or stopped before it began holds its first day, as resumeRun counts.)
+    // A paused or stopped plan stays on the day of that date, and never before its start.
     let held = dayNum((paused ? run.paused : run.status === 'stopped' ? run.stopped : '') || '');
     if (held != null && startN != null && held < startN) held = startN;
     const t = held != null && held < today ? held : today;
     if (lastOn != null && due != null && due > t + (doneToday ? 1 : 0)) {
       // A paused plan keeps no date ahead (its finish waits) but still counts its day as the card did.
       if (!paused && t === today) { from = due; spreadOn = dateOf(due); }
-      // On or before the day just read: that day. After it: the empty day the next reading day is, counted one reading
-      // day each from the day after it (a day off, the weekend after a Friday read, takes the next one, as on a plan
-      // read day after day), never past the portion.
+      // Up to the day just read: that one. After it the empty day that the next reading day is, never past the portion.
       if (!doneToday) todayDay = t <= lastOn ? last : Math.min(day, last + 1 + readingDaysBetween(run, lastOn + 1, t - 1));
     }
   }
-  // A plan not started yet that opens with empty days is on its Day 1 (its first day is empty, so "the portion" is a
-  // later day); a plan read day after day keeps 03d0ea090's portion.
+  // Not started, and opening with empty days: Day 1.
   if (notStarted && last < 0 && gap > 0) todayDay = 0;
   let projectedN = finished ? from - 1 : nthReadingDay(run, from, remaining - 1);
   const targetN = dayNum(run.target);
   let behind = 0, ahead = 0, late = 0;
-  // A reader behind the target gets no rest days: the next portion is offered today (and the reminder stays), so each
-  // read day gains the empty days back; the rest days come back once the plan is on schedule again.
+  // Behind the target there are no rest days: the next portion is offered today, until the plan is on time again.
   if (spreadOn && !finished && !paused && !notStarted && targetN != null && projectedN > targetN) {
     spreadOn = ''; from = today + (doneToday ? 1 : 0); todayDay = doneToday ? last : day;
     projectedN = nthReadingDay(run, from, remaining - 1);
@@ -584,9 +542,8 @@ export function runStatus(run, now) {
 }
 
 /**
- * The day a paused or stopped plan's line names ("Day N of M", "Day N is waiting for you"): the portion on a plan read
- * day after day (as on 03d0ea090, even when today's was just read); on a spread-out plan, the Today card's own day,
- * since its empty days are never "the portion". @param {PlanRun} run @param {{ day: number, todayDay: number }} st
+ * The day a paused or stopped plan names: the portion's, or on a spread-out plan the card's own. @param {PlanRun} run
+ * @param {{ day: number, todayDay: number }} st
  */
 export function heldDay(run, st) { return hasEmptyDays(run) ? st.todayDay : st.day; }
 
@@ -598,12 +555,11 @@ function firstOpenDate(run, st, today) {
 }
 
 /**
- * Every day of the run, for the whole schedule: its items, minutes, whether it is done and on what date, the date it
- * is planned for (a day still to read: from the open date on, one reading day each), and the sections (books or
- * collections) whose last item it holds. `name` is a section's name (sections()).
+ * Every day: its items, minutes, whether and when it was done, the date it is planned for, and the sections that end in
+ * it, by their names.
  * @param {PlanRun} run @param {Date} now @param {(bid: string) => string} [bookTitle]
  * @returns {{ day: number, items: PlanItem[], minutes: number, done: boolean, doneOn: string | null, credited: boolean,
- *   date: string, today: boolean, ends: string[] }[]}
+ * date: string, today: boolean, ends: string[] }[]}
  */
 export function schedule(run, now, bookTitle) {
   const st = runStatus(run, now);
@@ -638,8 +594,8 @@ export function schedule(run, now, bookTitle) {
 }
 
 /**
- * The road: the run's sections in reading order, a Bible book or a letter collection each (a mixed run lists both
- * tracks', by the day each begins). count / done its items; firstDay / lastDay the days it starts and ends on.
+ * A Bible book or a collection each, in the order read; of two tracks side by side, by the day each begins. Its items,
+ * those done, and its first and last day.
  * @param {PlanRun} run @param {(bid: string) => string} bookTitle
  * @returns {{ key: string, name: string, track: number, count: number, done: number, firstDay: number, lastDay: number }[]}
  */
@@ -671,9 +627,8 @@ export function sections(run, bookTitle) {
 }
 
 /**
- * Days in a row and this week, from the dates days were finished on (credited days never count). A reading day with
- * nothing finished ends the run of days, except today, which is still open; days the plan does not read on (its
- * weekdays off, a pause) are passed over. Never a count of what was not read.
+ * Days in a row and this week, by the dates days were finished on. A reading day with nothing finished ends the row,
+ * but not today; days off and pauses are passed over.
  * @param {PlanRun} run @param {Date} now
  * @returns {{ inRow: number, weekDone: number, weekDays: number, week: { date: string, n: number, done: boolean, today: boolean, missed: boolean, off: boolean }[] }}
  */
@@ -683,10 +638,8 @@ export function streak(run, now) {
   for (let d = 0; d < total; d++) { const on = dayDoneOn(run, d); if (on) done.add(on); }
   const today = /** @type {number} */ (dayNum(todayKey(now)));
   const startN = dayNum(run.start) ?? today;
-  // A plan spread over more days than it has readings (d682e8ed7) has empty days: a date holds a reading only when
-  // the plan's day for it has items. From today on that is the day the schedule plans for the date; before today, a
-  // day the Today card did not say "Nothing to read today" (restedOn).
-  // Every other plan counts every reading day, as it always did (03d0ea090).
+  // In a spread-out plan a date has a reading only when its day has items: from today on by the schedule, before by
+  // what the card said (restedOn).
   const spread = hasEmptyDays(run);
   const memo = rests(run);
   const planned = new Set();
@@ -703,9 +656,7 @@ export function streak(run, now) {
   const sunday = today - weekdayOf(today);
   const week = [];
   let weekDone = 0, weekDays = 0;
-  // 2235 (Corbin 11-16, "detect if day is missed"): each past date says what it was, as the month view does
-  // (monthCells): missed = a reading day of the plan with nothing of it read; off = a day the plan does not read on
-  // (its weekdays off, a pause). The status counts schedule slip (runStatus.behind); these are the dates themselves.
+  // missed: a reading day with nothing read; off: a weekday off or a pause. As monthCells.
   const readOn = new Set(Object.values(run.ticks || {}).filter(Boolean));
   const known = run.known ? dayNum(run.known) : null;
   const fin = run.status === 'finished' && run.finished ? dayNum(run.finished) : null;
@@ -725,9 +676,7 @@ export function streak(run, now) {
 }
 
 /**
- * One month of a run for the calendar: each date's state.
- * read: something of this plan was read that day; missed: a reading day with nothing read; today; ahead: a
- * reading day still to come within the projected finish (with its planned day); none: outside the plan.
+ * read, missed, today, ahead (with its planned day), or none: outside the plan.
  * @param {PlanRun} run @param {number} year @param {number} month 0-11 @param {Date} now
  */
 export function monthCells(run, year, month, now) {
@@ -739,9 +688,8 @@ export function monthCells(run, year, month, now) {
   const readOn = new Set(Object.values(run.ticks || {}).filter(Boolean));
   const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const out = [];
-  // The days still to read on the dates the schedule plans them (the one place a spread-out plan's empty days and a
-  // next reading's spread day are laid out): a date is ahead only when its planned day holds a reading.
-  // Every other plan keeps 03d0ea090's calendar: each reading day up to the finish holds the next day, one each.
+  // A date is ahead only when its planned day has a reading. In every other plan each reading day up to the finish
+  // holds the next day.
   const spread = hasEmptyDays(run);
   const memo = rests(run);
   const nopause = { ...run, paused: undefined };
@@ -775,9 +723,8 @@ export function monthCells(run, year, month, now) {
 }
 
 /**
- * The past dates the plan had a reading for and nothing of it was read, oldest first (only those after `after`, when
- * given): the month calendar's "missed" as a list. A day off, a pause, a spread-out plan's rest day, the days after a
- * stop or the finish, and an rp1 run's days before it was moved are never missed.
+ * The dates monthCells calls missed, the oldest first, only those after `after` when it is given. Never a day off, a
+ * pause, a rest day, or one after a stop or the finish.
  * @param {PlanRun} run @param {Date} now @param {string} [after] @returns {string[]}
  */
 export function missedDates(run, now, after) {
@@ -824,10 +771,10 @@ export function remainingFrom(run, d) {
 }
 
 /**
- * A new run. `tracks` are frozen as given; side-by-side tracks share every day, serial ones are joined into one.
+ * `tracks` are frozen as given. Side by side they share every day; one after another they are joined into one.
  * @param {{ plan: string, name?: string, tracks: PlanTrack[], share?: 'side' | 'serial', weekdays?: boolean[], pace: PlanPace,
- *   id?: string, startOn?: string }} spec
- *   startOn: a later start date ('YYYY-MM-DD'); today when absent, unreadable or past
+ * id?: string, startOn?: string }} spec
+ * startOn: a later start date ('YYYY-MM-DD'); today when absent, unreadable or past
  * @param {Date} now
  * @returns {PlanRun}
  */
@@ -873,8 +820,10 @@ export function recutStart(run, now) {
   return isReadingDay({ ...run, paused: undefined }, t) ? t : nthReadingDay(run, t, 0);
 }
 
-/** Catch me up: keep the daily amount, move the planned finish to the projected one (a finish-by date moves with it,
-    FIXB: left at the old date, a later re-cut to it crammed everything left into one day). */
+/**
+ * Keep the daily amount and move the finish to the projected one, a "Finish by" date too: a later cut to the old date
+ * would put everything into one day.
+ */
 function catchUpRaw(run, now) {
   const st = runStatus(run, now);
   const pace = run.pace && run.pace.mode === 'by' ? { ...run.pace, date: st.projected } : run.pace;
@@ -887,9 +836,7 @@ export function firstRecutDate(run, now) {
 }
 
 /**
- * The pace a finished run runs again with: a "Finish by" date is behind it now, so it runs again over as many days
- * as it had (FIXB: the old date gave the new run one day holding every item). A number of days too is the number it has
- * now: another choice of what it reads, or of its pace, made it longer or shorter than the one it began with.
+ * The pace a finished run begins again with: over as many days as it has now. A "Finish by" date lies behind it.
  * @param {PlanRun} run @returns {PlanPace | undefined}
  */
 export function againPace(run) {
@@ -898,9 +845,8 @@ export function againPace(run) {
 }
 
 /**
- * The reading days a whole-plan length of `n` days leaves for what is still to read: n less the days already read
- * ("90 days" means 90), but never more each day than twice that length's own daily amount (FIXB: a plan already at
- * or past the length put everything left into one day).
+ * The days a length of `n` leaves for what is still to read: less those already read, but never more each day than
+ * twice its own daily amount.
  * @param {PlanRun} run @param {number} n @param {number} day the first day not read @param {PlanItem[]} left
  */
 function lengthDays(run, n, day, left) {
@@ -919,9 +865,8 @@ function spreadOutRaw(run, now) {
 }
 
 /**
- * A new pace or length for what is left; the target follows. A length in days is the whole plan's ("90 days" means
- * 90: the days already read count toward it, plans2), never more each day than twice that length's daily amount.
- * A "Finish by" date before the first day it can re-cut from changes nothing.
+ * For what is left; the target follows. A length is the whole plan's, the days read included. A "Finish by" date that
+ * comes too early changes nothing.
  * @param {PlanRun} run @param {PlanPace} pace @param {Date} now @param {number} [keepDays] re-cut over exactly this many days
  */
 function changePaceRaw(run, pace, now, keepDays) {
@@ -952,8 +897,7 @@ function changeWeekdaysRaw(run, weekdays, now) {
 }
 
 /**
- * Credit reads from before the start (plans2 "Count my N"): every item the read record holds is ticked with no
- * date, so it counts toward progress but never toward "done today" or days in a row. `credited` keeps how many.
+ * What was read before the start, ticked without a date: progress, but not "done today". `credited`: how many.
  * @param {PlanRun} run @param {(bid: string, cid: string) => boolean} isRead @returns {PlanRun}
  */
 export function creditRead(run, isRead) {
@@ -985,9 +929,8 @@ export function startToday(run, now) {
 }
 
 /**
- * Untick one item (the session's "Not read yet"). An untick says "I didn't read that", on both sides of a change's
- * pin: the rest days pinned on and after the date it was read are judged again as if it was never read, as the days
- * after the pin are (a tick again counts from its own new date). @param {PlanRun} run @param {string} k @param {Date} now
+ * "I didn't read that": the rest days pinned on and after its date are judged again, as if it had never been read.
+ * @param {PlanRun} run @param {string} k @param {Date} now
  */
 export function untickItem(run, k, now) {
   if (!(k in (run.ticks || {}))) return run;
@@ -1000,11 +943,9 @@ export function untickItem(run, k, now) {
 }
 
 /**
- * A read taken back (untickItem, a day marked not read) or one dated in the past (markOn, "I read it on…") changes
- * what the card said from that date on: the pinned days from the earliest such date are dropped and judged again
- * live, as the days after the pin are, so both sides of the pin agree. The field is never deleted (cut to nothing it is
- * { until, ranges: [] }), so a copy without it never had it (mergePlanStore relies on that). Also the merge's: a read
- * the other copy took back, dated back or made before it had the pins (mergePlanStore). @param {PlanRun} run
+ * A read taken back, or dated in the past, changes what the card said from that date on: the pins from the earliest
+ * such date go, and those days are judged anew. The field is never deleted ({ until, ranges: [] }), for mergePlanStore
+ * takes a copy without it for one that never had it. @param {PlanRun} run
  * @param {(string | undefined)[]} dates @returns {PlanRun}
  */
 export function unpinFrom(run, dates) {
@@ -1020,8 +961,7 @@ export function pauseRun(run, now) {
   return { ...run, status: 'paused', paused: todayKey(now), updated: now.getTime() };
 }
 
-/** Resume: the pause becomes a closed range and the target moves later by the reading days it covered. Days before
- *  the plan's start were never reading days, so a pause made before a later start counts only from the start. */
+/** The pause gets its end, and the target moves by the reading days it covered, none of them before the start. */
 function resumeRunRaw(run, now) {
   if (!run.paused) return run;
   const startN = dayNum(run.start);
@@ -1060,8 +1000,7 @@ export function markDay(run, d, done, now) {
 }
 
 /**
- * S4 repair: the reader read on `dateKey` (in print, elsewhere): the plan's next unfinished day is ticked with that
- * date, so the plan moves on and that day counts as read.
+ * Read on `dateKey` (in print, say): the next unfinished day is ticked with that date.
  * @param {PlanRun} run @param {string} dateKey @param {Date} now
  */
 export function markOn(run, dateKey, now) {
@@ -1072,9 +1011,10 @@ export function markOn(run, dateKey, now) {
   return finishIfDone(unpinFrom({ ...run, ticks, updated: now.getTime() }, [dateKey]), todayKey(now));
 }
 
-/** A run whose every day is read is finished: on the day of its latest reading (the one checked off last may be dated back, "Count
- *  it"), not before `dateKey`, nor in the future (a reading made with the clock wrong). A stopped one too (its last readings checked
- *  off on its page); `seen: false` until its finish page is opened (FIXB). */
+/**
+ * With every day read a run is finished, on the day of its latest reading, not before `dateKey` and not in the future.
+ * A stopped one too. `seen: false` until its finish page was opened.
+ */
 export function finishIfDone(run, dateKey) {
   if (run.status === 'finished') return run;
   // Every reading stands on a day, so this needs no cut (and bundle-b, where the store ticks, holds none).
@@ -1087,10 +1027,9 @@ export function finishIfDone(run, dateKey) {
 // ── start where I am (n354b, hub call 2026-10-23) ────────────────────────
 
 /**
- * The letter a plan could start at instead of its first: the first letter, in the plan's own order (its tracks in
- * order, each in its own order), the reader has not marked read, with the preface right before it. A preface he passed over
- * for the letters after it is not where he is. Null when no letter of it is read yet, when that letter is the plan's first
- * anyway, or when every letter is read. Bible chapters (items with no title) never count.
+ * The letter a plan could start at instead of its first: the first one in its own order not marked as read, with the
+ * preface right before it. A preface passed over does not count. Null when none is read, when that is the first anyway,
+ * or when all are. Bible chapters (items without a title) never count.
  * @param {PlanTrack[]} tracks @param {(bid: string, cid: string) => boolean} isRead
  * @returns {{ k: string, t: string, skipped: number } | null}  skipped: the earlier readings it leaves out (plans2 says so)
  */
@@ -1104,7 +1043,7 @@ export function resumeAt(tracks, isRead) {
 }
 
 /**
- * The tracks with the letters before `k` left out of the track that holds it (the others as they are).
+ * Without the letters before `k` in the track that holds it.
  * @param {PlanTrack[]} tracks @param {string} k @returns {PlanTrack[]}
  */
 export function startFrom(tracks, k) {

@@ -1,39 +1,13 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   SCRIPTURE / COLLECTION RESOLUTION — single source of truth for
-   the collection registry (COLLECTIONS + COL_BY_* derived maps) AND
-   the scripture-reference primitives (parseRefStr / findBook /
-   lookupVersesFromBooks / resolveVerseText / findEntryContext).
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into bundle-b via _entry-b.js, which puts the names below on
-   window: bundle-d and index.html call them by bare name.
+/* Every collection of the app (COLLECTIONS and the maps from it), and what a Scripture reference means and says. In
+   bundle-b; _entry-b.js puts the names on the window, where bundle-d and index.html find them.
 
-   Nothing here executes at module-load time
-   except the COLLECTIONS.forEach() that attaches `short` / `shortFromOutside`
-   properties to its own array entries — that uses only this module's own
-   data (no external globals). All other functions are pure or read data
-   globals (BOOKS / MATTHEW / LETTERS_* / BIBLE_STUDIES / window.BIBLE_*) at
-   CALL time, by which point every data <script src> has already loaded.
-
-   On window:
-     COLLECTIONS  + COL_BY_KEY / _CARD / _LETTER_SC / _INDEX_SC /
-                    _SEARCH_ID / _READ_KEY
-     _BOUNDARY_SHORT, _BOUNDARY_SHORT_OUTSIDE
-     READING_CHAIN, _isWtlbFamily, _boundaryShort
-     colLetters, colPreface, colLetterArr, LETTER_SCREEN_SET
-     _allBooks, _matthew, _studies
-     parseRefStr, splitCompoundRef, findBook
-     resolveVerseText, findEntryContext, lookupVersesFromBooks
-   ═══════════════════════════════════════════════════════════════════════ */
+   Nothing runs while it loads but the names given to COLLECTIONS' own entries; the corpora are read when a function is
+   called. */
 
 import { sharedIdOf } from '../utils/hl-keys.js';
 
-/* ═══════════════════════════════════════════════════════════════
-   COLLECTION REGISTRY
-   Single source of truth for every content collection in the app.
-   Every volume/letter-collection/entry-collection is defined here
-   once; all navigation, back-routing, search, last-read tracking,
-   and data loading derive from this table.
-═══════════════════════════════════════════════════════════════ */
+/* ── The collections ──
+   Each one stands here once; navigation, Back, search, the last place read and the loading go by this table. */
 export const COLLECTIONS = [
   { volKey: 'one',     cardId: 'volume-one',        readKey: 'volume-one',      globalName: 'LETTERS_V1',      prefaceGlobal: 'LETTERS_V1_PREFACE',      letterScreen: 'vot-one-letter',     indexScreen: 'vot-one-index',     label: 'Volume One',                                              registryLabel: 'Volume One',                                              searchVolId: 'v1',            kind: 'letter',     surpriseType: 'vot-one' },
   { volKey: 'two',     cardId: 'volume-two',        readKey: 'volume-two',      globalName: 'LETTERS',         prefaceGlobal: null,                       letterScreen: 'vot-letter',         indexScreen: 'vot-index',         label: 'Volume Two',                                              registryLabel: 'Volume Two',                                              searchVolId: 'v2',            kind: 'letter',     surpriseType: 'vot' },
@@ -59,10 +33,8 @@ export const COL_BY_INDEX_SC  = new Map(COLLECTIONS.filter(c => c.indexScreen).m
 export const COL_BY_SEARCH_ID = new Map(COLLECTIONS.filter(c => c.searchVolId).map(c => [c.searchVolId, c]));
 export const COL_BY_READ_KEY  = new Map(COLLECTIONS.filter(c => c.readKey).map(c => [c.readKey, c]));
 
-/* Boundary-card short labels (default to .label when same). Used by the
-   reading order (utils/reading-order.js endName) to say where a card leads
-   across an edge. shortFromOutside is the label shown when crossing in from a
-   different "family" (Rebuke→WTLB1 shows "Words To Live By", not "Part One"). */
+/* Short names at an edge of the reading order (utils/reading-order.js endName), where they differ from .label.
+   shortFromOutside: coming from another family, "Words To Live By" and not "Part One". */
 export const _BOUNDARY_SHORT = { flock: 'Little Flock', holydays: 'Holy Days', wtlb1: 'Part One', wtlb2: 'Part Two' };
 export const _BOUNDARY_SHORT_OUTSIDE = { wtlb1: 'Words To Live By', wtlb2: 'Words To Live By' };
 COLLECTIONS.forEach(c => {
@@ -70,12 +42,10 @@ COLLECTIONS.forEach(c => {
   c.shortFromOutside = _BOUNDARY_SHORT_OUTSIDE[c.volKey] || null;
 });
 
-/* The Volumes' collections in the order they are read: the registry's own (each has a card on the Volumes page). A
-   collection added to COLLECTIONS with a card is read, listened to and listed at the place its row stands; the whole
-   order, the Bible, the studies and Answers with it, is utils/reading-order.js. */
+/* In the order they are read: those with a card on the Volumes page. The whole order, with the Bible, the studies and
+   Answers, is utils/reading-order.js. */
 export const READING_CHAIN = COLLECTIONS.filter((c) => c.cardId).map((c) => c.volKey);
-/** Those whose letters are their own, in the same order: The Holy Days gathers letters that stand in the others, so a song
- *  or a playlist of a letter belongs to the collection it came from. */
+/** Without The Holy Days, which gathers letters of the others: a song or playlist belongs where its letter is from. */
 export const OWN_LETTER_COLS = READING_CHAIN.filter((k) => k !== 'holydays');
 export function _isWtlbFamily(col) { return !!col && (col.kind === 'wtlb' || col.kind === 'blessed'); }
 export function _boundaryShort(sourceCol, targetCol) {
@@ -92,17 +62,13 @@ export function colLetterArr(col) { if (!col) return []; const arr = colLetters(
 
 export const LETTER_SCREEN_SET = new Set(COLLECTIONS.map(c => c.letterScreen).concat(['bible-study-chapter']));
 
-/* ═══════════════════════════════════════════════════════════════
-   SCRIPTURE REFERENCE PRIMITIVES
-   Read by lookupVersesFromBooks.
-═══════════════════════════════════════════════════════════════ */
+/* ── References ── */
 
 export function _allBooks() { return window.__ALL_BOOKS || (typeof BOOKS !== 'undefined' ? BOOKS : {}); }
 export function _matthew() { return (typeof window !== 'undefined' && window.MATTHEW) || (typeof MATTHEW !== 'undefined' ? MATTHEW : null); }
 export function _studies() { return typeof BIBLE_STUDIES !== 'undefined' ? BIBLE_STUDIES : []; }
 
 /**
- * Parse a raw reference string into structured parts.
  * "John 3:16" -> { rawBook:"John", chapter:3, verse:16, verseEnd:null, tag:null }
  * "1 Cor 13:4-7 (NKJV)" -> { rawBook:"1 Cor", chapter:13, verse:4, verseEnd:7, tag:"NKJV" }
  * @param {string} str
@@ -110,14 +76,10 @@ export function _studies() { return typeof BIBLE_STUDIES !== 'undefined' ? BIBLE
  */
 export function parseRefStr(str) {
   if (!str) return null;
-  // U12: normalize en/em-dash → ASCII hyphen so a verse range that slipped the
-  // data gate (check_balance.py) still parses as a range instead of silently
-  // collapsing to a single verse. Defense-in-depth; the gate stays the
-  // enforcement layer, but a stray "3:16–18" shouldn't drop the range here.
+  // With an en or em dash the range would become one verse.
   let s = str.trim().replace(/[–—]/g, '-');
-  // SC4: strip a trailing translation tag and capture it. Accept letters AND
-  // digits ("NIV84"); an unrecognized parenthetical is dropped (fail-soft) so
-  // a junk tag doesn't fail the whole ref.
+  // The translation at the end, letters and digits ("NIV84"). Any other word in brackets is dropped, and the reference
+  // still stands.
   /** @type {string | null} */
   let tag = null;
   const tagM = s.match(/\s*\(([^)]*)\)\s*$/);
@@ -125,10 +87,7 @@ export function parseRefStr(str) {
   // SC4: drop abbreviation periods ("Rev." -> "Rev", "1 Cor." -> "1 Cor"). No
   // reference ever needs a literal period, so this is unambiguous.
   const clean = s.replace(/\./g, '');
-  // SC4: tolerate a trailing verse letter ("3:16a") and a comma-list tail
-  // ("3:16,17" -> primary verse 16; the extra members are consumed, not
-  // expanded — parseRefRange owns full list expansion). Gate-validated DATA
-  // never needs these, but a USER-typed ref shouldn't fail outright.
+  // "3:16a" and "3:16,17" (verse 16; the rest is parseRefRange's) as readers type them.
   const m = clean.match(/^(\d?\s*[A-Za-z][A-Za-z\s]+?)\s+(\d+)(?::(\d+)[a-c]?(?:\s*-\s*(\d+)[a-c]?)?(?:\s*,\s*\d+[a-c]?)*)?$/);
   if (!m) return null;
   return {
@@ -140,14 +99,9 @@ export function parseRefStr(str) {
   };
 }
 
-/* A cross-chapter span ("Revelation 21:1-22:5"; "Matthew 16:28-17:1-3", as More
-   Than a Man prints it). parseRefStr can't express two chapters in one result,
-   so the tail is dropped and we navigate to the START verse — the reader lands
-   at the top of the passage and reads on. */
+/* A passage over two chapters ("Revelation 21:1-22:5") has no place in parseRefStr's answer: its start is opened. */
 const _CROSS_CHAPTER_TAIL = /:(\d+)\s*-\s*\d+\s*:[\s\d-]+$/;
-/* A comma tail that spells out its own book: at least one letter AND an
-   explicit chapter:verse ("Mark 12:27", "Isaiah 45:2 (NKJV)"). The
-   chapter:verse requirement is the prose guard — see splitCompoundRef. */
+/* A letter AND a chapter with a verse ("Mark 12:27"), or prose would count. */
 const _TAIL_WITH_BOOK = /[A-Za-z].*\d+\s*:\s*\d+/;
 
 /** Canonical single-range ref string rebuilt from parsed parts (drops "(TAG)"). */
@@ -157,29 +111,18 @@ function _partRef(p) {
 }
 
 /**
- * Split a compound reference into self-contained, individually-navigable parts.
- * THE shared splitter — every surface that makes a ref tappable per-passage
- * (hooks/use-go-to-ref.js, the journal {{ref:}} chips) goes through this, so a compound
- * behaves identically everywhere.
+ * A reference with several passages, each in full and to be opened by itself. THE one splitter, for every place that
+ * makes a reference tappable.
  *
- *   "Isaiah 40:13; Romans 11:34" → 2 parts (plain semicolon list)
- *   "Daniel 9:27; 11:31; 12:11"  → 3 parts — segments 2..N INHERIT the book
- *   "Matthew 5:3-4, 7"           → 2 parts — the comma list is EXPANDED
- *   "Revelation 21:1-22:5"       → 1 part navigating to the start (21:1)
+ * "Isaiah 40:13; Romans 11:34" → 2
+ * "Daniel 9:27; 11:31; 12:11" → 3, with the book of the first
+ * "Matthew 5:3-4, 7" → 2
+ * "Revelation 21:1-22:5" → 1, at its start
  *
- * `ref` is the canonical self-contained string; `index` is the part's ordinal
- * among the source's `;`/`,`-delimited chunks, which lets a renderer rebuild
- * the ORIGINAL string character-for-character (separators and all) while
- * making each chunk its own tap target — load-bearing for the journal, whose
- * blocks are annotatable and whose highlight offsets walk that text.
- * Chunks that parse to nothing even with the carried book are dropped
- * individually — the rest of the compound still works.
+ * `ref` stands by itself; `index` is its place among the `;` and `,` pieces, by which the journal puts the text
+ * together again letter for letter, for marks count in it. A piece that means nothing is left out.
  *
- * NOTE: parseRefStr itself is deliberately untouched. Its single-object return
- * shape is a pinned contract (4 toEqual tests) and it is the search-ranking
- * choke point (nav-index.js gives its hits a 1000-point boost); the split
- * belongs at the callers, in ONE place, which is this function.
- *
+ * parseRefStr stays as it is: its answer is one passage, and search ranks by it (nav-index.js).
  * @param {string | null | undefined} refStr
  * @returns {{ ref: string, index: number, parsed: ReturnType<typeof parseRefStr> }[]}
  */
@@ -198,23 +141,12 @@ export function splitCompoundRef(refStr) {
       const text = chunk.trim();
       if (!text) return;
       const base = text.replace(_CROSS_CHAPTER_TAIL, ':$1');
-      // A comma tail can name its OWN book — "Matthew 22:32, Mark 12:27",
-      // "1 John 2:4, Revelation 12:17, Revelation 14:12". Try it standalone
-      // FIRST. Until 2026-08-04 only bookless numeric tails were handled,
-      // so every tail that spelled out a book was silently dropped
-      // and those passages had no tap target at all: 35 of the corpus's 66
-      // compound refs, 56 passages in total. parseRefStr is strict enough
-      // that a prose chunk ("then in the Day of The Lord") still parses to
-      // nothing, so this cannot invent targets out of commas in sentences.
-      // Require an explicit chapter:verse before trying a lettered tail
-      // standalone. parseRefStr's loose book-prefix fallback is happy to
-      // read "through the 144" (out of "…the 144,000…") as a reference, so
-      // prose that merely contains commas would otherwise sprout a bogus
-      // tap target. Every real compound tail in the corpus is Book C:V.
+      // A piece after a comma can name its OWN book ("Matthew 22:32, Mark 12:27"): tried by itself first, but only with
+      // a chapter and verse, for "through the 144" (of "the 144,000") reads as a reference too.
       let parsed = i === 0 || _TAIL_WITH_BOOK.test(base) ? parseRefStr(base) : null;
-      // A bookless one inherits the book, and the chapter too UNLESS it names its own ("Exodus 20:12, 21:17",
-      // matthew.js). After a ';' only a range is more verses of that chapter ("Mark 14:12-16; 22-26", More Than
-      // a Man); a lone number is a chapter ("Psalm 22:1; 23").
+      // Without one it has the book before it, and the chapter unless it names its own ("Exodus 20:12, 21:17"). After a
+      // ';' only a range is verses of that chapter ("Mark 14:12-16; 22-26"); a number alone is a chapter ("Psalm 22:1;
+      // 23").
       if ((!parsed || !parsed.chapter) && last && /^\d/.test(base)) parsed = parseRefStr(last.rawBook + ' ' + (!/:/.test(base) && (i || (last.verse && /^\d+-/.test(base))) ? last.chapter + ':' : '') + base);
       if (!parsed || !parsed.chapter) return;
       // Whichever chunk supplied a book becomes what later bookless chunks
@@ -226,12 +158,8 @@ export function splitCompoundRef(refStr) {
   return out;
 }
 
-// SC3 — standard book abbreviations, consulted AFTER the exact pass and BEFORE
-// the loose prefix fallback. Without it, an abbreviation resolved to whatever
-// book shares its prefix FIRST ("Jud"->Judges, "Phil"->Philemon, "Col"->the
-// first "Co…"). Keys are despaced+lowercased to match `q`; VALUES are the
-// despaced canonical id/title — a value that matches no book is harmless (it
-// just falls through to the prefix pass), so the table is fail-safe.
+// The usual short names, tried after the exact ones and before a name's beginning, or "Jud" would find Judges and
+// "Phil" Philemon. Keys and values without spaces, in small letters; a value that names no book does no harm.
 /** @type {Record<string, string>} */
 export const BOOK_ALIASES = {
   gen: 'genesis', ge: 'genesis', exod: 'exodus', exo: 'exodus', ex: 'exodus',
@@ -287,8 +215,7 @@ export const BOOK_ALIASES = {
 };
 
 /**
- * The book id an edition file keys a book under. A cite's "Matthew" finds the VOT study book (`matthew`, first in
- * __ALL_BOOKS); every edition file holds the plain Gospel as `matthew-plain`, as the reader's own Matthew does.
+ * A cite's "Matthew" finds the Study Bible's book (`matthew`); every edition has the Gospel as `matthew-plain`.
  * @param {string} bookId
  * @returns {string}
  */
@@ -302,18 +229,11 @@ export function editionBookId(bookId) { return bookId === 'matthew' ? 'matthew-p
 export function findBook(rawName) {
   if (rawName == null) return null;
   const books = _allBooks();
-  // SC2: normalize a leading Roman-numeral ordinal — "I John" -> "1 John",
-  // "II Corinthians" -> "2 …", "III John" -> "3 …". The required trailing \s+
-  // distinguishes the ordinal token from a book that merely begins with I
-  // (Isaiah). Try III/II/I longest-first so "III" isn't read as I + II.
+  // "I John" is "1 John". The space after it tells the numeral from Isaiah; III before II before I.
   const roman = String(rawName).replace(/^\s*(III|II|I)\s+/i, (_, r) => r.length + ' ');
   const q = roman.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '');
   if (!q) return null;
-  // U12: two passes so an EXACT match always beats a prefix hit. A single-pass
-  // startsWith returned the first key that happened to share a prefix — so
-  // "Jude" could resolve to "Judges" (or any "Jo…" to whichever book sorted
-  // first). Pass 1 = exact title / id / singular-plural variant; pass 2 = the
-  // prefix fallback (abbreviations like "Jo" / "1 Cor"), first hit as before.
+  // An exact name first, in a pass of its own: "Jude" must not find Judges. Then by its beginning ("1 Cor").
   for (const k of Object.keys(books)) {
     const b = books[k];
     if (!b || !b.title) continue;
@@ -342,9 +262,7 @@ export function findBook(rawName) {
 }
 
 /**
- * Resolve verse text for a saved link endpoint, reading from the BOOKS /
- * MATTHEW corpora and falling back to the endpoint's saved preview/text. A
- * range ("Romans 8:1-4": verse 1, verseEnd 4) gives all of its verses.
+ * The words a saved link points to, of a range all of them, else the ones saved with it.
  * @param {{ type?: string, bookId?: string, chapter?: number, verse?: number, verseEnd?: number, preview?: string, text?: string }} endpoint
  * @param {(verse: any) => string} [say]  a verse's words in another Bible (data/translations.js inReadersBible)
  * @returns {string}
@@ -372,20 +290,10 @@ export function resolveVerseText(endpoint, say = (v) => v.text) {
   return endpoint.text || endpoint.preview || '';
 }
 
-/* Resolve any letter/WTLB/Blessed/Holy-Days/Bible-Study chapter id back to
-   its rendering context — collection name, screen route, and (for studies)
-   the parent study slug. Used by:
-   - buildSourceEndpoint:  to set screen + studyId on link source endpoints
-                           so LinkSidebar can navigate back from anywhere
-   - openLinkPicker:       to resolve the source label from a hlKey
-   - LinkSidebar:          to show category text for non-Bible endpoints
-   - LetterExcerptPicker:  to find the entry data for excerpt selection
-   `kindHint` lets the caller restrict the search to a specific scope when
-   the source key prefix already tells us where to look (e.g. a `blessed:`
-   hlKey should never match a WTLB One entry that happens to share an id).
-   `id` in the answer is the entry's own: a key's can say more (hl-keys.js
-   keyIdOf), so whoever opens an entry from a key goes by that one.
-   Returns null if no match found. */
+/* Where an entry with this id is shown: its collection, screen and, for a study, the study. Null when there is none.
+   For links, notes and bookmarks that know only a key.
+   `kindHint` keeps to the kind the key names, for ids repeat. The answer's `id` is the entry's own, where a key's can
+   say more (hl-keys.js keyIdOf). */
 export function findEntryContext(id, kindHint) {
   if (!id) return null;
   /** The entry in one collection, its preface first. @param {any} col */
@@ -397,32 +305,17 @@ export function findEntryContext(id, kindHint) {
   // A key's id that names its collection too (hl-keys.js keyIdOf): that one's, and `id` above is the entry's own.
   const shared = sharedIdOf(id);
   if (shared) { id = shared[2]; return within(COL_BY_KEY.get(shared[1])) || null; }
-  // Three ids belong to two collections (devotion, the-fear-of-the-lord, ears-to-hear: a Letter to the Little Flock and an
-  // entry of Words To Live By). With no kind to go by the letter is the one meant, as it was when the registry listed the
-  // Flock first (registry-order.corpus.test.js pins it).
-  // Holy Days letter-type entries are rendered via LetterView and produce
-  // hlKeys with the `letter:<id>:N` prefix — so notes anchored to them
-  // arrive here with kindHint === 'letter'. But their ids only exist in
-  // HOLY_DAYS, not in any letter-kind collection: it is looked in after those,
-  // so the source label resolves and noteSourceNav can return a navigable
-  // endpoint (screen === 'holy-days-entry').
-  // WtlbEntryView paints The Blessed and Holy Days' paragraph entries as well
-  // as WTLB One / Two, and keys every one of them wtlb:<id>:<n> (hl-keys.js
-  // wtlbHlKey) — so a Blessed or Holy Days highlight, note or bookmark arrives
-  // here with the wtlb hint. Searching only the wtlb-kind collections left each
-  // one labelled with its slug and a dead tap (v05-03). WTLB is searched first,
-  // so an id both share still resolves where it always did.
+  // Three ids are in two collections (devotion, the-fear-of-the-lord, ears-to-hear): without a hint the letter is
+  // meant.
+  // A letter in The Holy Days has `letter:` keys, and every entry of The Blessed and The Holy Days has `wtlb:` keys: so
+  // those collections are looked in too, after the key's own kind.
   const kinds = !kindHint ? ['letter', ''] : kindHint === 'letter' ? [kindHint, 'holy-days'] : kindHint === 'wtlb' ? [kindHint, 'blessed', 'holy-days'] : [kindHint];
   for (const kind of kinds) for (const col of COLLECTIONS) {
     const at = (!kind || col.kind === kind) && within(col);
     if (at) return at;
   }
-  // An Answers topic before its lazy corpus has landed (a fresh session's
-  // My Notes / Bookmarks / Links): the always-loaded title index
-  // (published by utils/answers-links.js) still
-  // names it and its screen, so the row labels and opens it; the answers-entry
-  // route fetches the topics. `entry` stays null — callers treat that as
-  // "not loaded yet".
+  // An Answers topic before its texts are loaded: the list of titles (utils/answers-links.js) names it and its screen.
+  // `entry` is null: not loaded yet.
   if (!kindHint || kindHint === 'wtlb') {
     const titles = typeof window !== 'undefined' ? window.__answersTitles : null;
     const t = titles && Object.prototype.hasOwnProperty.call(titles, id) ? titles[id] : null;
@@ -442,24 +335,13 @@ export function findEntryContext(id, kindHint) {
 }
 
 /**
- * Look up a verse, verse-range, or whole chapter and return concatenated text.
- * ref: "John 3:16" or "John 3:16-18" (optionally translation-tagged, e.g. "John 3:16 (KJV)"),
- * or a chapter-only ref like "1 Kings 22" → every verse of the chapter, decimal-numbered.
+ * The words of a verse, a range or a whole chapter, put together. "John 3:16", "John 3:16-18 (KJV)", "1 Kings 22"
+ * (every verse, numbered "1. ").
  * @param {string} ref
  * @returns {string | null}
  */
 export function lookupVersesFromBooks(ref) {
-  // SCRIP-3: a compound ref holds multiple DISTINCT passages. Resolve each and
-  // join, so a compound resolves from the BOOKS corpus without depending on a
-  // hardcoded combined-key entry in a letter's scriptures dict.
-  //
-  // Decomposition goes through splitCompoundRef (2026-08-04) — the SAME
-  // splitter the tap targets use. It used to split on ';' alone, so a
-  // comma-joined compound ("Matthew 22:32, Mark 12:27") fell through to
-  // parseRefStr, which reads the head and drops the tail: the sheet offered a
-  // button for each passage but showed the verse text of only the first. One
-  // splitter means navigation and text can no longer disagree about what the
-  // parts of a reference are.
+  // Each passage by itself, split by splitCompoundRef as the tap targets are.
   if (typeof ref === 'string' && /[;,]/.test(ref)) {
     const parts = splitCompoundRef(ref);
     if (parts.length > 1) {
@@ -471,20 +353,11 @@ export function lookupVersesFromBooks(ref) {
   if (!p) return null;
   const bookKey = findBook(p.rawBook);
   if (!bookKey) return null;
-  // Chapter-only ref ("1 Kings 22", no verse) → the WHOLE chapter. Bare-ref
-  // footnotes point the reader at an entire chapter; the bundled corpus is the
-  // content source (letter nkjv dicts never embed whole chapters), so an open
-  // range covers every verse and the multi-verse join numbers them.
+  // Without a verse the WHOLE chapter.
   const vStart = p.verse != null ? p.verse : 1;
   const vEnd = p.verseEnd || p.verse || Infinity;
 
-  // Translation-tagged refs (e.g. "John 14:6 (KJV)") read from the matching
-  // alt-translation when it's already loaded. If the user hasn't activated
-  // that translation yet, trigger a lazy load and fall back to NKJV for
-  // this render — the next time the sheet is opened, the tagged data is in
-  // memory and the correct translation renders. (Previously the tag was
-  // parsed and silently dropped → every tagged inline ref showed NKJV
-  // forever.)
+  // From that translation when it is loaded; else load it, and show the NKJV this once.
   if (p.tag) {
     const code = String(p.tag).toLowerCase();
     if (code !== 'nkjv') {
