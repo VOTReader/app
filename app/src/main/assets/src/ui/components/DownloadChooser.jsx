@@ -161,7 +161,7 @@ function GroupRow({ node, noun, wanted, off, open, onOpen, onBox, sub, level, ch
   const removing = node.units.filter((u) => !wanted.has(u.id) && unitHeld(off, u)).length;
   const panel = 'dl-panel-' + node.id.replace(/[^a-z0-9]+/gi, '-');
   return (
-    <div className={'dl-group dl-level-' + level + (open ? ' is-open' : '')}>
+    <div className={'dl-group dl-level-' + level + (open ? ' is-open' : '')} data-node={level > 1 ? node.id : undefined}>
       <div className="dl-row">
         <Box state={state} removing={removing > 0} label={node.title} onClick={onBox} />
         <button type="button" className="dl-row-main" onClick={onOpen} aria-expanded={open} aria-controls={panel}>
@@ -448,7 +448,7 @@ function VoiceBar({ voice, pick, onPick, units, only, onOnly }) {
  * The Choose tab.
  * @param {{ off: any, bibleAudio?: string, focus?: string | null, pick?: string | null, letterReader?: string, after?: any }} props
  *   bibleAudio = Settings' Bible Audio choice (the edition chip picked first); focus = a collection or edition volKey
- *   to open the tree at (a header's "Choose…"); letterReader = Settings' Letter Voice, the voice a download takes
+ *   to open the tree at (a header's "Choose…"); pick = the letter or Bible book to come ticked; letterReader = Settings' Letter Voice, the voice a download takes
  *   unless its own sheet names another (W3b); after = what sits above the foot bar (the By themselves group)
  */
 export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null, letterReader, after = null }) {
@@ -487,9 +487,13 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
 
   // The ticks: what is held now, with the listener's changes over it (so a download finishing keeps its tick, and an
   // edit the phone has caught up with changes nothing).
-  // Opened from a letter's row menu (walk #30, "Download this letter…"), that letter comes ticked; one already on the
-  // phone settles at once below, so nothing is offered twice.
-  const [edits, setEdits] = React.useState(() => /** @type {Map<string, boolean>} */ (pickUnit ? new Map([[pickUnit, true]]) : new Map()));
+  // Opened from a row's menu (walk #30, "Download this letter…"), that letter comes ticked, or that book of the Bible
+  // with all its chapters; one already on the phone settles at once below, so nothing is offered twice.
+  const half = pickUnit ? bibles.flatMap((b) => b.tree.children || []).find((tm) => (tm.children || []).some((book) => book.id === pickUnit)) : null;
+  const [edits, setEdits] = React.useState(() => {
+    const book = half && half.children.find((/** @type {any} */ x) => x.id === pickUnit);
+    return new Map((book ? book.units.map((/** @type {any} */ u) => u.id) : pickUnit ? [pickUnit] : []).map((/** @type {string} */ id) => /** @type {[string, boolean]} */ ([id, true])));
+  });
   const base = initialWanted(off, allUnits);
   const wanted = new Set(base);
   for (const [id, on] of edits) { if (on) wanted.add(id); else wanted.delete(id); }
@@ -513,6 +517,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
       s.add(focus);
       const b = bibles.find((x) => x.edition.volKey === focus);
       if (b) s.delete('tvot');
+      if (half) s.add(half.id);
       else if (focus.lastIndexOf('study:', 0) === 0) { s.add('studies'); s.delete('tvot'); s.delete('bible'); }
       else s.delete('bible');
     }
@@ -521,7 +526,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
   const flip = (/** @type {string} */ id) => setOpen((prev) => { const s = new Set(prev); if (s.has(id)) s.delete(id); else s.add(id); return s; });
   const focusRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   React.useEffect(() => {
-    const el = focusRef.current && focus ? focusRef.current.querySelector('[data-node="' + focus + '"]') : null;
+    const el = focusRef.current && focus ? focusRef.current.querySelector('[data-node="' + (half ? pickUnit : focus) + '"]') : null;
     if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, at the opening the focus came with
   }, []);
