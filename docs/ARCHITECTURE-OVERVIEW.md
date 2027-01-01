@@ -220,7 +220,7 @@ every runtime asset survives the APK's ignore list.
 | JS unit and component | `*.test.js` / `*.test.jsx` next to the source under `assets/src/` | `npm test` (jsdom; setup in `vitest.setup.js`) |
 | Service worker | `assets/service-worker*.test.js`, `assets/lazy-css-loader.test.js` | `npm test` |
 | Build and gate tools, bundle membership | `tools/*.test.js` | `npm test` |
-| Search quality (golden queries) | `assets/src/search/golden.test.js` | `npm test` |
+| Search quality (thousands of remembered lines and questions, each bench with its floor) | `tools/search-bench.mjs` and `tools/search-bench/` | `npm run bench:search`, `bench:tri`, `bench:hunt`, `bench:ladder`, `bench:answers` |
 | Headless smoke | `tools/smoke.js`, `tools/smoke-ci.js`; described in `tools/SMOKE.md` | `npm run smoke:ci` |
 | End to end (puppeteer) | `tools/e2e-*.mjs` | `npm run e2e:read`, `e2e:readalong`, `e2e:restore-fresh` |
 | Kotlin (shell, bridge contract, native audio) | `app/src/test/kotlin/com/votreader/sacredui/`, for example `BridgeContractTest.kt` | `./gradlew :app:testDebugUnitTest` |
