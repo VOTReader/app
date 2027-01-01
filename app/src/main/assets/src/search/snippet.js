@@ -11,6 +11,7 @@ import { wordForms, isShort, isOwn } from './word-forms.js';
 import { searchData } from './search-data.js';
 import { damerau } from './ref-parser.js';
 import { foldAccents } from '../utils/fold-accents.js';
+import { escapeRe } from '../utils/escape-re.js';
 
 /* A short word (two letters or fewer) or a stop word matches only itself, as the
    engine now searches it (search audit 2026-09-27): "ye" marked "Yet", "me" marked
@@ -815,7 +816,7 @@ function foldedSpans(text, terms, typed) {
   // a number may be written with its thousands commas ("144000" marks "144,000"), a word with a hyphen ("bethel" marks "Beth-el")
   const hyphened = HYPHENED.test(text);
   const escape = (/** @type {string} */ t) => (/^\d{4,}$/.test(t) ? t.replace(/\B(?=(?:\d{3})+$)/g, ',?')
-    : hyphened && /^[a-z]{4,}$/.test(t) ? t.split('').join('-?') : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'));
+    : hyphened && /^[a-z]{4,}$/.test(t) ? t.split('').join('-?') : escapeRe(t).replace(/\s+/g, '\\s+'));
   const longerFirst = (/** @type {string} */ a, /** @type {string} */ b) => b.length - a.length;
   // a hit starts a word and runs to its end: "love" marks "loves" whole, never "Be-love-d";
   // a short word or a stop word marks only itself ("ye", never "Yet"; "who", never "whom")

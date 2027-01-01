@@ -71,6 +71,7 @@ import {
 import { loadKept, saveKept, KEPT_INDEX, clearCached, dataSignature } from './cache.js';
 import { bibleFor, isTranslationLoaded } from '../data/translations.js';
 import { messagesIn } from './bytes.js';
+import { escapeRe } from '../utils/escape-re.js';
 import { onIdle } from '../utils/on-idle.js';
 import { foldAccents } from '../utils/fold-accents.js';
 import { whenLineFree } from '../utils/opening.js';
@@ -2350,12 +2351,11 @@ function reprintSecond(out, terms, idOf, allowed) {
   let slot = 1;
   if (toks.length >= 5) {
     const runs = toks.length <= REPRINT_RUN ? [toks] : [0, (toks.length - REPRINT_RUN) >> 1, toks.length - REPRINT_RUN].map((i) => toks.slice(i, i + REPRINT_RUN));
-    const esc = (/** @type {string} */ t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     /* search200 audit n217 (s07.6): this scan cost 1.29 ms a search on a desktop over the open tri and hunt queries
        (20 ms at most), up to 200 long texts and three patterns each. A word edge looked behind for, not matched, lets
        the pattern start on its first letter (about a third less a text), and a text stops being read once the patterns
        left cannot carry it past the best so far. The same text comes up. */
-    const res = runs.map((run) => new RegExp('(?<![a-z0-9])' + run.map(esc).join('[^a-z0-9]+') + '(?![a-z0-9])', 'i'));
+    const res = runs.map((run) => new RegExp('(?<![a-z0-9])' + run.map(escapeRe).join('[^a-z0-9]+') + '(?![a-z0-9])', 'i'));
     let best = 0;
     let most = 0;
     for (let r = 1; r < Math.min(out.length, REPRINT_REACH) && most < res.length; r++) {

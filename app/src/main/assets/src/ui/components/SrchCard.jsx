@@ -10,6 +10,7 @@ import { chapterHeading } from '../../utils/chapter-heading.js';
 import { placeName } from '../../utils/reading-order.js';
 import { recall, remember, docKey } from './srch-memory.js';
 import { formsToMark } from '../../utils/marked-forms.js';
+import { cutAtWord } from '../../utils/cut-at-word.js';
 import { snippetText, markSpans } from './SrchSnippet.jsx';
 import { UiIcon } from './UiIcon.jsx';
 import { ListGroup, ListRow } from './UiParts.jsx';
@@ -32,13 +33,8 @@ export const PLACE_UNIT = {
   'bible-study': 'chapter',
 };
 
-/* A heading badge longer than `max` is cut at the last space at or before it, not mid-word (search200 audit 252);
-   one word longer than `max` is cut in it. Pure. */
-export function cutAtWord(/** @type {string} */ s, /** @type {number} */ max) {
-  if (s.length <= max) return s;
-  const sp = s.lastIndexOf(' ', max);
-  return s.slice(0, sp > 0 ? sp : max).replace(/[\s,;:·-]+$/u, '') + '…';
-}
+/** A heading on a card, cut at a word past 40 letters. */
+const headingLine = (/** @type {string} */ s) => { const head = cutAtWord(s, 40); return head === s ? s : head + '…'; };
 
 /* The collection a reprint is filed in ("Answers Only God Can Give"), from the screen's grouping globals; the kind's
    badge label when they are absent. */
@@ -339,7 +335,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const story = doc.kind === 'passage';   // a Bible story found whole (search/passages.js): it quotes its opening, where it opens
   const isVerse = doc.kind === 'verse' || story;
   const edition = other ? translationLabel(other.edition) : isVerse && doc.bookId === 'matthew' ? 'Study Bible' : doc.translation && doc.translation !== 'nkjv' ? wordsOf(translationLabel(doc.translation), doc.bookId, doc.chapterNum, doc.verseNum, doc.quotedTo || doc.verseNum, doc.translation) : '';
-  const metaLine = [edition, isVerse && doc.heading ? cutAtWord(chapterHeading(doc.bookId, doc.chapterNum, doc.heading), 40) : '', locLine, entry.dated || '', entry.known || ''].filter(Boolean).join(' · ');
+  const metaLine = [edition, isVerse && doc.heading ? headingLine(chapterHeading(doc.bookId, doc.chapterNum, doc.heading)) : '', locLine, entry.dated || '', entry.known || ''].filter(Boolean).join(' · ');
   const own = cardBody(doc);
   const titled = own.titled;
   const body = other ? other.text : own.body;
