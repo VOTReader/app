@@ -1,532 +1,436 @@
-# window.__ Bridges — Registry
+# Bridges: the `window.__*` names
 
-Imperative escape hatches between the esbuild bundles (b: stores and hooks,
-c: the renderer, d: the screens, sheets and `App()` from `src/app.jsx`), the
-inline scripts left in `index.html`, and the Kotlin host. The bundles are
-separate IIFEs, so module state does not cross between them; a bridge does.
-A bridge is a property on `window` whose name starts with `__` (and the
-back press's `handleAndroidBack`), set by one side and consumed by the other.
+The bundles b (stores and hooks), c (the renderer) and d (screens, sheets and `App()`) are separate IIFEs and share
+no module state; `index.html`'s inline scripts and the Kotlin shell stand outside all three. Where one of them needs
+something of another, it is a property on `window` whose name begins with `__` (and the back press's
+`handleAndroidBack`). This file says what each takes, gives back, when it is there, and why it exists. Who calls it:
+`grep -rn __name app/src/main/assets/src`.
 
-**Why this file exists.** The compiler checks a bridge's name and
-nothing else. `npm run typecheck` refuses a `window.__x` read that
-nothing sets: the generated `interface Window` in
-`tools/globals.generated.d.ts` names every property the page, the
-Kotlin host or a tool puts on `window` and has no index signature, so
-`window.__gohome` for `window.__goHome` fails the commit. (A read
-through a cast, `/** @type {any} */ (window)`, or in a `@ts-nocheck`
-file is not checked.) What a bridge takes, returns and when it is
-bound is written only here — without this inventory, the next session
-that adds or removes a bridge has no way to verify both sides match.
+**Rules.**
 
-**Discipline.** When you add a bridge, add an entry here. When you
-remove one, delete the entry. When you rename one, update both
-ends *and* this file in the same commit. Grep this file by name
-before touching either side. `tools/structure.mjs` (`npm run check`)
-fails when Kotlin calls a page function the page never defines.
-
-**Format.** One subsection per bridge. The **Setter** line is the
-authoritative file/line where the assignment happens; **Cleanup**
-is the restore-form (or "none" if it's a stable lifetime); **Consumers**
-lists every place that reads/calls it. Line numbers drift; the file is
-what the gate checks.
+- A bridge that is added, renamed or removed changes here in the same commit.
+- Check before you call (`typeof window.__x === 'function'`): most are there only while something is mounted.
+- Clean up, and only your own: `if (window.__x === mine) window.__x = null`. A newcomer's effect may run before the
+  old one's cleanup.
+- State that several bundles' copies of one module must share goes through `sharedState` (`__votShared`), not
+  through a new name.
+- **Headings are read by tools.** `tools/gen-eslint-globals.py` puts each `###` heading's name into the types, where
+  a name nothing sets fails the typecheck (`window.__gohome` for `window.__goHome`); `npm run check -- structure`
+  fails when Kotlin calls a function the page never defines. Paths are from `app/src/main/assets/`.
 
 ---
 
-## 1. Sheet orchestration (10 — seven in `src/hooks/use-sheet-orchestration.js`, three in `src/hooks/use-link-picker-orchestration.js`)
+## 1. Sheets
 
-These are all `useEffect`-bound, all cleaned up via `delete window.__X`,
-all assigned exactly once each in their hook. `useSheetOrchestration` calls
-`useLinkPickerOrchestration`, and each hook's header comment enumerates its
-own bridges — this section mirrors them for greppability.
+Set by `use-sheet-orchestration.js` and `use-link-picker-orchestration.js` while App is mounted, and deleted with
+it. They let a tap in text that React does not own (the renderer's marks and icons) open a sheet of App's.
 
 ### `__openNote`
-- **Setter:** `src/hooks/use-sheet-orchestration.js:133` — `() => { window.__openNote = openNoteSheet; return () => { delete window.__openNote; }; }`
-- **Cleanup:** `delete window.__openNote` on hook teardown
-- **Consumers:** `renderer/annotation-engine.jsx:280,579` (tap on a note icon), `ui/sheets/SelectionToolbar.jsx:647,671` (tap on a note icon or a note mark), `ui/screens/HighlightsScreen.jsx` (⋯ on a highlight that holds a note)
-
-### `__openLinkPickerForTarget`
-- **Setter:** `src/hooks/use-link-picker-orchestration.js:114`
-- **Cleanup:** `delete window.__openLinkPickerForTarget` on teardown (:117)
-- **Consumers:** `utils/journal-link-picker.js:8,12` (calls it), `ui/sheets/JournalInsertSheet.jsx:48,49` (checks it before Insert > card/excerpt link)
-
-### `__openLinkSidebar`
-- **Setter:** `src/hooks/use-link-picker-orchestration.js:121` — `delete` on cleanup
-- **Consumers:** `renderer/dom-links.js:167` (inline link-icon tap)
+- **Setter:** `src/hooks/use-sheet-orchestration.js`. `(groupId, startInEditMode, freshGroup)` opens the note of a
+  group of marks.
 
 ### `__showAnnChip`
-- **Setter:** `src/hooks/use-sheet-orchestration.js:134` — `delete` on cleanup
-- **Consumers:** `ui/sheets/SelectionToolbar.jsx:676` (tap on a highlight/underline/squiggle mark that has no note), `ui/screens/HighlightsScreen.jsx` (⋯ on its row)
+- **Setter:** `src/hooks/use-sheet-orchestration.js`. `(x, y, hlKey, groupId)`: the menu of a mark that has no note.
 
 ### `__showMultiNote`
-- **Setter:** `src/hooks/use-sheet-orchestration.js:135` — `delete` on cleanup
-- **Consumers:** `renderer/annotation-engine.jsx:279,577` (a merged note icon over more than one group), `ui/sheets/SelectionToolbar.jsx:646,670` (a merged icon, or overlapping note marks under the tap)
+- **Setter:** `src/hooks/use-sheet-orchestration.js`. `(groupIds, x, y)`: which note, where one icon or one tap
+  stands for several.
 
 ### `__openBookmarkPopover`
-- **Setter:** `src/hooks/use-sheet-orchestration.js:136` — `delete` on cleanup
-- **Signature:** `(id)`, any record of the page's bookmark (BookmarkStore.get)
-- **Consumers:** `ui/components/ChapterBookmarkBtn.jsx` (a tap on the lit ribbon, and the plan bar's Bookmark options)
+- **Setter:** `src/hooks/use-sheet-orchestration.js`. `(id)`: any record of the page's bookmark
+  (`BookmarkStore.get`).
 
 ### `__bookmarkEdit`
-- **Setter:** `src/hooks/use-sheet-orchestration.js:153` — has a follow-up call at :226 on the same hook
-- **Consumers:** `ui/sheets/BookmarkPopover.jsx` (Edit)
+- **Setter:** `src/hooks/use-sheet-orchestration.js`. `(bookmarkId)` opens the bookmark's name for editing.
 
----
+### `__openLinkPickerForTarget`
+- **Setter:** `src/hooks/use-link-picker-orchestration.js`. Opens the link sheet and hands what was picked to the
+  caller; through `utils/journal-link-picker.js`.
 
-## 2. Sheets and Android Back: the modal registry (no window slot)
-
-Retired 2026-12-02 (hooks-1): the `window.__closeSheet` slot, where each
-sheet saved the previous closer and put its own. Every sheet that used it
-was already in the modal registry (`hooks/use-modal-registry.js`), either
-by its own `useModalRegistry` call (PlayerSheet, SelectSheet, ActionSheet,
-ChoiceSheet, the scripture sheets in ChapterView / LetterView /
-WtlbEntryView) or through its host (`AppShellSheets.jsx`: LinkSidebar,
-LinkPicker, VersePickerScreen, LetterExcerptPickerScreen,
-BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
-
-- **Consumer:** `src/hooks/use-android-back.js` dismisses
-  `modalRegistry.peek()` (the topmost open modal) and consumes the press;
-  the web Escape dispatcher reads the same registry.
-- **Why no window slot:** there is one registry, in bundle-b, handed to
-  bundle-d as a global by `stores/_entry-b.js` (`modalRegistry`,
-  `useModalRegistry`), so Back needs no per-sheet `window` handler. A new sheet registers with `useModalRegistry({ id,
-  dismiss, active })`; nothing writes a back slot.
-
-### `__screenBack` (screen-internal back interceptor)
-- **Setter:** a screen, ONLY while Back has something to do inside it: `hooks/use-inner-back.js` (the inner pages of About, Settings, Reading plans and Notes, each a step of the browser's Back too, `noteInner`; the Garden with its bars put away), and the same effect written out in `AnswersHome.jsx` (`window.__screenBack = fn`; cleanup `if (window.__screenBack === fn) window.__screenBack = null`).
-- **Consumer:** `src/hooks/use-android-back.js` — called right after the sheet / tabs-overlay checks and BEFORE per-screen routing; returns `"true"`-path when it consumed the press, so an internal navigation level (e.g. a drilled notebook → Notebooks list) is unwound before Back leaves the screen instead of skipping out to the parent.
-- **Why a window slot:** the back router lives in bundle-b and the screen state in bundle-d; bundles don't share module state, so the interceptor rides on `window`, like `handleAndroidBack`.
-
----
-
-## 3. Navigation glue (set by `App()` in `src/app.jsx`, its `useSearch` hook, and `buildScreenRoutes` in `src/ui/screen-routes.jsx`)
-
-### `__goHome`
-- **Setter:** `src/app.jsx:552` (a mount-only effect; assigns `goHome` from useNav)
-- **Cleanup:** `delete window.__goHome` at unmount (:553)
-- **Consumers:** `ui/components/HomeBtn.jsx:9`, `ui/components/FootnoteListSection.jsx:71`
-
-### `__goSearch`
-- **Setter:** `src/hooks/use-search.js:381` (useEffect with no deps, cleanup `= null` at :383)
-- **Cleanup:** `window.__goSearch = null` on effect re-run
-- **Consumers:** `ui/sheets/SelectionToolbar.jsx:1475` (Search-selection action), `hooks/use-desktop-keyboard.js` (`/`, and Ctrl/Cmd+F where the page has nothing of its own to find in)
-- **Search switched off** (product-3): the setter leaves it `null`, so the keys find no way in.
-
-### `__searchOff`
-- **Setter:** `src/hooks/use-search.js` (the same effect as `__goSearch`): `true` while Settings' Search switch is off; cleanup sets `false`
-- **Consumers:** `ui/sheets/SelectionToolbar.jsx` (drops its Search tile)
-
-### `__songsBack`
-- **Setter:** `ui/screen-routes.jsx` (`buildScreenRoutes`, reassigned every build: the Songs screen's Back while `screen === 'audio-library-songs'`, else `null`)
-- **Cleanup:** the next build overwrites it (null off the Songs screen)
-- **Consumers:** `hooks/use-android-back.js` (the `audio-library-songs` arm: pop one Songs frame from `audioColKey`, else leave by the navOrigin; `true` when the frame was no step for the browser's Back, `songsDepth`)
-
-### `__journalEditorBack`
-- **Setter:** `ui/screen-routes.jsx` (`buildScreenRoutes`, reassigned every build: the journal editor's Back while `screen === 'journal-editor'`, else `null`; the same function is the editor's Done)
-- **Cleanup:** the next build overwrites it (null off the editor)
-- **Consumers:** `hooks/use-android-back.js` (the `journal-editor` arm: a plan day's note returns to its plan, a new entry to the Journal list, else the entry's read-only view)
-
-### `__openSongs`
-- **Setter:** `ui/screen-routes.jsx` (`buildScreenRoutes`, reassigned every build: `(frames, label) => _openSongs(frames, { screen, letterId, label })`; on the Songs screen itself the frames go on top of its stack instead, so Back returns to the list, and a frame equal to the one already on top is dropped, W2-03; an empty label names the page it was opened from, W-03)
-- **Cleanup:** none — the next build overwrites it
-- **Consumers:** `ui/components/LetterSongs.jsx` (a letter page's SONGS FROM THIS LETTER card opens a song or the letter's verbatim songs, the `sung:<key>` list; Back returns to that letter, the back pill naming it); `ui/screens/SettingsScreen.jsx` (K1: Listening → "Songs kept on this phone · Manage ›" opens the Kept list; Back returns to Settings); `ui/components/SongPlayer.jsx` (a name on the song's page opens that person's songs); `utils/audio-player.js` (K3: the offline "This song isn't on this phone" toast's "Kept songs ›" opens the Kept list)
-
-### `__openScriptureWeb`
-- **Setter:** `ui/screen-routes.jsx` (`buildScreenRoutes`, reassigned every build like `__openSongs`: `(start, opts) => boolean`). `start` is the Scripture Web's start prop (CONTRACTS.md section 8 of the w3 rebuild: `{ verse: { bookId, chapter, verse } }`, `{ book, chapter? }`, `{ letterKey }`), or `'this-letter'` for the page's own letter, entry or study chapter (`activeVolKey/activeLetter.id`, or `study:<studyId>/<studyChapterId>`; none on Hidden Manna). It writes the navHandoff slot `webStart`, makes the page the navOrigin (chaining the one there), and opens `scripture-web`; the web's route hands `webStart` to the screen as `start` while the web is up, and every build on another screen clears it, so the web opened later from the Library opens where it was. `opts.check` answers whether there is a door here without going. `opts.mine` (no start) writes the navHandoff slot `webMine` instead, so the web opens in My Web (the reader's own links); a link's id there opens it on that link's card. Returns false when there is nothing to open, and for a letter while the web's panel has no letter mode (`ui/scripture-web/use-web-selection.js` `PANEL_MODES.letter`, false until the panel stream lands it), so the letter door stays hidden rather than open the web at its old place
-- **Cleanup:** none — the next build overwrites it
-- **Consumers:** `ui/sheets/SelectionToolbar.jsx` ("Scriptures it quotes" on a letter, entry or study chapter; a verse's door is "See it in the Scripture Web", under its related verses in `ui/sheets/VerseSheet.jsx`); `utils/web-doors.js` (the note card's "Scripture Web", its reference read by `utils/scripture-web/ref-parse.js` `webStartOfRef`); `ui/sheets/LinkSidebar.jsx` ("Links here": each link's My Web, `(null, { mine: true })`); `hooks/use-shared-passage-link.js` (a link with `&web=`)
-
----
-
-## 4. Reading-state bridges
-
-### `__hlDomV`
-- **Setter:** `markedWordsDrawn()` in `src/renderer/mark-keys.js`, for keyed words drawn after their page: an Answers
-  topic, when its body's keyed paragraphs mount (the sidecar landed, or 300 ms passed) and again when they are replaced
-  decorated or folded (`AnswersTopic.jsx`, `WtlbEntryView.jsx`); Matthew's study notes, when their view changes or a
-  verse's notes open (`ChapterView.jsx`); and `src/hooks/use-from-letter-stack.js`, for a link to a passage of the page the
-  reader is on. It bumps the counter, then dispatches a `vot-hl-dom` event on window.
-- **Cleanup:** none (a monotonic counter)
-- **Consumers:** `src/hooks/use-dom-annotation-sync.js` (useSyncExternalStore on the event; the counter
-  joins the pass's load signals, so the reader's marks are painted on the new paragraphs, and a jump waiting
-  for its mark is made)
-
-### `__activeNoteGroup`
-- **Setter:** `src/hooks/use-dom-annotation-sync.js:306` — rewritten whenever `noteSheetTarget` changes, mirrors its `groupId`
-- **Cleanup:** none (always reflects current state — nulled when no sheet open)
-- **Consumers:** `renderer/annotation-engine.jsx:682` (`applyActiveNoteState` lights the open note's marks and icon)
-
-### `__onReadingComplete`
-- **Setter:** `src/hooks/useMarkAsRead.js:72` — useEffect while the active reading
-  view's `markAsReadEnabled` holds (inert peek clones pass `enabled=false` and
-  never claim it); cleaned to `null` on unmount.
-- **Cleanup:** `window.__onReadingComplete = null`
-- **Consumers:** `src/hooks/use-read-tracker.js` — the read DETECTOR (2026-08-03;
-  the old ScreenLayout scroll≥90% trigger is deleted). The bridge doubles as the
-  detector's ARM flag (`:211` — a screen with no bridge costs one property check
-  per 500 ms) and the completion sink (`:268` — fired ONCE per screen visit with
-  `{ words, activeMs, coverage }`; `useReadProgress.markRead` turns that payload
-  into the count-valued readItems increment + the ReadingStatsStore record).
-
-### `__readTrackerMeta`
-- **Setter:** `src/hooks/useMarkAsRead.js:77` — set alongside `__onReadingComplete`
-  to `{ key: readTrackKey, read }` (the SAME `v1:<bid>:<cid>` key `markRead` writes, so
-  a completion's ReadingStatsStore record clears exactly the frontier this visit
-  accumulated; `read`: he has read the page before, so its end standing on the screen
-  begins no new reading); nulled with the bridge at `:78`.
-- **Cleanup:** `window.__readTrackerMeta = null`
-- **Consumers:** `src/hooks/use-read-tracker.js:163,215` — snapshotted into a
-  local on first armed sweep (cleanup ordering: the view's effect cleanup may
-  null the global before the tracker's cleanup flushes the final frontier).
-
-### `__readClaimed`
-- **Setter:** `src/hooks/useMarkAsRead.js` (`useReadProgress`): the read key of the page on screen, once a mark made
-  by hand (`markRead` with no payload) or a recording heard to its end (`credit`) has finished it (`claimVisit`); its
-  `unmarkRead` nulls it.
-  `src/utils/plan-mode.js` (`saidNotRead`): the key of the page on screen when the reader says it is not read ("Undo"
-  beside "Read", or its check in a plan taken off), so the read detector does not mark it again on this visit.
-- **Cleanup:** `window.__readClaimed = null`, by the read tracker when its visit ends
-- **Consumers:** `src/hooks/use-read-tracker.js` (`flushProgress`): while the claim names this visit's key no frontier
-  is written, so the page's way out does not put "48% read" back over a letter just marked as read (2026-12-27).
-
-### `__votListenFrom`
-- **Setter:** `src/ui/components/ReadAlongHighlight.jsx` (the "LISTEN FROM HERE" effect) — the live
-  (non-inert) read-along pane, while its host offers a recording (`onListen`), sets
-  `{ has(hlKey), start(hlKey, offset, play) }` (Listen from here 2026-09-22). No `hlKey`: from the first block on
-  screen; `play` starts the recording in place of the host's Listen, and `false` from it means it was refused.
-- **Cleanup:** identity-guarded: nulled on unmount only if it is still this pane's entry.
-- **Consumers:** `src/utils/listen-from.js` (`pane()`), which `src/ui/sheets/SelectionToolbar.jsx` uses
-  for the selection toolbar's "Listen from here" button and `src/ui/components/PlanMode.jsx` for "Listen from here to
-  the end of the day".
-
-(`__onDwellCommit` — DELETED 2026-08-03. It had no callers since the 07-19
-position-is-immediate change. The identity-guarded-cleanup pattern it pioneered
-lives on in `__flushPersistState` below.)
-
----
-
-## 5. Pending-after-nav data slots
-
-These are not function handlers — they're one-shot data fields a navigation
-writes just before a screen change, for the destination view to read on mount.
-
-**Migrated to `navHandoff` (D2 — see `src/utils/nav-handoff.js`, the canonical
-registry).** The five live one-shot slots — `pendingHighlight`,
-`pendingScrollHlKey`, `pendingSearchQuery`, `pendingOpenNote`, `notesReturnCtx`
-— are no longer raw `window.__*` properties. They go through the typed
-`navHandoff.set / take / peek / clear` API; that module's header documents each
-slot's shape, writer, and reader, so this file no longer hand-tracks them (the
-old per-slot line numbers had drifted). The backing store is a window-held Map
-(`window.__navHandoffSlots`) so writers in bundle-b and readers in bundle-d
-share it. (`__pendingLinkExcerpt` was removed in D2 — write-only dead code.)
-
----
-
-## 6. Android-bridge handlers (Kotlin → JS callbacks)
-
-Set by the JS side BEFORE invoking a Kotlin bridge that fires a
-callback. The Kotlin side calls `webView.evaluateJavascript("window.__foo(...)")`.
-
-### `__onNativeRecordingComplete`
-- **Setter:** `src/ui/sheets/JournalRecordingSheet.jsx` — set on recording-sheet mount
-- **Cleanup:** `delete window.__onNativeRecordingComplete` on save/cancel
-- **Consumer:** `MainActivity.kt`'s `postNativeComplete()` (called when native MediaRecorder finishes)
-
-### `__onMicPermissionResult`
-- **Setter:** `src/ui/sheets/JournalRecordingSheet.jsx` — set during permission flow (`src/utils/platform-bridge.js` names it as its callback)
-- **Cleanup:** `delete` on every exit path
-- **Consumer:** `MainActivity.kt`'s `micPermissionLauncher` / `micPrepLauncher` (permission grant result); on the web `platform-bridge.js` itself,
-  with the browser's name for what went wrong as a second argument (`NotAllowedError`, `NotFoundError`, `NotReadableError`)
-
----
-
-## 7. Sheet-internal handlers
+### `__openLinkSidebar`
+- **Setter:** `src/hooks/use-link-picker-orchestration.js`. The links of a passage, from a tap on its icon.
 
 ### `__hideSelectionToolbar`
-- **Setter:** `src/ui/sheets/SelectionToolbar.jsx` — useEffect, cleaned to `null`
-- **Cleanup:** `window.__hideSelectionToolbar = null`
-- **Consumers:** `src/hooks/use-sheet-orchestration.js` — called by the auto-dismiss-on-nav-change effect
+- **Setter:** `src/ui/sheets/SelectionToolbar.jsx`. Called when the page changes.
+
+### `__activeNoteGroup`
+- **Setter:** `src/hooks/use-dom-annotation-sync.js`. The `groupId` of the note that is open, else null; the
+  renderer lights its marks.
+
+### `__hlDomV`
+- **Setter:** `src/renderer/mark-keys.js` (`markedWordsDrawn()`). A counter that only grows, with a `vot-hl-dom`
+  event: keyed words were drawn **after** their page (an Answers topic's body, Matthew's study notes, a link into
+  the page he is on), so the marks are painted once more and a jump that waited for its mark is made.
 
 ---
 
-## 8. Data shadows (read-only after init)
+## 2. Back
 
-### `__ALL_BOOKS`
-- **Setter:** `index.html:1458` — `window.__ALL_BOOKS = ALL_BOOKS`
-- **Cleanup:** none — stable for the page lifetime
-- **Consumer:** `src/data/scripture-resolution.js:96` (parseScriptureRef cross-cluster reference)
+A sheet needs no bridge here: it registers with `useModalRegistry({ id, dismiss, active })`, and Back and Escape
+dismiss the topmost (ARCHITECTURE.md, "Navigation").
 
-### `__NAV_INDEX`
-- **Setter:** `src/utils/nav-index.js:181` — cached build, lazy-init on first call to `buildNavIndex`
-- **Cleanup:** none — cache for the page lifetime
-- **Consumer:** `src/utils/nav-index.js:15` (cache read)
+### `handleAndroidBack`
+- **Setter:** `src/hooks/use-android-back.js`. Kotlin calls it for the system's Back and reads its answer: `"true"`
+  when the app used the press. Escape and the browser's Back go through it too.
 
----
+### `__screenBack`
+- **Setter:** `src/hooks/use-inner-back.js`, and `src/ui/screens/AnswersHome.jsx`. `() => boolean`, **only while
+  Back has something to do inside the screen** (a drilled notebook, the Garden with its bars put away). Asked after
+  the sheets and before the screen's own way back; true when it used the press. Cleared only if it is still this
+  screen's.
 
-## 9. Instrumentation / smoke
+### `__songsBack`
+- **Setter:** `src/ui/screen-routes.jsx`, set anew at every build: the Songs screen's Back while it is on show, else
+  null. `true` when the frame it left was no step for the browser's Back.
 
-### `__votResourceErrs`
-- **Setter:** `index.html:45` — `window.__votResourceErrs = []` at startup
-- **Mutator:** an inline `addEventListener('error', ...)` that pushes failed `<script>` / `<link>` / `<img>` URLs into the array
-- **Consumer:** none now: the walks hear of a file that is not there from their own server (`tools/walk-kit.mjs`)
+### `__journalEditorBack`
+- **Setter:** `src/ui/screen-routes.jsx`, set anew at every build: the journal editor's Back (its Done too), else
+  null. A plan day's note returns to the plan, a new entry to the list, any other to its page.
 
----
-
-## 10. Latent / dead bridges
-
-### Tombstone: `__openScriptureSheet` — **RESOLVED 2026-07-12 (dead-UI sweep) — bridge removed, consumer rewired**
-- **Setter:** never existed — every reference was a `typeof window.__openScriptureSheet === 'function'` guard
-- **Consumer (rewired):** `JournalViewerScreen` — the guard made the tap on an inline journal `{{ref:Book C:V}}` gold link a silent no-op
-- **Resolution (2026-07-12):** the open action item on this bridge was settled by removing the bridge path, not by wiring a setter. Journals have no per-entry scriptures dict to feed a sheet, so `onScriptureRef` (`src/ui/screens/JournalViewerScreen.jsx` ~:550) now navigates straight to the verse instead: `parseRefStr` → `findBook` → `onNavigateToLink({type:'bible', bookId, chapter, verse[, verseEnd]})`, firing `window.__loadBibleCorpus()` with a 40×250ms retry when the lazy Bible corpus isn't resolvable yet. Verified 2026-07-22: no setter and no guarded consumer remain in `src/` — the name survives only in a historical comment at that callsite. Entry kept as a tombstone so those surviving references stay greppable; no live bridge.
+### `__historyReady`
+- **Setter:** `src/hooks/use-history-sync.js`. True once the first screen is in the browser's history; before that
+  nothing is pushed.
 
 ---
 
-## 11. Persistence / export
+## 3. Going somewhere
 
-### `__flushPersistState`
-- **Setter:** `src/hooks/use-persisted-state.js` (mount effect, contract 5) — `window.__flushPersistState = flush`, the SAME flush used by the visibilitychange/pagehide/beforeunload/unmount listeners.
-- **Cleanup:** `if (window.__flushPersistState === flush) window.__flushPersistState = null` on hook teardown (only clears if still mine — the identity-guarded-cleanup pattern).
-- **Consumer:** `src/ui/screens/SettingsScreen.jsx` (`_exportV3Web` / `_exportV3Android`) — guarded `if (typeof window.__flushPersistState === 'function') window.__flushPersistState();` immediately before `buildV3Manifest(...)`.
-- **Why it exists (U1 + persist-debounce race):** the v3/v2 export reads vot-state STRAIGHT FROM IDB after a `whenSaved()` barrier, but a union still inside the 250 ms persist debounce window has not initiated a `StateStore.set`, so the barrier cannot cover it — a change made within 250 ms of tapping Export would be missing from the ONLY backup. Flushing synchronously first lets the existing barrier await the flushed write. A window bridge (not a module import) because bundle-b (hook) and bundle-d (SettingsScreen) are separate esbuild IIFEs — module-scope registrations do not cross the boundary (same rationale as `navHandoff`). No-op when nothing is pending; clears the pending timer so no duplicate trailing write follows.
+Those of `src/ui/screen-routes.jsx` are set anew at every build, so they close over the current page, and need no
+clean-up. Each makes the page on show the way back.
 
-### `__persistPatches`
-- **Setter:** `src/hooks/use-scroll-memory.js` (Effect 2, mounted once) — `(window.__persistPatches ||= {}).scroll = livePatch`: a function that folds the reader's place, still only in the hook's ref, into a union's active tab (only while uncommitted, only for the tab the hook last rendered, never with the tabs overview open). The object is a registry keyed by name; any hook may add its own key.
-- **Cleanup:** `if (patches.scroll === livePatch) delete patches.scroll` on unmount (identity-guarded).
-- **Consumer:** `src/hooks/use-persisted-state.js` `withRegisteredPatches` (header item 10) — applied to EVERY union written (the store write and the leave record), never to `latestRef`, so the next flush builds on React's own tab objects.
-- **Why it exists (heart-3, 2026-12-02):** a scroll pause no longer writes tab state (no App render per pause), so between commit points the place lives in a ref. The throttled disk write (an empty `__flushPersistState` patch, at most every 3 s while reading) and any unrelated write (a read mark, the dwell) must carry that place, not the older one in React state. A window registry, not a module export, for the same reason as `__flushPersistState`: hooks reach it across bundles.
+### `__goHome`
+- **Setter:** `src/app.jsx`. Deleted when App goes.
 
----
+### `__goSearch`
+- **Setter:** `src/hooks/use-search.js`. Opens Search, with words if given. **Null while Search is switched off in
+  Settings**, so the keys find no way in.
 
-## 12. Lazy corpus/screen bundle loaders (data-shadow pattern, mirrors §8)
+### `__searchOff`
+- **Setter:** `src/hooks/use-search.js`. True while Search is switched off: the toolbar drops its tile.
 
-`index.html`'s dynamic-import IIFEs install one `{corpus, load}` pair per lazy
-chunk on `window`; every consumer checks `typeof window.__xCorpus !== 'undefined'`
-before touching it (undefined until the chunk resolves) and calls
-`__loadXCorpus()` to kick the fetch. No cleanup — page-lifetime globals, same
-lifetime rule as §8.
+### `__openSongs`
+- **Setter:** `src/ui/screen-routes.jsx`. `(frames, label)`. On the Songs screen itself the frames go on top of its
+  own stack, and one equal to the topmost is dropped. An empty label names the page it came from.
 
-- `__votCorpus` / `__loadVotCorpus` — `index.html:268-269`. Consumers:
-  `screen-routes.jsx`, `use-navigate-to-link.js`, `use-surprise.js`,
-  `progress-stats.js`, `search/engine.js` (init loads every corpus before it builds the index),
-  `scripture-web/use-personal-web.js` (My Web rebuilds its Volumes rail on the version), and
-  every VOT-rendering `*Home.jsx`/`*Screen.jsx`.
-- `__matthewCorpus` / `__loadMatthewCorpus` — `index.html:265-266`. Consumers:
-  `screen-routes.jsx`, `use-navigate-to-link.js`, `use-surprise.js`,
-  `ScripturesHome.jsx`, `StudiesHome.jsx`, `MyProgressScreen.jsx`, `search/engine.js`.
-- `__bibleCorpus` / `__loadBibleCorpus` — `index.html:262` (same IIFE).
-  Consumers: `screen-routes.jsx`, `use-lazy-bundles.js`,
-  `use-dom-annotation-sync.js`, `ScripturesHome.jsx`, `SettingsScreen.jsx`,
-  `MyProgressScreen.jsx`, `search/engine.js`.
-- `__votOtherCorpus` — an array of `./`-relative paths. Written only by the line the service worker appends to
-  another build's corpus file (`service-worker.js` `otherBuildCopy`), so it runs as that file's last line. Readers:
-  `search/cache.js` (an index built from such a file is never kept) and `index.html`'s `__makeLazyLoader` (a new mark
-  during a load means another build's copy ran to its end, so it counts as run although a global this build names
-  may be missing; sweep v009).
-- The four screen loaders `__screensE`..`__screensH` / `__loadScreensE`..`H` were retired on 2026-10-13 (lz1):
-  their screens ship in bundle-d. The service worker answers an old page's request for a retired
-  `bundle-[e-h].js` with a one-time reload onto the new build.
-- `__loadBibleSync(<key>)` — per-edition audio-sync loader, called from each
-  `data/bible-sync-*.js` header the first time that edition's recording
-  plays. A function bridge only, not a data shadow.
-
-## 13. Known gaps (swept 2026-09-22, not yet at this file's usual depth)
-
-A registry sweep this pass (grep `window\.__` across `src/` + `index.html`,
-non-test) found bridges outside the sections above. Listed here — setter
-location only — so this file stays honest about what it hasn't fully
-catalogued yet, rather than silently incomplete:
-
-- `__votController0`, `__votSwTookOver` — `index.html:110`, `sw-register.js:70` (service-worker takeover flag)
-- `__historyReady` — `use-history-sync.js:171` (back-nav gate)
-- `__scrollEl`, `__scrollLiftPending` — `ScreenLayout.jsx` (the column of the screen on show; a finger lifting from a scroll)
-- `__nativeTapAnnotation` — `SelectionToolbar.jsx` (Android native-tap routing: a mark's chip, a verse chosen)
-- `__votAudioListened` — `useMarkAsRead.js:243` (audio completion → read credit; a 4th argument names the plan whose Listen it was heard in); `hooks/use-one-read-mark.js` puts itself in front of it, so a letter that stands twice counts in both places
-- `__votMediaCommand` — `audio-player.js:416` (system transport taps back in)
-- `__votUpdateToastResume` — `audio-player.js:2774`, `update-toast.js` (SW-update prompt resume ordering)
-- `__onTrimMemory` — `stores/_entry-b.js:307` (Android memory-pressure signal)
-- `__onExportComplete` — `copy-share.js`, `notes-export.js`; `__onV3ExportReady`, `__onV3ImportReady` — `backup-flow.js` (export/import completion callbacks; JsEvent ExportComplete / V3ExportReady / V3ImportReady)
-- `__NAV_INDEX_SIG` — `nav-index.js:217` (cache-invalidation sibling of `__NAV_INDEX`, §8)
-- `__votNativeMemoRecovery` — `native-memo-recovery.js:25` (MED 4: the served memos a recording sheet is taking in, and the boot recovery's run, shared by the module's two bundled copies, b and d)
-
-Next docs pass: give each the full Setter/Cleanup/Consumers treatment used above.
-
-## 14. Shared module state (1 — owned by `src/utils/shared-state.js`)
-
-### `__turnPage`
-- **Setter:** `src/utils/page-turn.js` (bundle-d, at load): `turnPage('next' | 'prev')`, the one way a page turns. True when a page turned.
-- **Cleanup:** none (page lifetime).
-- **Consumers:** the hooks of bundle-b that move the reader on (`use-desktop-keyboard.js`, `use-audio-follow.js`); bundle-d imports the function.
-
-### `__openInPlace`
-- **Setter:** `src/utils/page-turn.js` (bundle-d, at load): `openInPlace(nav)` brings the reader to the page these nav fields show, in place: by a turn when it is the page beside this one, else at once, the way back carried along. True when it moved.
-- **Cleanup:** none (page lifetime).
-- **Consumers:** `use-audio-follow.js` (bundle-b): the page turns with the recording.
-
-### `__votShared`
-- **Setter:** `src/utils/shared-state.js` — `sharedState(name, make)` creates `window.__votShared` (a null-prototype object) on first call and `window.__votShared[name] = make()` once per name.
-- **Cleanup:** none (page lifetime; a reload starts fresh, as module state did). In tests, `vitest.setup.js` drops it on every `vi.resetModules()`, so a re-imported module starts fresh as before.
-- **Consumers:** every copy of a module that holds state and is bundled into two bundles (b and d build separate esbuild entries, so each carries its own copy): `utils/toast.js` (`toast`: timers, onHide, stacking order), `utils/answers-from-search.js` (`answers-from-search`: the words Search carried to Answers), `utils/diagnostic-log.js` (`diagnostic-log`: the buffer Export JSON reads; d's copy comes in through idb-chunks for thumb-store). `tools/check-bundle-state.js` refuses any other module-scope state in a module shared across b/c/d.
-
----
-
-## 14. Registered 2026-11-26 (heart-7 + arch-10)
-
-Live, and listed by name only: line numbers drift with every commit.
-
-### Kotlin → page entry points
-
-The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && window.__x(…)`, so a name the page never defines is a silent no-op) or `callWithResult`. `tools/kt-events-check.mjs` proves each one has a receiver in the page. `handleAndroidBack` (the back press, `src/hooks/use-android-back.js`) and the section 6 callbacks are the others.
-
-### `__onNativeRecordingPaused`
-- **Setter:** `src/ui/sheets/JournalRecordingSheet.jsx` — set while a memo records; the phone paused it as the app left the screen (sweep W14), so the sheet shows Paused and Resume carries on
-- **Called by:** NativeAudioRecorder / MainActivity via JsBridge.callOptional (JsEvent.NativeRecordingPaused); on the web `utils/platform-bridge.js`, when the browser mutes the microphone (a call, the lock)
-
-### `__votOfflineAudio`
-- **Setter:** `src/utils/offline-audio.js` — `_install()`: one JSON event from OfflineAudioStore (queued, progress, done, failed, removed, sizes…), mirrored into the downloads store
-- **Called by:** OfflineAudioStore via JsBridge.callOptional; `utils/offline-audio-web.js` reuses the receiver on the web (JsEvent.OfflineAudio)
-
-### `__votNativeAudio`
-- **Setter:** `src/utils/native-audio.js` — the native player's events (m3: state, tick, transition, error), turned into the events an `<audio>` would fire
-- **Called by:** NativeAudioController via JsBridge.callOptional (JsEvent.NativeAudio)
-
-### `__votPlanReminderOpen`
-- **Setter:** `src/utils/plan-reminder.js` — a reading-plan reminder tapped while the page runs (rp-s1); a cold start reads AppInterface.planReminderOpened instead
-- **Called by:** MainActivity via JsBridge.callOptional (JsEvent.PlanReminderOpen)
-
-### `__votOpenSharedPassage`
-- **Setter:** `src/hooks/use-shared-passage-link.js` — `installSharedPassageHook`: opens a shared passage link in the running page; returns false when it cannot, so Kotlin reloads instead
-- **Called by:** SharedLink.openInPageJs, evaluated by MainActivity.callWithResult (callWithResult)
-
-### Page globals
-
-### `__lent`
-- **Setter:** `tools/esbuild-lent.mjs`, at the end of bundle-b (build:b): one object with the names bundle-d uses of the modules its list `LENT` holds
-- **Cleanup:** none (stable for the page's life)
-- **Consumers:** `dist/bundle-d.js`, as it starts: build:d turns its imports of those modules into reads of this, so each stands once in the app. Never read it by hand: import the module.
-
-### `__votFirst`
-- **Setter:** `index.html`'s head — only for a `?p=` link on a first visit by the web: `{ key, page }`, `page` a promise of `first/<kind>/<id>.json` (`{ html }`, written at the deploy by `tools/first-words.mjs`) or null
-- **Consumers:** `index.html`'s opening script, which shows it over the app until the app stands on the same words
-
-### `__votAsk`, `__votPage`
-- **Setter:** `index.html`'s head, from the address: `__votAsk` is what a page's own name asks for (`?page=the-wide-path#3`), as a link's `?` does; `__votPage` (`the-wide-path#3`) is the page the address named where the page was loaded again
-- **Consumers:** `src/utils/opening.js` (`askedFor`), `src/hooks/use-page-address.js`: it turns `__votAsk` into a passage's ask, empties it once the app stands on it, and reads `__votPage` once
-
-### `__votHush`, the event `vot:names`
-- **Setter:** `index.html`'s last script: true for the moment Cloudflare's beacon runs, with the app's own address in place of the page's; the event says it is over
-- **Consumers:** `src/hooks/use-page-address.js` writes no name meanwhile
-
-### `__cfBeacon`
-- **Setter:** Cloudflare's own script; `index.html`'s last script sets it to null once the visit is counted, so nothing is sent as he leaves
-- **Consumers:** Cloudflare's script
-
-### `__votOpening`
-- **Setter:** `index.html` — only where the address asks for something (`?p=`, `?songs=`, `?garden=`, `?plan=`, or a page by its name): the page over the app until it stands on what is asked for. `{ el, kind: 'p' | 'songs' | 'garden' | 'plan' | 'page', after: [], words, held, moved, said, wait(), say(text, button, onTap, under), close() }`; `el` is null once it has gone; `said` is what went wrong, said again under words that come after it; `words` is the column of the page `__votFirst` brought, once it shows, `held`/`moved` the reader's finger on it and its last scroll
-- **Consumers:** `src/utils/opening.js` (the only reader: `openingUp`, `whenOpened`, `landOpening`, `failOpening`, `closeOpening`, `settleAddress`); `index.html`'s mount script closes it when the app did not arrive
-
-### `__finishBibleInit`
-- **Setter:** `index.html` — runs after bundle-a-bible lands (the lazy loader's finish hook): rebuilds BIBLE_BOOK_LIST and OT_BOOK_IDS
-- **Consumers:** `__makeLazyLoader` (index.html); `src/utils/nav-index.js`
-
-### `__finishVotInit`
-- **Setter:** `index.html` — runs after bundle-a-vot (and the Answers corpus) lands: links WTLB entries and prefaces, rebuilds VOT_LETTER_REGISTRY
-- **Consumers:** `__makeLazyLoader`; `src/utils/sync-loaders.js`; `src/utils/answers-links.js`; `src/ui/screen-routes.jsx`
-
-### `__answersLoader`
-- **Setter:** `src/utils/sync-loaders.js` — the Answers corpus's `{corpus, load}` pair, made once by `__makeLazyLoader` and shared by every copy of the module
-- **Consumers:** `src/utils/sync-loaders.js` itself (a second copy reuses it)
-
-### `__answersCorpus`
-- **Setter:** `src/utils/sync-loaders.js` — the Answers corpus object (loaded / error / subscribe), as §12's other corpora
-- **Consumers:** `src/hooks/use-dom-annotation-sync.js`, `src/hooks/use-lazy-bundles.js`, `src/ui/screen-routes.jsx`
-
-### `__loadAnswersCorpus`
-- **Setter:** `src/utils/sync-loaders.js` — kicks the Answers corpus load, as §12's loaders
-- **Consumers:** `src/search/engine.js`, `src/ui/screen-routes.jsx`, `src/utils/note-links.js`, `src/ui/screens/HomeScreen.jsx`, `src/ui/screens/MyProgressScreen.jsx`, `src/ui/sheets/LinkPicker.jsx`
-
-### `__answersTitles`
-- **Setter:** `src/utils/answers-links.js` — the Answers topic titles, so findEntryContext names a topic while the corpus is still unloaded
-- **Consumers:** `src/data/scripture-resolution.js` (`findEntryContext`, bundle-b)
-
-### `__freezePersistState`
-- **Setter:** `src/hooks/use-persisted-state.js` — `freeze(true)` drops any pending write before an import or Delete all replaces the stored state, `freeze(false)` lets go (contract 7; §11's sibling of `__flushPersistState`)
-- **Consumers:** `src/utils/backup-flow.js`, `src/utils/data-safety.js`
+### `__openScriptureWeb`
+- **Setter:** `src/ui/screen-routes.jsx`. `(start, opts) => boolean`. `start`:
+  `{ verse: { bookId, chapter, verse } }`, `{ book, chapter? }`, `{ letterKey }`, or `'this-letter'` for the page on
+  show. `opts.check` only asks whether there is a door; `opts.mine` (no start; `true` or a link's id) opens the
+  reader's own links. False when there is nothing to open: the caller hides its button. The hand-off is the
+  `webStart` / `webMine` slot, cleared by a build on any other screen, so the Web opened later from the Library
+  stands where it was.
 
 ### `__openAudioText`
-- **Setter:** `src/ui/screen-routes.jsx` — `(track, picked = false)`, reassigned every build: opens the text of a track with the current screen as the back pill. A look, which leaves the reader's own place where it was; `picked` true when the text was chosen there to be read (Read with music)
-- **Consumers:** `src/ui/components/AudioManagerSheet.jsx`, `src/ui/components/SongParts.jsx`, `src/ui/components/SongPlayer.jsx`, `src/ui/screens/ReadWithMusic.jsx`, `src/hooks/use-audio-follow.js`
+- **Setter:** `src/ui/screen-routes.jsx`. `(track, picked = false)`: the text of a recording. It is a look, and
+  leaves Continue reading alone, unless `picked`: the text was chosen to be read (Read with music).
 
 ### `__setBibleAudioEdition`
-- **Setter:** `src/ui/screen-routes.jsx` — sets the Bible recording edition, guarded on the registry and on bibleAudioOffered
-- **Consumers:** `src/ui/components/AudioManagerSheet.jsx`
+- **Setter:** `src/ui/screen-routes.jsx`. Chooses the recording of the Bible; only one that is offered.
 
 ### `__openDownloads`
-- **Setter:** `src/ui/screen-routes.jsx` — opens the Downloads tree at a collection or edition (downloads brief D3b); Back returns to the page it came from
-- **Consumers:** `src/ui/screens/AudioCollectionScreen.jsx`, `src/ui/screens/SettingsScreen.jsx`
+- **Setter:** `src/ui/screen-routes.jsx`. The Downloads tree, at a collection or an edition.
 
-### `__openGarden`, `__openPlan`, `__openPage`
-- **Setter:** `src/ui/screen-routes.jsx` — `(page) => boolean` opens A Return to The Garden at a page; `(value) => boolean` opens Start a reading plan with the plan and the pace of a link (`src/utils/plan-link.js` `planOfLink`); `(name) => boolean` opens a page that is not for reading by its address (`src/utils/page-names.js`). False: the app has no such page or plan
-- **Consumers:** `src/hooks/use-shared-songs-link.js` (`?garden=`, `?plan=`, `?page=`)
+### `__openGarden`
+- **Setter:** `src/ui/screen-routes.jsx`. `(page) => boolean`, for `?garden=`. False here and in the next two: the
+  app has no such thing, and the link says so.
 
-### `appWillBeReplaced`
-- **Setter:** `src/components/HydrationGate.jsx`, through bundle-b — true while an App stands that will be drawn anew once the last store is in
-- **Consumers:** `src/hooks/use-page-address.js` (bundle-d, which must not take the gate along)
+### `__openPlan`
+- **Setter:** `src/ui/screen-routes.jsx`. `(value) => boolean`, for `?plan=`: Start a reading plan, filled in from a
+  link (`planOfLink`).
 
-### `__votOpenYourData`
-- **Setter:** `src/utils/your-data-link.js` — a flag: show Settings with Your Data open on the next Settings mount; the value `'move'` opens "Move to a new phone" there too (the welcome page's "I have used VOTReader before")
-- **Consumers:** `src/utils/your-data-link.js` (`takeYourDataAsk`, read by SettingsScreen)
+### `__openPage`
+- **Setter:** `src/ui/screen-routes.jsx`. `(name) => boolean`, for `?page=`: a page that is not for reading, by its
+  address (`page-names.js`).
 
-### `__votAudioArbiter`
-- **Setter:** `src/utils/audio-player/media-session.js` — the one page-wide media arbiter (another `<audio>` playing pauses the player), installed once per page
-- **Consumers:** `src/utils/audio-player.js` (removed on retire)
+### `__turnPage`
+- **Setter:** `src/utils/page-turn.js`. `('next' | 'prev') => boolean`: **the one way a page turns**. For bundle-b's
+  hooks (the keys, the recording); bundle-d imports it.
 
-### `__votAudioPlayerRetire`
-- **Setter:** `src/utils/audio-player.js` — unhooks this copy of the player's window listeners, so a second copy of the module (a takeover) does not double them
-- **Consumers:** the next copy of `src/utils/audio-player.js`
-
-### `__votInstallSlot`
-- **Setter:** `src/utils/install-offer.js` — the deferred install prompt and its subscribers, one per page whatever copy of the module asks
-- **Consumers:** `src/utils/install-offer.js`
-
-### `__votUnasked`
-- **Setter:** `src/utils/unasked.js` — what spoke unasked this session, whether the welcome ran, which surfaces are due; one per page whatever bundle's copy of the module asks
-- **Consumers:** `src/utils/unasked.js`
-
-### `__votInstallCapture`
-- **Setter:** `src/utils/install-offer.js` — marks that beforeinstallprompt is already captured on this window
-- **Consumers:** `src/utils/install-offer.js` (`attachInstallCapture`)
-
-### `__votLibraryPageId`
-- **Setter:** `src/utils/other-tabs.js` — this page's id for the other-tabs protocol, shared by every copy of the module
-- **Consumers:** `src/utils/other-tabs.js`
-
-### `__votPageMenu`
-- **Setter:** `src/utils/page-menu.js` — the stack of page-menu item lists the mounted screens offer
-- **Consumers:** `src/utils/page-menu.js`
+### `__openInPlace`
+- **Setter:** `src/utils/page-turn.js`. `(nav) => boolean`: brings him to that page where he is, by a turn if it is
+  the next one, and carries the way back along. The page turns with the recording this way.
 
 ### `__navHandoffSlots`
-- **Setter:** `src/utils/nav-handoff.js` — the one Map behind navHandoff's one-shot slots (replaced the old `window.__x = null` hand-offs)
-- **Consumers:** `src/utils/nav-handoff.js`
-
-### `__studyMoved`
-- **Setter:** `src/utils/study-mark-moves.js`, as the Bible studies' data lands — `(key, at)` -> `[key, at]`: where character `at` of a passage stands now, by `moved` in bible-studies.js; what did not move comes back as it was
-- **Consumers:** `src/utils/scroll-place.js` (a reading place kept by an old key)
-
-### `__studyPlace`
-- **Setter:** `src/utils/study-mark-moves.js`, as the Bible studies' data lands — an endpoint whose passage has another key now, with that key and its chapter; any other endpoint as it is
-- **Consumers:** `src/hooks/use-navigate-to-link.js` (a shared link, a passage in a journal entry)
-
-### `__swCam`
-- **Setter:** `src/ui/screens/ScriptureWebScreen.jsx` — walk-only: the camera and view
-- **Consumers:** the Scripture Web walks (tools/)
+- **Setter:** `src/utils/nav-handoff.js`. The Map behind `navHandoff`, for data one screen leaves for the next.
+  Never touch it: use `navHandoff.set / take / peek / clear`, and name a new slot in that file's header.
 
 ---
 
-## Cross-references
+## 4. Reading
 
-- **Hook DAG** for App()-level hooks: the comment block at the App()
-  hook-call site in `index.html` (single source of truth for hook
-  call order). Bridges from those hooks are listed above by setter.
-- **For Android bridges in `MainActivity.kt`:** the Kotlin side has
-  a parallel list of `@JavascriptInterface` methods (the JS → Kotlin
-  direction). The `window.__on*Result` / `__on*Complete` callbacks in
-  section 6 are the return direction for those.
+### `__onReadingComplete`
+- **Setter:** `src/hooks/useMarkAsRead.js`, while the page on show can be read (never by a page beside). Called once
+  a visit by `use-read-tracker.js` with `{ words, activeMs, coverage }`. **It is also the detector's switch:** a
+  screen without it costs nothing.
+
+### `__readTrackerMeta`
+- **Setter:** `src/hooks/useMarkAsRead.js`, with the one above: `{ key, read }`. `key` is the very key the read mark
+  is written under, so finishing clears the record of how far he was; `read`: he has read it before. The tracker
+  copies it when it starts, as it may be gone when it ends.
+
+### `__readClaimed`
+- **Setter:** `src/hooks/useMarkAsRead.js` and `src/utils/plan-mode.js`. The key of the page on show once it was
+  marked by hand, heard to its end, or said not to be read: on this visit the tracker then writes no "48% read" over
+  it and does not mark it again. The tracker clears it at the end of the visit.
+
+### `__votAudioListened`
+- **Setter:** `src/hooks/useMarkAsRead.js`. `(volKey, itemId, chapter, planRun?)`: a recording was heard to its end,
+  so it counts as read; `planRun` is the plan whose Listen it was. `use-one-read-mark.js` puts itself in front, so a
+  letter that stands in two collections counts in both.
+
+### `__votListenFrom`
+- **Setter:** `src/ui/components/ReadAlongHighlight.jsx`, the live page, while there is a recording:
+  `{ has(hlKey), start(hlKey, offset, play) }`. Without a key it starts at the first block on the screen; `play`
+  replaces the host's own Listen; false: refused. Used through `utils/listen-from.js`.
+
+### `__scrollEl`
+- **Setter:** `src/ui/components/ScreenLayout.jsx`. The column of the screen on show. **Not a property of window**
+  but a `let` in `index.html`: assign and read it by its bare name.
+
+### `__scrollLiftPending`
+- **Setter:** `src/ui/components/ScreenLayout.jsx`. True for a moment after a finger lifts from a scroll, so that
+  the lift is not taken for a tap.
+
+### `__studyMoved`
+- **Setter:** `src/utils/study-mark-moves.js`, once the studies are there. `(key, at) => [key, at]`: where a
+  character of a passage stands now that the studies' text was corrected; anything else comes back as it was.
+
+### `__studyPlace`
+- **Setter:** `src/utils/study-mark-moves.js`. The same for the end of a link.
+
+---
+
+## 5. The texts
+
+Each corpus is a pair from `__makeLazyLoader`: an object (`loaded`, `error`, `subscribe`) and a function that starts
+the load, may be called again at will and returns a promise. ARCHITECTURE.md, "Lazy corpora", has the rule for
+effects that read one.
+
+### `__makeLazyLoader`
+- **Setter:** `index.html`. `(name, path, finishFn, requiredGlobals)`. The path must be a literal: the publish finds
+  the files by it.
+
+### `__bibleCorpus`
+- **Setter:** `index.html`; `__loadBibleCorpus` starts it. `src/ui/components/VerseLines.jsx` wraps that one, so
+  that the lines of the poems come along.
+
+### `__matthewCorpus`
+- **Setter:** `index.html`; `__loadMatthewCorpus` starts it.
+
+### `__votCorpus`
+- **Setter:** `index.html`; `__loadVotCorpus` starts it.
+
+### `__answersCorpus`
+- **Setter:** `src/utils/sync-loaders.js`. Answers.
+
+### `__loadAnswersCorpus`
+- **Setter:** `src/utils/sync-loaders.js`. Starts it.
+
+### `__answersLoader`
+- **Setter:** `src/utils/sync-loaders.js`. The pair itself, so that the module's second copy uses the same one.
+
+### `__answersTitles`
+- **Setter:** `src/utils/answers-links.js`. The topics' titles, so that one can be named before the corpus is there.
+
+### `__finishBibleInit`
+- **Setter:** `index.html`. Runs when the Bible has landed: the list of books and what hangs on it.
+
+### `__finishVotInit`
+- **Setter:** `index.html`. Runs when the Volumes, or Answers, have landed: links the entries and prefaces and
+  builds the register of letters again.
+
+### `__votOtherCorpus`
+- **Setter:** the line `service-worker.js` (`otherBuildCopy`) puts at the end of a corpus file of **another build**,
+  the only one at hand. Paths. `search/cache.js` keeps no index built from one; the loader counts such a file as
+  run, though a global this build asks for may be missing.
+
+### `__ALL_BOOKS`
+- **Setter:** `src/utils/active-content.js`. Every book there is, the Study Bible's Matthew among them;
+  `_allBooks()` reads it.
+
+### `__NAV_INDEX`
+- **Setter:** `src/utils/nav-index.js`. The index of places for the link sheet, built when first asked for.
+
+### `__NAV_INDEX_SIG`
+- **Setter:** `src/utils/nav-index.js`. What it was built from: another signature, another build.
+
+`__loadBibleSync` and `__loadAudioSync` (`_entry-d.js`) load the timings of a recording when it first plays.
+
+---
+
+## 6. Saving
+
+### `__flushPersistState`
+- **Setter:** `src/hooks/use-persisted-state.js`. Writes now what waits out its 250 ms. An export calls it before it
+  reads the database: a change made a moment before would otherwise be missing from the backup, and no barrier could
+  know of it. Does nothing when nothing waits.
+
+### `__persistPatches`
+- **Setter:** `src/hooks/use-scroll-memory.js` (`.scroll`); any hook may add a key of its own. Each is a function
+  that puts something not yet in React's state into **every union that is written**, never into the state itself.
+  The reading place lives in a ref while he scrolls, so that a pause does not draw the app; a save for any other
+  reason must carry it all the same.
+
+### `__freezePersistState`
+- **Setter:** `src/hooks/use-persisted-state.js`. `(true)` drops what waits and writes nothing more, before an
+  import or Delete all replaces everything; `(false)` lets go.
+
+### `__onTrimMemory`
+- **Setter:** `src/stores/_entry-b.js`. Android is short of memory: the journal's object URLs and the Garden's pages
+  are let go.
+
+---
+
+## 7. Kotlin calls the page
+
+Through `JsBridge.callOptional` (a name that is not there is silently passed over) or `callWithResult`; the names
+are in `JsEvent.kt`. Besides these, `handleAndroidBack` and `__onTrimMemory` above.
+
+### `__onExportComplete`
+- **Setter:** `src/utils/copy-share.js` and `src/utils/notes-export.js`, for one file at a time. `'ok'`, or why not.
+  Set **before** the native call, and null again when it has come.
+
+### `__onV3ExportReady`
+- **Setter:** `src/utils/backup-flow.js`. Android's picker for the backup file has answered. Set before the call,
+  null after.
+
+### `__onV3ImportReady`
+- **Setter:** `src/utils/backup-flow.js`. The same for the file to restore or to check.
+
+### `__onMicPermissionResult`
+- **Setter:** `src/ui/sheets/JournalRecordingSheet.jsx`, while it asks. On the web `platform-bridge.js` calls it,
+  with the browser's name for what went wrong as its second argument.
+
+### `__onNativeRecordingComplete`
+- **Setter:** `src/ui/sheets/JournalRecordingSheet.jsx`, while it is open. The recorded memo.
+
+### `__onNativeRecordingPaused`
+- **Setter:** `src/ui/sheets/JournalRecordingSheet.jsx`. The phone paused the memo as the app left the screen; on
+  the web, the browser muted the microphone.
+
+### `__nativeTapAnnotation`
+- **Setter:** `src/ui/sheets/SelectionToolbar.jsx`. `(x, y)` in CSS pixels: a tap on a mark, which the WebView's own
+  selection layer swallows. An icon gets its click anyway, and is passed over.
+
+### `__votMediaCommand`
+- **Setter:** `src/utils/audio-player/media-session.js`. `(command, positionMs)`: next, previous and the like from
+  the lock screen, a headset or a car. Play and pause each mean what they say, never "toggle".
+
+### `__votNativeAudio`
+- **Setter:** `src/utils/native-audio.js`. The native player's events as JSON, made into those an `<audio>` would
+  fire.
+
+### `__votOfflineAudio`
+- **Setter:** `src/utils/offline-audio.js`. One JSON event for each step of a download. `offline-audio-web.js` uses
+  the same receiver.
+
+### `__votPlanReminderOpen`
+- **Setter:** `src/utils/plan-reminder.js`. A reminder was tapped while the page runs; a cold start asks
+  `planReminderOpened` instead.
+
+### `__votOpenSharedPassage`
+- **Setter:** `src/hooks/use-shared-passage-link.js`. Opens a passage link in the running page. False: it cannot,
+  and Kotlin loads the page anew.
+
+---
+
+## 8. Opening the app
+
+### `__votOpening`
+- **Setter:** `index.html`, only when the address asks for something: the page that stands over the app until the
+  app stands on it.
+  `{ el, kind, after, words, held, moved, said, wait(), say(text, button, onTap, under), close() }`; `el` is null
+  once it is gone. Only `src/utils/opening.js` reads it.
+
+### `__votFirst`
+- **Setter:** `index.html`, for a `?p=` link on a first visit: `{ key, page }`, the words of the page
+  (`first/<kind>/<id>.json`, written at the publish by `tools/first-words.mjs`), shown before the app is there.
+
+### `__votAsk`
+- **Setter:** `index.html`. What a page's own name in the address asks for, as a link's `?` would.
+  `use-page-address.js` empties it once the app stands there.
+
+### `__votPage`
+- **Setter:** `index.html`. The page the address named when the page was **loaded again**; read once.
+
+### `__votHush`
+- **Setter:** `index.html`. True while Cloudflare's beacon runs with the app's bare address in place of the page's:
+  no name is written meanwhile. The event `vot:names` says it is over.
+
+### `__cfBeacon`
+- **Setter:** Cloudflare's script. `index.html` sets it to null once the visit is counted, so that nothing is sent
+  as he leaves.
+
+### `__votOpenYourData`
+- **Setter:** `src/utils/your-data-link.js`. The next Settings opens with Your Data; `'move'`: with "Move to a new
+  phone". Taken once.
+
+### `appWillBeReplaced`
+- **Setter:** `src/components/HydrationGate.jsx`, through bundle-b. True while an App stands that will be drawn anew
+  when the last store is in; `use-page-address.js` waits for it.
+
+---
+
+## 9. The service worker and updates
+
+### `__votController0`
+- **Setter:** `index.html`, before anything else: the worker that had the page when it opened, or null.
+  `sw-register.js` tells a first visit from an update by it.
+
+### `__votSwTookOver`
+- **Setter:** `src/utils/sw-register.js`, and the line `service-worker.js` answers an old page with. A new build has
+  taken over and the page is about to be loaded again: whoever would load or offer something waits.
+
+### `__votUpdateToastResume`
+- **Setter:** `src/utils/update-toast.js`. After such a reload the browser refused to play on: the toast about the
+  update then offers it. The two may come in either order, and it stays one toast.
+
+### `__votInstallSlot`
+- **Setter:** `src/utils/install-offer.js`. The browser's offer to install, and who waits for it; one for the page.
+
+### `__votInstallCapture`
+- **Setter:** `src/utils/install-offer.js`. That the offer is already being caught.
+
+---
+
+## 10. One for the page
+
+A module in two bundles is there twice. What must be one is kept here.
+
+### `__votShared`
+- **Setter:** `src/utils/shared-state.js`. `sharedState(name, make)` keeps `make()`'s result under the name, once
+  for the page. `tools/check-bundle-state.js` refuses any other state at the top of a module that several bundles
+  hold. `vitest.setup.js` drops it at `vi.resetModules()`.
+
+### `__lent`
+- **Setter:** `tools/esbuild-lent.mjs`, at the end of bundle-b: what bundle-d uses of the modules in its list
+  `LENT`. Never read it by hand: import the module, and the build does the rest.
+
+### `__votAudioArbiter`
+- **Setter:** `src/utils/audio-player/media-session.js`. Another `<audio>` that starts pauses the player.
+
+### `__votAudioPlayerRetire`
+- **Setter:** `src/utils/audio-player.js`. Takes this copy's listeners off the window; the next copy calls it.
+
+### `__votUnasked`
+- **Setter:** `src/utils/unasked.js`. What the app has said unasked in this session, and what is still due.
+
+### `__votLibraryPageId`
+- **Setter:** `src/utils/other-tabs.js`. This window's id among the app's other windows.
+
+### `__votPageMenu`
+- **Setter:** `src/utils/page-menu.js`. The stack of items the mounted screens offer in the page's menu.
+
+### `__votNativeMemoRecovery`
+- **Setter:** `src/utils/native-memo-recovery.js`. Which memos are being taken in just now, so that the start's
+  recovery and an open recording sheet never take the same one.
+
+---
+
+## 11. For tools
+
+### `__votResourceErrs`
+- **Setter:** `index.html`. The files that did not load. Nothing reads it now.
+
+### `__swCam`
+- **Setter:** `src/ui/screens/ScriptureWebScreen.jsx`. The Scripture Web's camera, for its walks.
