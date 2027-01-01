@@ -36,6 +36,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { chapterTitleParts } from '../../utils/study-titles.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { firstLetterWords } from '../../utils/first-letter.js';
+import { noteLoading, noteDone, noteGaveUp } from '../../utils/wait-notice.js';
 
 /** Home's cards, in their default order. */
 export const READ_TILES = Object.freeze(['volumes', 'scriptures', 'answers', 'studies', 'resume', 'web', 'garden', 'surprise']);
@@ -135,7 +136,6 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   const at = place ? progressOf(newest) : null;
   const first = nothingRead && !plan && onStartHere ? firstLetterWords() : null;
 
-  const [homeStatus, setHomeStatus] = React.useState('');
   const [moved, setMoved] = React.useState('');   // said to a screen reader alone: the eye saw the card go
 
   // Warm only the destination the reader is approaching. Offline precaching
@@ -157,17 +157,20 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
     surprisePending.current = true;
     setSurpriseBusy(true);
     setMoved('');
-    setHomeStatus('Finding something to read…');
+    const wait = setTimeout(() => noteLoading('Finding something to read…'), 300);   // at once when all is here
     const w = /** @type {any} */ (window);
     try {
       await Promise.all([
         w.__loadVotCorpus, w.__loadBibleCorpus, w.__loadMatthewCorpus,
         typeof loadBibleStudies === 'function' ? loadBibleStudies : null,
       ].filter((load) => typeof load === 'function').map((load) => load()));
-      if (mounted.current) { setHomeStatus(''); onSurprise(); }
+      noteDone();
+      if (mounted.current) onSurprise();
     } catch (_e) {
-      if (mounted.current) setHomeStatus('Couldn’t open a reading. Check your connection, then tap Surprise me again.');
+      noteDone();
+      if (mounted.current) noteGaveUp('Couldn’t open a reading. Check your connection.', { retry: openSurprise });
     } finally {
+      clearTimeout(wait);
       surprisePending.current = false;
       if (mounted.current) setSurpriseBusy(false);
     }
@@ -199,7 +202,6 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   const saveOrder = (next, id, up) => {
     if (typeof HomeOrderStore !== 'undefined') HomeOrderStore.set(next);
     setOrder(next);
-    setHomeStatus('');
     setMoved(CARDS[id].name + ' moved ' + (up ? 'up.' : 'down.'));
   };
   // The cards on the page change places among themselves; one that is not there today keeps its own.
@@ -260,7 +262,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
           })}
           <HomeOrder cards={shown.map((id) => ({ id, name: CARDS[id].name }))} onMove={(i, up) => { const next = swapShown(order, shown, i, up); if (next) saveOrder(next, shown[i], up); }} />
         </div>
-        <p className={homeStatus ? 'home-status' : 'sr-only'} role="status">{homeStatus || moved}</p>
+        <p className="sr-only" role="status">{moved}</p>
       </div>
     </ScreenLayout>
   );

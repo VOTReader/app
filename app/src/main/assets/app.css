@@ -3260,7 +3260,6 @@
     /* Fix list #12: two equal columns cut 'Scripture Web' onto two lines at text 1; each pill now takes its words' width
        and grows, and when both no longer fit (large text) each takes a full row. */
     /* Explore's two buttons are the secondary button: surface fill, primary text, gold icon */
-    .root-screen .home-status { max-width: none; }
     /* the grouped list: one card per group; a row is a thin gold icon, the name and one line under it, an optional value, at
        most one state mark, a menu or a chevron */
     .ui-group { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
@@ -3821,7 +3820,6 @@
     .vot-large-text .prg-tile { display: flex; flex-direction: row; align-items: baseline; gap: 0 10px; }
     .vot-large-text .prg-tile b { flex: none; }
     .vot-large-text .prg-tile span { flex: 1 1 0; min-width: 0; margin-top: 0; }
-    .home-status { width:100%; max-width:30rem; margin:0.5rem 0 0; color:var(--cream-muted); font-family:var(--font-ui); font-size:var(--fs-14); }
     /* homeOrnIn — removed (unused) */
     /* ── TWO-COLUMN GENRE GRID ── */
     /* Two columns while two tiles can still hold readable text, one column once the
