@@ -545,13 +545,31 @@ describe('where Back goes', () => {
       return e;
     }
 
-    it('routes Escape to the back handler with the suppress handshake and consumes it', () => {
-      const props = baseProps({ screen: 'settings' });
-      renderHook(() => useAndroidBack(props));
-      const e = press();
+    it('a page stays; the Garden, which fills the window, is left with the suppress handshake', () => {
+      const props = baseProps({ screen: 'settings', goGardenBack: vi.fn() });
+      const { rerender } = renderHook((p) => useAndroidBack(p), { initialProps: props });
+      expect(press().defaultPrevented).toBe(false);
+      expect(suppress).not.toHaveBeenCalled();
+      expect(props.goNavOrigin).not.toHaveBeenCalled();
+      rerender({ ...props, screen: 'garden-view' });
+      expect(press().defaultPrevented).toBe(true);
       expect(suppress).toHaveBeenCalledTimes(1);
+      expect(props.goGardenBack).toHaveBeenCalledTimes(1);
+    });
+
+    it('the player beside the page closes after what lies over it, and is nothing to Back', () => {
+      const player = vi.fn(), sheet = vi.fn(), props = baseProps({ screen: 'settings' });
+      modalRegistry.register({ id: 'player', dismiss: player, beside: true });
+      modalRegistry.register({ id: 'sheet', dismiss: sheet });
+      renderHook(() => useAndroidBack(props));
+      press();
+      expect([sheet.mock.calls.length, player.mock.calls.length]).toEqual([1, 0]);
+      modalRegistry.unregister('sheet');
+      window.handleAndroidBack();
       expect(props.goNavOrigin).toHaveBeenCalledTimes(1);
-      expect(e.defaultPrevented).toBe(true);
+      expect(player).not.toHaveBeenCalled();
+      press();
+      expect(player).toHaveBeenCalledTimes(1);
     });
 
     // W42 (sweep 2026-10-13): Escape in the listening desk's typed-speed field
@@ -573,7 +591,7 @@ describe('where Back goes', () => {
     it('an open modal is dismissed alone — never dismiss-AND-navigate', () => {
       const dismiss = vi.fn();
       modalRegistry.register({ id: 'sheet', dismiss });
-      const props = baseProps({ screen: 'settings' });
+      const props = baseProps({ screen: 'garden-view' });
       renderHook(() => useAndroidBack(props));
       const e = press();
       expect(dismiss).toHaveBeenCalledTimes(1);
@@ -596,7 +614,7 @@ describe('where Back goes', () => {
       press();
       expect(suppress).not.toHaveBeenCalled();
       expect(props.goNavOrigin).not.toHaveBeenCalled();
-      expect(document.activeElement).toBe(document.body);   // the next one goes back
+      expect(document.activeElement).toBe(document.body);
       el.remove();
     });
 

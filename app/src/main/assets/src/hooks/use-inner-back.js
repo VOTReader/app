@@ -1,6 +1,6 @@
 // @ts-check
 /* use-inner-back: what Back does inside a page, before it leaves it
-   The phone's Back, the browser's and Escape ask window.__screenBack first (hooks/use-android-back.js; a sheet on top is the
+   The phone's Back and the browser's ask window.__screenBack first (hooks/use-android-back.js; a sheet on top is the
    modal registry's and closes before that): an inner page goes back to its own list, the Garden's bars come back. */
 
 import { noteInner } from './use-history-sync.js';

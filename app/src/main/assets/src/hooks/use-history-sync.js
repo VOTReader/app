@@ -4,7 +4,7 @@
    The app's own stack is the truth. An entry holds its number and nothing else ({ n }): popstate (useAndroidBack) calls
    handleAndroidBack and restores nothing from it. The number only tells Forward, which does nothing, from Back.
 
-   - suppressNextHistoryPush() before a navigation that is a Back (popstate), noteOwnBack() for Escape and the pill: the
+   - suppressNextHistoryPush() before a navigation that is a Back (popstate), noteOwnBack() for the app's own Back: the
    next run of the effect then pushes nothing, or Back would need two presses.
    - window.__historyReady, set after the first mount: Firefox fires a popstate while loading.
 
@@ -49,7 +49,7 @@ export function suppressNextHistoryPush() {
 }
 
 /**
- * For a Back that is not the browser's (the pill, Escape): its entry is still there, so the effect steps back over it.
+ * For a Back that is not the browser's (the pill, the bar's): its entry is still there, so the effect steps back over it.
  * @returns {void}
  */
 export function noteOwnBack() {

@@ -1,6 +1,6 @@
 /* useAndroidBack: the one Back router. window.handleAndroidBack is called by MainActivity at every Back, by a page's
-   own Back button, and here by Escape and the browser's Back. It answers the string "true" (used) or "false" (leave the
-   app).
+   own Back button, and here by the browser's Back (by Escape only where a picture fills the window, see below). It
+   answers the string "true" (used) or "false" (leave the app).
 
    In this order:
    1. an open sheet (the modal registry): close the topmost
@@ -33,7 +33,7 @@ import {
 } from './use-history-sync.js';
 
 /**
- * For Escape and popstate: its "true" or "false"; "false" when it is not there; "error" when it threw, with the
+ * For popstate and Escape: its "true" or "false"; "false" when it is not there; "error" when it threw, with the
  * suppress flag cleared, or the next step would push no entry.
  * @returns {string}
  */
@@ -69,6 +69,9 @@ const BACK_BY_SCREEN = {
   'bible-study-index': 'studies',
   'answers-group': 'answers', 'answers-media': 'answers', 'answers-saved': 'answers',
 };
+
+/* What fills the window, and Escape leaves. */
+const FILLS_WINDOW = new Set(['garden-view', 'plan-garden', 'scripture-web']);
 
 /**
  * @param {Record<string, any>} args  where the reader is and came from, and the setters and moves the router uses
@@ -177,8 +180,9 @@ export function useAndroidBack({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- wired once: every value is read through a ref at the press, the setters are stable, and the nav helpers close over stable setters and refs only
   }, []);
 
-  /* Escape on the web. No sheet listens for it itself, so one press does one thing, in this order: a composition or a
-     control that took the key; fullscreen; an open sheet; a field being typed in; else Back. */
+  /* Escape on the web closes and never leaves a page: one press too many would lose the reader's place. No sheet
+     listens for it itself, so one press does one thing, in this order: a composition or a control that took the key;
+     fullscreen; an open sheet; a field being typed in; the player beside the page; a picture that fills the window. */
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     if (PlatformBridge.isAndroid) return;  // U14: Android handles back via the OS button, not Escape (via the bridge, not a direct AndroidBridge probe).
@@ -187,7 +191,7 @@ export function useAndroidBack({
       if (e.key !== 'Escape') return;
       if (e.isComposing) return;  // IME composition cancel — browser handles.
       // W42: a control already handled this Escape (the listening desk's typed-speed
-      // field cancels its typing; a sheet that closes itself) — it is not also a Back.
+      // field cancels its typing; a sheet that closes itself) — it closes nothing else.
       if (e.defaultPrevented) return;
       // The browser leaves fullscreen itself, and nothing under it closes.
       if (document.fullscreenElement) return;
@@ -195,7 +199,6 @@ export function useAndroidBack({
       if (modalRegistry.isAnyOpen()) {
         const top = modalRegistry.peek();
         if (top && typeof top.dismiss === 'function') {
-          // The sheet goes by itself: a Back as well would do two things.
           e.preventDefault();
           top.dismiss('escape');
         }
@@ -214,23 +217,20 @@ export function useAndroidBack({
         return;
       }
 
+      const beside = modalRegistry.beside();
+      if (beside) { e.preventDefault(); beside.dismiss('escape'); return; }
+
+      if (!FILLS_WINDOW.has(screenRef.current)) return;
       // Back, with the same suppress and clear as popstate; its history entry goes too.
       noteOwnBack();
       const result = runBackRouter();
       if (result === 'error') return;   // runBackRouter cleared the flag; nothing moved
-      if (result === 'false') {
-        // At the root nothing moved: clear the flag. Escape leaves nothing there, and says nothing.
-        clearSuppressNextHistoryPush();
-      } else {
-        // result === 'true' — navigation happened. preventDefault
-        // because we consumed the Escape press.
-        e.preventDefault();
-      }
+      if (result === 'false') clearSuppressNextHistoryPush(); else e.preventDefault();
     }
 
     document.addEventListener('keydown', onKeyDown);
     return () => { document.removeEventListener('keydown', onKeyDown); };
-  }, []);
+  }, [screenRef]);
 
   /* The browser's Back: one entry is used by now. The flag is set before the router runs, or a Back would take two
      presses. Forward is a popstate too and does nothing (noteHistoryPop). At the root the first press puts an entry
