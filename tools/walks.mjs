@@ -34,8 +34,7 @@ export const WALKS = [
   { id: 'tour', secs: 105, run: 'e2e-tour.mjs --part tour', proves: '"Show me around" rings what it names and leaves nothing behind' },
   { id: 'tour-tasks', secs: 90, run: 'e2e-tour.mjs --part tasks', proves: 'the same for every task of "What you can do"' },
   // a reader's data and place
-  { id: 'storage-brim', secs: 140, run: 'e2e-storage-full.mjs --part brim', proves: 'a full disk loses nothing quietly' },
-  { id: 'storage-refused', secs: 175, run: 'e2e-storage-full.mjs --part refused', proves: 'a save the browser refuses is told, and kept once it can be' },
+  { id: 'storage', secs: 15, run: 'e2e-storage-full.mjs', proves: 'a save the phone will not take is told, stays, is in a backup, and is kept once it can be' },
   { id: 'restore', secs: 21, run: 'e2e-restore-fresh.mjs', proves: 'a backup comes back on a clean device' },
   { id: 'annotations', secs: 14, run: 'e2e-annotations-persist.mjs', proves: 'highlights and notes outlive a reload' },
   { id: 'undo', secs: 63, run: 'e2e-undo-deletes.mjs', proves: 'Undo puts a deleted list back for good' },
