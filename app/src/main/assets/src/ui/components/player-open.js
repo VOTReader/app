@@ -22,6 +22,9 @@ export function onFullPlayerRequest(fn) {
   return () => { listeners.delete(fn); };
 }
 
+/** Where the sleep timer and Up next are, as both searches say it. */
+export const IN_PLAYER = 'In the player, while something plays';
+
 /** What the player says while it waits for the connection (audio-player/wait.js). */
 export const WAITING_LINE = 'Waiting for a connection';
 

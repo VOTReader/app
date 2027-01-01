@@ -31,7 +31,7 @@ FIND
   a line, as any Bible here words it  Search "for god loved the world so much"              search/other-bibles.js, search/other-tongues.js
   a letter by its date                Search "March 28, 2005", "newest letter"              search/letter-dates.js, search-answer
   a Hebrew or Greek word's verses     Search "G25", "hesed"; "142 times" under the word     search/original-word.js, OriginalWords
-  a place of the app                  Search "downloads"                                    search-places
+  a place of the app, a setting       Search "downloads", "translation", "sleep timer"      search-places
   your own notes and marks            Search › Your notes and marks                         search-yours, SrchYours
   only the Bible, one kind, in order  Search › Bible, Volumes                               SearchScreen
   only the book or Volume open now    from its page: Search › the tab with its name         SearchScreen, search-model

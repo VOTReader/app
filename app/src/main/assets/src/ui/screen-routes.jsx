@@ -24,6 +24,7 @@ import { setAutoDownloads } from '../utils/auto-download.js';
 import { MATTHEW_STUDY, placeOfKey, studyTitles } from '../utils/reading-order.js';
 import { STUDY_BIBLE_VOL, bibleAudioEdition, bibleAudioOffered, recordedBookId, resolveBibleAudio } from '../utils/audio-track.js';
 import { textKeyOf } from './components/AudioShelf.jsx';
+import { requestFullPlayer } from './components/player-open.js';
 import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop, songsDepth } from '../utils/songs-route.js';
 import { AnswersHome, resetAnswersLanding, openAnswersLandingFromSearch, openAnswersLandingWith } from './screens/AnswersHome.jsx';
 import { answersFromSearch, setAnswersFromSearch } from '../utils/answers-from-search.js';
@@ -617,12 +618,15 @@ export function buildScreenRoutes({
   };
   /** The Garden's pictures over the page `origin`, where their Back returns (app.jsx goGardenBack). */
   const _toGarden = (/** @type {any} */ origin) => { setNavOrigin({ ...origin, garden: true, returnOrigin: navOrigin || null }); handleVolumeSelect('garden'); };
+  /** The open player, over the page he is on; with nothing in it yet, Listen. */
+  const _openPlayer = () => { if (AudioPlayer.getState().status === 'idle' || !requestFullPlayer()) setScreen('audio-library'); };
   /**
    * A page of the app named in Search: its Back returns to the results, a letter list by the way-back stack, any other
    * by the origin. The Bible, the Volumes and Listen go Back to Read, as ever.
    */
   const _openFromSearch = (/** @type {string} */ to, /** @type {string} */ page = '') => {
     const origin = { screen: 'search', label: 'Search', returnOrigin: navOrigin || null };
+    if (to === 'player') { _openPlayer(); return; }
     if (page) keepView(to, { open: [page], straight: page });
     if (to === SONGS_SCREEN) { _openSongs([{ k: 'hub', q: '' }], { screen: 'search' }); return; }
     if (to === 'matthew-idx') { handleSearchSelect({ __direct: true, ref: { kind: 'ref-book', bookId: 'matthew', study: true } }); return; }
@@ -1007,6 +1011,7 @@ export function buildScreenRoutes({
         onOpenPlans={goReadingPlans}
         onOpenGarden={() => _toGarden({ screen: 'settings' })}
         onOpenYours={() => _goFrom({ screen: 'settings' }, 'library')}
+        onOpenPlayer={_openPlayer} onHome={goHome}
         onOpenProgress={navOrigin && navOrigin.screen === 'my-progress' ? null : () => { _goFrom({ screen: 'settings' }, 'my-progress'); }}
         history={readHistory}
         onOpenItem={(bid, cid) => { const row = visitOf(placeOfKey(bid + ':' + cid)); if (row) _openHistoryEntry({ ...row, next: true }); }}

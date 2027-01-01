@@ -31,7 +31,7 @@ const G = {
   ScreenLayout: ({ children }) => children, useStorageInfo: () => ({ status: 'ready', persisted: true }), formatBytes: String, showToast() {},
   measureUserData: async () => ({ total: 0, structured: 0, media: 0, mediaCount: 0 }), recordUserDataSample: async () => [], StorageHealth: { getPlatform: () => 'other' },
   buildProgressGroups: () => [{ id: 'gospels', label: 'Gospels', genres: [{ label: 'All', books: [{ id: 'john', label: 'John', total: 21 }, { id: 'mark', label: 'Mark', total: 16 }] }] }], countReadFor: (items, id) => Object.keys(items).filter((k) => k.startsWith('v1:' + id + ':')).length, READ_VERSION_ID: 'v1',
-  TRANSLATION_OPTIONS: [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }], ARROW_LAYOUT_OPTIONS: [{ id: 'split', label: 'Split' }], GARDEN_TIERS: [{ id: 'balanced', label: 'Balanced' }], GARDEN_DEFAULT_TIER: 'balanced', AudioLibraryStore: { ...nothing, saved: () => [] },
+  TRANSLATION_OPTIONS: [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }, { id: 'kjv', label: 'KJV', desc: 'King James Version' }], ARROW_LAYOUT_OPTIONS: [{ id: 'split', label: 'Split' }], GARDEN_TIERS: [{ id: 'balanced', label: 'Balanced' }], GARDEN_DEFAULT_TIER: 'balanced', AudioLibraryStore: { ...nothing, saved: () => [] },
   PlatformBridge: { isAndroid: false, getCrashLog: () => '[]' },
 };
 const on = vi.fn();
@@ -77,6 +77,19 @@ it('every switch, list and slider sets its own setting at the first tap, and no 
   }
   expect(set.length).toBeGreaterThan(30);
   expect(new Set(set).size).toBe(set.length);
+});
+
+it('each page of Settings is found by its own name, and Back from it brings the typed words again', () => {
+  show();
+  const field = () => document.querySelector('#settings-find-input');
+  for (const [name, id] of [['Appearance', 'appearance'], ['Listening', 'listening'], ['Auto-scroll', 'autoscroll'], ['Sharing', 'share'], ['Your data', 'data']]) {
+    fireEvent.change(field(), { target: { value: name.toLowerCase() } });
+    const row = [...document.querySelectorAll('button.ws2-nav')].find((b) => b.querySelector('.settings-row-label').textContent === name);
+    fireEvent.click(row);
+    expect([name, document.querySelector('.settings-section.is-screen').dataset.settingsGroup, field()]).toEqual([name, id, null]);
+    act(() => { window.__screenBack(); });
+    expect(field().value).toBe(name.toLowerCase());
+  }
 });
 
 describe('a backup picked to restore', () => {

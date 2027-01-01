@@ -120,7 +120,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const tab = searchScope && here ? 'here' : settings.searchCorpus || 'all';
   const side = /** @type {''|'scriptures'|'volumes'} */ (tab === 'all' ? '' : tab === 'here' && here ? here.side : tab);
   const places = React.useMemo(() => SEARCH_PLACES.filter((p) => (p.go !== 'history' || settings.historyEnabled !== false) && (!side || !p.side || p.side === side)), [settings.historyEnabled, side]);
-  const { suggestions, suggestOpen, activeSug, closeSuggest, reopen, settle, boxProps } = useSuggestions(run, { query, side, places, inputRef, closed: (!!resumed || !!cameBack) && !keptList.open,
+  const offered = React.useMemo(() => places.filter((p) => p.names), [places]);
+  const { suggestions, suggestOpen, activeSug, closeSuggest, reopen, settle, boxProps } = useSuggestions(run, { query, side, places: offered, inputRef, closed: (!!resumed || !!cameBack) && !keptList.open,
     root: screenRef, onPick: (s) => pickSuggestion(s), onEnter: () => { recordSearch(); setEntered(qTrim); }, onEscape: () => (query ? clearQuery() : onBack()) });
 
   /* An update's reload waits for the keys to rest (utils/update-hold.js): a word half typed would go with the page. The search
@@ -218,9 +219,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   React.useEffect(() => { if (state.memo) remember(state.memo, 'list', { sort: sortMode, kind, open: suggestOpen }); }, [state.memo, sortMode, kind, suggestOpen]);
   const bookOrder = sortMode === 'canonical' && tab !== 'all';
 
-  /* A PAGE OF THE APP NAMED WHOLE ("volume 3", "bookmarks") is offered over the results once the list that offers it as it
-     is typed has closed. */
-  const place = suggestOpen ? null : placeNamed(qTrim, places);
+  /* A PAGE OF THE APP NAMED WHOLE ("volume 3", "bookmarks") is offered over the results, unless the open list above them
+     offers it. */
+  const named = placeNamed(qTrim, places);
+  const place = named && suggestOpen && suggestions.some((/** @type {any} */ s) => s.kind === 'place' && s.label === named.label) ? null : named;
 
   /* A tab's own list: every text of it, best first or in book order, ten at a time. The Volumes narrow further by the kind of
   text; both sides keep to the texts that say the typed words in a row ("living water" is in 15 of the 341 texts with one of its
@@ -398,7 +400,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
           ) : null}
           place={place ? (
             <ListGroup ariaLabel="Go to" className="srch-place-named">
-              <ListRow noLead one title={place.label} value="Open" onClick={() => { if (onOpenPlace) onOpenPlace(place.go, place.page); }} />
+              <ListRow noLead one title={place.label} meta={place.where || (place.page ? 'In Settings' : undefined)} value="Open"
+                onClick={() => { if (onOpenPlace) onOpenPlace(place.go, place.page); }} />
             </ListGroup>
           ) : songFirst ? songsRow : null}
           yours={yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}>
