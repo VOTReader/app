@@ -7111,6 +7111,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on this fill reads 4.22:
 .ans-ts2 :is(.ans-sechead,.ans-head,.ans-reading .ans-alsosee,.ans-fd-truth),.ans-sheet .ans-head{flex-wrap:wrap}
 /* A section head wraps at every size: at 1.8 on 360 px "Open here · pinch to zoom" ran off the screen. */
 .ans-sechead { flex-wrap: wrap; }
+.ans-saved-page .ans-sechead { flex-wrap: nowrap; }   /* a topic's long name takes two lines beside its count, not over it */
 .ans-media-page .ans-sechead .ans-count { white-space: normal; }
 
 .ans-sheet-head + .ans-h2{margin-top:16px}
