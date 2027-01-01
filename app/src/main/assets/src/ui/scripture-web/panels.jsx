@@ -92,7 +92,7 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
         <div className="sw-guide-title" id="sw-guide-title">{about ? 'About the data' : 'How to read this web'}</div>
         <ul className="sw-guide-list">
           {about ? (
-            <Point icon="info">The threads come from <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY). The rest comes from the letters, the studies and the study notes.</Point>
+            <Point icon="info">The threads come from <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY).</Point>
           ) : mode === 'personal' ? <>
             <Point icon="book"><b>The Volumes</b> run along the top, the Bible along the bottom. Drag or pinch either one.</Point>
             <Point icon="link"><b>Gold is {words.yours}</b>: select words anywhere in the app and tap Link. The rest are {words.timothy}.</Point>
