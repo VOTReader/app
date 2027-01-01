@@ -143,7 +143,7 @@ if (!only || only === 'asked') {
     const re = new RegExp(x.e, 'i');
     const items = await shown(x.q);
     // a card opens the place it names: the pattern reads it as "luke 15"
-    const at = items.findIndex((it) => re.test(it.card ? plainBook(it.card.bookId || '') + ' ' + (it.card.chapter || '') + (it.card.verseStart ? ':' + it.card.verseStart : '') + ' ' + (it.card.label || '') : it.doc.kind !== 'passage' ? nameOf(it) : kind === 'story' ? versesIn(it.doc).find((n) => re.test(n)) || '' : ''));
+    const at = items.findIndex((it) => re.test(it.card ? plainBook(it.card.bookId || '') + ' ' + (it.card.chapter || '') + (it.card.verseStart ? ':' + it.card.verseStart : '') + ' ' + (it.card.label || '') : it.doc.kind !== 'passage' ? nameOf(it) : kind === 'story' || kind === 'typo' ? versesIn(it.doc).find((n) => re.test(n)) || '' : ''));
     return [{ part: 'asked', id: kind + i, kind, place: at < 0 ? null : at + 1, q: x.q, want: x.e, top: items.slice(0, 5).map(nameOf) }];
   });
   for (const [i, x] of ASKED.frames.topics.entries()) {

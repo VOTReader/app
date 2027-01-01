@@ -2835,7 +2835,7 @@ const asName = (q) => (/["\u201C-\u201F]/.test(q) ? '' : nameWords(q));
  */
 const everyday = (q) => (searchData().EVERYDAY || {})[asName(q)];
 /** The passage a person or a place typed by name alone is told in (search-words.json `people`). @param {string} q */
-const storyOf = (q) => (searchData().PEOPLE || {})[asName(q)] || null;
+const storyOf = (q) => (searchData().PEOPLE || {})[asName(q).replace(/^the /, '')] || null;
 /** The most words of a name on the list. */
 const EVERYDAY_LONGEST = 5;
 /**
@@ -3051,7 +3051,7 @@ function inOtherBibles(r, got, line, query, mended = false) {
   const results = withOthers(r.unquoted ? [] : r.results, found, {
     long: run.length >= LINE_LEADS && content.length > 3,
     few: run.length < 3,
-    aside: !!story && !found.some((f) => inPassage(story, ...f.place)),
+    aside: !!storyOf(query) || (!!story && !found.some((f) => inPassage(story, ...f.place))),
     words: run.length,
     telling: content.length,
     lacks,
