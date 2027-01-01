@@ -10,8 +10,9 @@
 
    More than one part of a screen can offer at once (WA6: an Answers topic
    opened from Search has "Find in this topic" and its own "Share as a card"),
-   so the slot holds a list of lists, one per offerer, in the order they
-   mounted, and the menu shows them all.
+   so the slot holds a list of lists, one per offerer, and the menu shows them
+   all, always in the same order (FIRST), whichever part of a page mounted
+   first.
 
    The lists live on globalThis: MoreMenu is in bundle-d and the screens in
    other bundles, and each bundle carries its own copy of this file. *   icon: 'find', or a UiIcon name
@@ -22,11 +23,15 @@
  *   sub: what it is set to now, small under the label · dialog: it opens a sheet
  */
 
+/** What stands first on every page, and what stands last; the rest between them, as they mounted. */
+const FIRST = ['find-in-unit', 'journal'], LAST = ['answers-card'];
+const rank = (/** @type {PageMenuItem} */ it) => (FIRST.includes(it.key) ? FIRST.indexOf(it.key) - FIRST.length : LAST.includes(it.key) ? 1 : 0);
+
 /** The items the screen on view offers, or null. @returns {PageMenuItem[] | null} */
 export function pageMenu() {
   const lists = /** @type {any} */ (globalThis).__votPageMenu;
   if (!Array.isArray(lists)) return null;
-  const items = [].concat(...lists.filter(Array.isArray));
+  const items = /** @type {PageMenuItem[]} */ ([].concat(...lists.filter(Array.isArray))).sort((a, b) => rank(a) - rank(b));
   return items.length ? items : null;
 }
 
