@@ -3585,13 +3585,13 @@
     /* ══ READING PLANS (Corbin's layout of 12-28; plan mode 12-22) ═══════════════════════════════════════════════════
        pl-* the plan pages (ui/screens/Plan*.jsx, PlansScreen.jsx, ui/components/PlanParts.jsx), pm-* reading inside a plan
        (ui/components/PlanMode.jsx). Built on the shared parts: a card is .ui-card, a list that is one thing (a day's
-       readings, the days ahead, what there is to pick) a whole .ui-group, a button .ui-btn. ── */
+       readings, the days ahead) a whole .ui-group, a button .ui-btn. ── */
     :root { --pl-frame: #000; --pl-frame-ink: #ece6db; --pl-frame-dim: #c9bfab; --pl-frame-gold: #d6b35f; --pl-frame-line: rgba(214,179,95,0.8); }
     body.light { --pl-frame: #1b2d2f; --pl-frame-ink: #f5ecdb; --pl-frame-dim: #cdc7b7; --pl-frame-gold: #dcbb6d; --pl-frame-line: rgba(134,96,31,0.55); }
     .pl-page { padding-bottom: 28px; font-family: var(--font-ui); }
     .pl-page > .ui-btn { margin-top: var(--apart); }
     .pl-page :is(ul, p) { margin: 0; padding: 0; list-style: none; }
-    .pl-page > .ui-group.is-whole + .ui-group.is-whole { margin-top: var(--apart); }
+    .pl-picks + .pl-picks { margin-top: var(--apart); }
     .pl-page .is-whole > * + *, .pl-page .pl-reads > * + * { border-top: 1px solid var(--hairline); }
     .plans-screen .ui-label-row:has(> button) .ui-link { border: 0; padding-right: 2px; }
     .pl-chev { flex: none; color: var(--accent); }
@@ -3657,7 +3657,7 @@
     .pl-part-act { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--r-field); background: none; color: var(--accent); cursor: pointer; }
     .pl-part-act:disabled { opacity: 0.3; cursor: default; }
     /* what there is to pick, and the chapters of a book or the titles of a volume */
-    .pl-pick { display: flex; align-items: stretch; }
+    .pl-pick { display: flex; align-items: stretch; overflow: hidden; }
     .pl-pick-main { flex: 1; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 58px; margin: 0; padding: 8px 8px 8px var(--card-pad); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .pl-pick-text { flex: 1; min-width: min-content; line-height: 1.3; }
     .pl-pick-name, .pl-pick-sub { display: block; overflow-wrap: break-word; }
