@@ -880,7 +880,7 @@ export var JournalNotebookStore = extendStore(
       data.list = (data.list || []).filter(function(n) { return n.id !== id; });
       this._save();
       this._bump();
-      if (!this._applyingPending && typeof JournalStore !== 'undefined') JournalStore.pruneNotebook(id);
+      if (!this._applyingPending) JournalStore.pruneNotebook(id);
     },
 
     /**

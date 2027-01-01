@@ -286,7 +286,6 @@ export var JournalHelpers = (function() {
      "+ → Excerpt" flow so the card displays the user-selected text.
      Returns { title, eyebrow, body, date, isExcerpt } or null. */
   function resolveLetterCard(volKey, letterId, excerpt) {
-    if (typeof COL_BY_KEY === 'undefined' || typeof findEntryContext !== 'function') return null;
     // 'study': a Bible study's chapter, whose study is its collection. An answer has its name before its file is here.
     var col = volKey === 'study' ? null : COL_BY_KEY.get(volKey);
     if (!col && volKey !== 'study') return null;
@@ -326,7 +325,6 @@ export var JournalHelpers = (function() {
 
   /* Resolve a bookmark-card: the record it names (refKeyToEndpoint opens that one), not the page's others too. */
   function resolveBookmarkCard(bookmarkId) {
-    if (typeof BookmarkStore === 'undefined') return null;
     var b = BookmarkStore.own(bookmarkId);
     if (!b) return null;
     var label = psalmName(b.label) || 'Bookmark';
@@ -339,7 +337,6 @@ export var JournalHelpers = (function() {
 
   /* Resolve a note-card. */
   function resolveNoteCard(noteGroupId) {
-    if (typeof NoteStore === 'undefined') return null;
     var n = NoteStore.get(noteGroupId);
     if (!n) return null;
     var anchor = normalizeExcerptDisplay(n.fullText).substring(0, 100);
@@ -362,7 +359,6 @@ export var JournalHelpers = (function() {
     if (notebookId === 'uncategorized') {
       return { title: NOT_IN_A_NOTEBOOK, eyebrow: 'Notebook', deleted: false };
     }
-    if (typeof NotebookStore === 'undefined') return null;
     var nb = NotebookStore.get(notebookId);
     if (!nb) return { title: '(Deleted notebook)', eyebrow: 'Notebook', deleted: true };
     return { title: nb.name || 'Notebook', eyebrow: 'Notebook', deleted: false };
@@ -520,7 +516,7 @@ export var JournalHelpers = (function() {
         var part = findEntryContext(letterId, 'letter');
         return part && part.studyId ? { type: 'study-letter', key: refKey, studyId: part.studyId, studyChapterId: part.studyChapterId } : null;
       }
-      var col = (typeof COL_BY_KEY !== 'undefined') ? COL_BY_KEY.get(volKey) : null;
+      var col = COL_BY_KEY.get(volKey);
       return col ? { type: col.kind === 'letter' ? 'letter' : col.kind, key: refKey, letterId: letterId, entryId: letterId, screen: col.letterScreen } : null;
     }
     if (kind === 'chapter') {
@@ -535,7 +531,7 @@ export var JournalHelpers = (function() {
       return bkmAt && b.text ? Object.assign({}, bkmAt, { text: b.text }) : bkmAt;
     }
     if (kind === 'note') {
-      var n = (typeof NoteStore !== 'undefined') ? NoteStore.get(rest) : null;
+      var n = NoteStore.get(rest);
       if (!n || typeof noteSourceNav !== 'function') return null;
       var noteAt = noteSourceNav(n);
       return noteAt && n.fullText ? Object.assign({}, noteAt, { text: n.fullText }) : noteAt;

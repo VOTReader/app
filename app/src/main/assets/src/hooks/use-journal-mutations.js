@@ -66,8 +66,7 @@ import { StorageHealth } from '../utils/storage-health.js';
 export function useJournalMutations({ setJournalEntryId, setScreen }) {
   /** @param {any[] | null} blocks what it opens with @param {(id: string) => void} open */
   const begin = (blocks, open) => {
-    if (typeof JournalStore === 'undefined') return;
-    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => begin(blocks, open)).shouldBlock) return;
+    if (StorageHealth.checkFirstDataCreation(() => begin(blocks, open)).shouldBlock) return;
     const e = JournalStore.add(blocks ? { blocks } : null);
     // Hand the new entry's id to the editor for first-save stats recording
     // (see header). The same key literal lives in JournalEditorScreen.jsx.
