@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import SHIPPED from '../../search-worth.json';
 import './search-tables.fixture.js';
-import { byWorth, isTopicWord, keepTopic, setWorth, standing, topicKey, topicVerses, topicWords, worthOf } from './worth.js';
+import { byWorth, isTopicWord, keepTopic, setWorth, standing, subjectOf, topicKey, topicVerses, topicWords, worthOf } from './worth.js';
 
 const T = { worth: { genesis: ['0a'], matthew: ['z0'], psalms: ['55'] }, topics: { worry: '1.1.1 2.1.2', 'end time': '0.1.2' } };
 /** The run's state as the stages hand it on: five texts found by the words, a letter among the verses. */
@@ -221,6 +221,8 @@ describe('the shipped table', () => {
     expect(topicVerses('cars')).not.toContain('1peter:5:7');
     expect(topicVerses('rape').slice(0, 3)).toContain('deuteronomy:22:25');
     expect(topicVerses('smoking')[0]).toBe('1corinthians:6:19');
+    expect((subjectOf('rap') || { name: '' }).name).toBe('music');
+    expect((subjectOf('coping') || { name: '' }).name).toBe('being overwhelmed');
   });
   it('counts the Bible\'s 31,102 verses, and every topic names verses in it', () => {
     const n = Object.values(SHIPPED.worth).flat().reduce((a, c) => a + c.length, 0);

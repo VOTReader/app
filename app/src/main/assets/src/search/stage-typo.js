@@ -10,7 +10,7 @@ Returns null to go on, or what the search returns when a page's turn stopped it.
 import { kjvEncode, asIndexed } from './tokenize.js';
 import { joinApostropheS } from './ranking.js';
 import { accumulate } from './stage-match.js';
-import { isTopicWord } from './worth.js';
+import { isTopicWord, subjectOf } from './worth.js';
 import { slipRank } from './near-word.js';
 
 /** Search each word nothing of its own found as its nearest spelling. @param {any} ctx */
@@ -65,8 +65,8 @@ export async function typoFallback(ctx) {
     const typed = kjvEncode(unit.term);
     // (told as he spells it: no text has the word "humour", not "humor")
     const his = typed.length === 1 && asIndexed(unit.term) === typed[0] ? unit.term : typed[0];
-    // a word readers have voted verses for is a word (worth.js), no slip of another: "insecure" is not "secure"
-    if (!heard[unit.origin] && (ctx.printed || isTopicWord(unit.term))) { absent.push(his); continue; }
+    // a word readers have voted verses for is a word (worth.js), no slip of another: "insecure" is not "secure"; so are those of a subject's name ("yom teruah")
+    if (!heard[unit.origin] && (ctx.printed || isTopicWord(unit.term) || subjectOf(ctx.wanted))) { absent.push(his); continue; }
     if (ctx.printed) continue;
     const at = line.indexOf(typed[0]);
     const near = (/** @type {((w: string) => boolean)|undefined} */ accept, /** @type {boolean} */ space = !accept) => searchCorrected(unit.term, unitOpts(unit), keyword, accept, at < 0 ? undefined : [-2, -1, 1, 2].map((k) => line[at + k] || ''), space);

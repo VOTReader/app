@@ -3229,7 +3229,7 @@ async function searchTopic(query, options) {
   let ask = free && !passage ? readAsk(plain) : null;
   const named = free ? nameSlip(plain) : null;
   const run = joinApostropheS(kjvEncode(plain));
-  if (!(options && options._slip) && !passage && !storyOf(plain) && (named || (free && run.length > 1 && run.some((w) => (searchData().ALIKE || {})[w])))) {
+  if (!(options && options._slip) && !passage && !storyOf(plain) && !subjectOf(plain) && (named || (free && run.length > 1 && run.some((w) => (searchData().ALIKE || {})[w])))) {
     await ensureReady(options);
     // (null: words too common to look for in a row)
     const texts = msIndex && (run.some((w) => !docFreq(w)) ? new Map() : runHolders(run, 2));
