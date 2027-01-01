@@ -168,8 +168,8 @@ function FinishedBar({ fin, barRef }) {
   const last = queue[queue.length - 1] || {};
   const songId = songIdOfKey(last.key);
   const n = queuePlace(queue, queue.length - 1).of;
-  // One that crossed into other collections is named by none of them.
-  const crossed = !!queue[0] && queue[0].sub !== last.sub;
+  // One that crossed into other collections is named by none of them. Songs come from many as they are.
+  const crossed = !songId && !!queue[0] && queue[0].sub !== last.sub;
   const name = fin.portion || crossed ? '' : fin.label || (n < 2 ? fin.title : '');
   const head = fin.portion ? 'Today’s listening is done' : 'Finished';
   const line = n >= 2 ? 'All ' + n + (songId ? ' songs' : ' recordings') + ' played' : name === fin.title ? '' : fin.title;

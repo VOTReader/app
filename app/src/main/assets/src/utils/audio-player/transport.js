@@ -160,7 +160,7 @@ export function next(atSeam) {
   if (_state.qi + 1 >= _state.queue.length && !round) {
     // The bar says "Finished · Volume One" with Replay for FINISHED_MS; a plan's portion "Today's listening is done".
     const last = _state.queue[_state.qi];
-    const named = (last && last.sub) || (_source && _source.label) || '';
+    const named = (last && !_isSong(last) && last.sub) || (_source && _source.label) || '';   // a list of songs by its own name
     const fin = { queue: _state.queue.slice(), source: _source, label: named, portion: !!(_source && _source.portion), title: (last && last.title) || '' };
     stop();
     _setFinished(fin);
