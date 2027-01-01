@@ -2577,6 +2577,8 @@
        colour a reader's own marks could wear. */
     :root::highlight(vot-find), .hl-each ::highlight(vot-find) { color: #ebc96f; text-decoration: underline; text-decoration-color: #c29f57; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-underline-offset: 20%; }
     :root::highlight(vot-find-current), .hl-each ::highlight(vot-find-current) { color: #0a0803; background-color: #d6b35f; text-decoration: underline; text-decoration-color: #d6b35f; text-decoration-thickness: 2px; text-underline-offset: 0.2em; text-underline-offset: 20%; }
+    /* While words are chosen its gold ground is off: chosen letters are light, and couldn't be read on it. */
+    body:not(.light):has(.sel-toolbar)::highlight(vot-find-current), .hl-each body:not(.light):has(.sel-toolbar) ::highlight(vot-find-current) { color: #ebc96f; background-color: transparent; }
     /* What search matched for a typed word: a dotted underline (= --gold-dim, literal as above). Line, style and colour
        each by its own name: Safari before 26.2 draws nothing of them in one text-decoration. */
     :root::highlight(vot-find-related), .hl-each ::highlight(vot-find-related) { text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: #c29f57; text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; text-underline-offset: 18%; }
