@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-6ef7c053d0';
+const CACHE_VERSION = 'v1.0.2-2e16f5d7c3';
 const CORPUS_VERSION = 'c103'; // c102->c103 (2027-01-01): fix(words): a Hebrew or Greek root is written as people say it: "shem", not "shame". Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = 'a1d40287c905';
+const WORKER_FINGERPRINT = 'e5ff29b31136';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -241,7 +241,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'b5548b4cd2629378a8956a28c0f50f0a25734f174a80189ceaa4d45b73e48cff',
   './dist/bundle-c.js': 'b4c582d2c7e191b13e26ba372238ad226b46659609433150fc8b9c89b29e6692',
-  './dist/bundle-d.js': 'edbec20ba6e6fe45df410a092950fa0b49832a27b3645b3e1473185109ef7584',
+  './dist/bundle-d.js': 'a512ca92f91b1a9044481756ff56037e7df109553eb24357309b17a79005eb2b',
   './dist/bundle-w.js': '6302f3d1f9b318467a0f8207295dcfc1a2c282691f2b42dee16b0f87954daeb1',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -265,8 +265,8 @@ const ASSET_INTEGRITY = {
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': '7a1a2206ad4631c19f3ead7850c9c24274b62eec965b7bc262a335b8e40d17b0',
   './search-lexicon.json': '25074024ca4f90f4f1556bd354bf9ab333ceccba20b20ab2af1c934341c8f778',
-  './search-words.json': 'ea2d21ff11a24a472d357c6d1599b836c698b8e4a518a6dc96c83655a675b0c8',
-  './search-worth.json': 'ef5859b52eb94fa637d9d1ec4c8ce8e370e0c55c6ba118ae3444f77edd3bd7a1',
+  './search-words.json': '2cff2ba79a6328db7c1368cbfd849aa622dc7e0a124b62ec8bf1817035287a30',
+  './search-worth.json': 'e0cab39f29469dce5ced8529ba34843ceddf403666ee12678d06b4915f3aebf1',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 
