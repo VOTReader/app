@@ -1,7 +1,7 @@
 /* Playback speed in 1 % steps (the owner's wish), in the player's Speed sheet:
-   AudioSpeedReadout "1.37×" in the head; a tap opens a number box (Enter or blur sets it, Esc cancels)
    chips AUDIO_PLAYBACK_RATES, one radio group
    − / + 1 % a press; held past 400 ms it repeats 12 times a second
+   "1.37×" between them; a tap opens a number box (Enter or blur sets it, Esc cancels)
    pointerdown makes the first step, so the click counts ONLY from a keyboard (event.detail 0), or a mouse would step
    twice. */
 
@@ -17,12 +17,9 @@ const PCT_MAX = Math.round(AUDIO_RATE_MAX * 100);
 /** @param {number} pct */
 const applyPct = (pct) => AudioPlayer.setPlaybackRate(Math.min(PCT_MAX, Math.max(PCT_MIN, pct)) / 100);
 
-/**
- * The rate in the Speed sheet's head; tap it to type one.
- * @param {{ rate: number }} props  the player's current rate (state.rate)
- */
-export function AudioSpeedReadout({ rate }) {
-  /** Text in the number box while it is open; null = showing the readout. */
+/** The rate between − and +; tap it to type one. @param {{ rate: number }} props  the player's current rate (state.rate) */
+function SpeedNumber({ rate }) {
+  /** Text in the number box while it is open; null = showing the rate. */
   const [typed, setTyped] = React.useState(/** @type {string | null} */ (null));
   // The box opens EMPTY with the speed as its placeholder: Chrome allows no selection in type=number, so "3.5" typed
   // into "1.5" would read "1.535".
@@ -32,34 +29,29 @@ export function AudioSpeedReadout({ rate }) {
     if (typed !== '' && Number.isFinite(n) && n > 0) applyPct(Math.round(n * 100));
     setTyped(null);
   };
-  return (
-    <strong className="audio-speed-readout">
-      {typed == null ? (
-        // lw-check-7 #4: the name carries the number (TalkBack read only the name, so the speed went unsaid).
-        <button type="button" aria-label={'Speed ' + Math.round(rate * 100) / 100 + ', tap to type a value'} onClick={() => setTyped('')}>
-          {formatAudioRate(rate)}
-        </button>
-      ) : (
-        <input
-          type="number"
-          inputMode="decimal"
-          aria-label="Playback speed"
-          min={AUDIO_RATE_MIN}
-          max={AUDIO_RATE_MAX}
-          step={0.01}
-          value={typed}
-          placeholder={String(Math.round(rate * 100) / 100)}
-          autoFocus
-          onChange={(event) => setTyped(event.target.value)}
-          onBlur={commitTyped}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') { event.preventDefault(); commitTyped(); }
-            // W42: Escape cancels the typing only, never also closes the sheet around it.
-            else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setTyped(null); }
-          }}
-        />
-      )}
-    </strong>
+  return typed == null ? (
+    // lw-check-7 #4: the name carries the number (TalkBack read only the name, so the speed went unsaid).
+    <button type="button" className="ui-stepper-value" aria-label={'Speed ' + Math.round(rate * 100) / 100 + ', tap to type a value'} onClick={() => setTyped('')}>{rate.toFixed(2) + '\u00d7'}</button>
+  ) : (
+    <input
+      type="number"
+      className="ui-stepper-value"
+      inputMode="decimal"
+      aria-label="Playback speed"
+      min={AUDIO_RATE_MIN}
+      max={AUDIO_RATE_MAX}
+      step={0.01}
+      value={typed}
+      placeholder={String(Math.round(rate * 100) / 100)}
+      autoFocus
+      onChange={(event) => setTyped(event.target.value)}
+      onBlur={commitTyped}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') { event.preventDefault(); commitTyped(); }
+        // W42: Escape cancels the typing only, never also closes the sheet around it.
+        else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setTyped(null); }
+      }}
+    />
   );
 }
 
@@ -69,7 +61,7 @@ export function AudioSpeedReadout({ rate }) {
  */
 export function AudioSpeedControl({ rate }) {
   const pct = Math.round(rate * 100);
-  // After a step a hidden status says the speed reached; the value between the buttons is aria-hidden.
+  // After a step a hidden status says the speed reached.
   const [stepped, setStepped] = React.useState(false);
   const hold = React.useRef(/** @type {{ t: any, i: any } | null} */ (null));
 
@@ -129,7 +121,7 @@ export function AudioSpeedControl({ rate }) {
         <span className="audio-speed-fine">A little slower or faster</span>
         <span className="ui-stepper">
           {stepButton(-1)}
-          <span className="ui-stepper-value" aria-hidden="true">{(pct / 100).toFixed(2) + '\u00d7'}</span>
+          <SpeedNumber rate={rate} />
           {stepButton(1)}
         </span>
       </div>

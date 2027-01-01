@@ -8,7 +8,7 @@
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
 import { displayPartLabel, queuePlace, songIdOfKey, upNextWord } from '../../utils/audio-track.js';
-import { AudioSpeedControl, AudioSpeedReadout } from './AudioSpeedControl.jsx';
+import { AudioSpeedControl } from './AudioSpeedControl.jsx';
 import { ActionSheet } from './SelectField.jsx';
 import { VoicePickSheet, voiceKind, voiceRank } from './VoicePicker.jsx';
 import { SheetHandle } from './SheetHandle.jsx';
@@ -69,7 +69,7 @@ export function PlayerSheet({ id, title, sub, aside, onClose, className = '', ch
  */
 export function SpeedSheet({ rate, onClose }) {
   return (
-    <PlayerSheet id="np-speed" title="Speed" aside={<AudioSpeedReadout rate={rate} />} onClose={onClose} className="np-speed-sheet">
+    <PlayerSheet id="np-speed" title="Speed" onClose={onClose} className="np-speed-sheet">
       <AudioSpeedControl rate={rate} />
       <p className="np-sheet-note">Songs always play at 1×.</p>
     </PlayerSheet>
@@ -119,9 +119,9 @@ export function SleepSheet({ state, noun, onClose }) {
   const [customSaid, setCustomSaid] = React.useState('');
   /** @param {number} m */
   const stepCustom = (m) => { setCustom(m); setCustomSaid(m + ' min'); };
-  /** @param {string} key a stable key (the presets render from a list) @param {string} label @param {boolean} on @param {() => void} act */
+  /** Chosen, the sheet goes: the player's button says what is set. @param {string} key a stable key (the presets render from a list) @param {string} label @param {boolean} on @param {() => void} act */
   const chip = (key, label, on, act) => (
-    <button key={key} type="button" className={on ? 'is-active ' : ''} role="switch" aria-checked={on} onClick={act}>{label}</button>
+    <button key={key} type="button" className={on ? 'is-active ' : ''} role="switch" aria-checked={on} onClick={() => { act(); onClose(); }}>{label}</button>
   );
   // Four lengths, the two ends, a time of one's own in a row, Off as one wide button.
   return (
@@ -148,7 +148,7 @@ export function SleepSheet({ state, noun, onClose }) {
         </span>
         <span className="sr-only" aria-live="polite">{customSaid}</span>
         <button type="button" className="np-custom-go" role="switch" aria-checked={customArmed && state.sleepMinutes === custom}
-          onClick={() => { AudioPlayer.setSleepTimer(custom); _ownSleepEndsAt = AudioPlayer.getState().sleepEndsAt || 0; }}>Start</button>
+          onClick={() => { AudioPlayer.setSleepTimer(custom); _ownSleepEndsAt = AudioPlayer.getState().sleepEndsAt || 0; onClose(); }}>Start</button>
       </div>
       <div className="np-grid np-sleep-off">
         {chip('off', 'Off', off, () => AudioPlayer.clearSleepTimer())}
