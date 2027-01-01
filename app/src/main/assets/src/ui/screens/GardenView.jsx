@@ -9,6 +9,7 @@ import { shareAndSay } from '../../utils/copy-share.js';
 import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { useFullscreenExit } from '../../hooks/use-fullscreen-exit.js';
 import { useInnerBack } from '../../hooks/use-inner-back.js';
+import { useMedia } from '../../hooks/use-media.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { gardenLetterAt, gardenLetters, gardenMayCrawl, gardenSizes, gardenSizesNote, gardenSmall, getGardenTier } from '../../utils/garden.js';
 
@@ -25,13 +26,6 @@ const SAY_MS = 400;
 
 /* This wide, there is room for the book as it lies open: the photograph and the words beside it (the same in app.css). */
 const WIDE = '(min-aspect-ratio: 6/5)';
-const wideNow = () => typeof window.matchMedia === 'function' && window.matchMedia(WIDE).matches;
-const onWide = (/** @type {() => void} */ cb) => {
-  if (typeof window.matchMedia !== 'function') return () => {};
-  const m = window.matchMedia(WIDE);
-  m.addEventListener('change', cb);
-  return () => m.removeEventListener('change', cb);
-};
 
 /** "Page 9", or "Pages 9 and 10". */
 const named = (/** @type {number[]} */ pages) => (pages.length > 1 ? 'Pages ' : 'Page ') + pages.join(' and ');
@@ -163,7 +157,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
      which then says where the reader is (turned). A page the app goes to itself starts the strip anew. After the last
      stands what comes next. */
   const stripRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  const two = React.useSyncExternalStore(onWide, wideNow);
+  const two = useMedia(WIDE);
   const at = two ? Math.ceil(page / 2) : page;
   const places = two ? Math.ceil(GARDEN_TOTAL / 2) : GARDEN_TOTAL;
   const [strip, setStrip] = React.useState({ base: at, two });
