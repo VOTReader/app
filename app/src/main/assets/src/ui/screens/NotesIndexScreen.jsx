@@ -115,15 +115,16 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   const setTab = (t) => { setTabState(t); try { localStorage.setItem(NOTES_TAB_KEY, t); } catch (_e) { /* the default next time */ } };
   // The notebook open (null | 'uncategorized' | <notebookId>), the words searched for and the orders. One query filters
   // All notes AND an open notebook: the box is visible in both, so a carried-over filter is never hidden state.
+  // `before`: what All notes was searched for as he went into a notebook. It stands there again when he comes out.
   const [view, setView] = useListView('notes-index', {
-    drilledNbId: /** @type {string | null} */ ((_notesRet && _notesRet.drilledNbId) || null), searchQuery: '', shelf: '', sort: keptOrder('notes'),
+    drilledNbId: /** @type {string | null} */ ((_notesRet && _notesRet.drilledNbId) || null), searchQuery: '', before: '', shelf: '', sort: keptOrder('notes'),
   }, !!(_notesRet && _notesRet.anew));
   const { drilledNbId, searchQuery } = view;
   useInnerPlace('notes-index', drilledNbId || '');
   /** @param {string} q */
   const setSearchQuery = (q) => setView({ searchQuery: q });
   /** @param {string | null} id */
-  const setDrilledNbId = (id) => setView({ drilledNbId: id, shelf: '' });
+  const setDrilledNbId = (id) => setView({ drilledNbId: id, before: searchQuery, shelf: '' });
   // "Back to <source>" pill — set when this screen was opened as a link-out
   // (e.g. a journal entry's Notebook card). Mirrors the reading screens'
   // fromLetterStack pill so every journal card returns to its source in one
@@ -274,7 +275,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   // is skipped. popDrill is the single source of that transition — used by the
   // bar's Back AND the global back router (Android hardware back / web Escape),
   // which calls window.__screenBack.
-  const popDrill = () => { setView({ drilledNbId: null, searchQuery: '', shelf: '' }); setNbSheet(null); };
+  const popDrill = () => { setView({ drilledNbId: null, searchQuery: view.before || '', shelf: '' }); setNbSheet(null); };
   const handleNavBack = () => { if (drilledNbId) { popDrill(); } else { onBack(); } };
   useInnerBack(drilledNbId ? popDrill : null);
 
