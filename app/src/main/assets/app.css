@@ -5236,8 +5236,10 @@
     .prg-days-bar.is-on { background: var(--accent); }
     .prg-days-axis { display: flex; justify-content: space-between; margin-top: var(--sp-2); font-family: var(--font-ui); font-size: var(--ts-label); color: var(--text-2); }
     .prg-row { position: relative; display: flex; flex-direction: column; padding: 12px var(--card-pad) 13px; }
+    button.prg-row { width: 100%; text-align: left; }
     .prg-row-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--sp-3); }
     .prg-row-tally { flex: 0 1 auto; min-width: 0; margin-left: auto; text-align: right; }   /* 2310: a plan's status wraps on its own line */
+    .prg-row-head > .ui-row-chev { align-self: center; margin-right: calc(-1 * var(--sp-1)); }
     .prg-row-label { min-width: 0; font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; color: var(--text-1); }
     .prg-row .ui-progress { margin-top: var(--sp-2); background: var(--surface-3); }
     .prg-fact .ui-row-title, .prg-history-row.is-one .ui-row-title { font-family: var(--font-ui); font-size: var(--ts-body); font-weight: 500; }

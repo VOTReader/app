@@ -27,6 +27,7 @@
 import { countMarks } from '../../utils/mark-kinds.js';
 import { BarAction } from '../components/RootNav.jsx';
 import { SectionLabel, ListRow, EmptyState } from '../components/UiParts.jsx';
+import { UiIcon } from '../components/UiIcon.jsx';
 import { useOpenList } from '../components/LibraryList.jsx';
 import { countOf, formatLength } from '../../utils/download-tree.js';
 import { readKind, readWords, countedReads } from '../../utils/read-kind.js';
@@ -72,7 +73,7 @@ export function _articleFor(n) {
 }
 
 export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHistory, settings, readItems, historyCount, historyEnabled, onStartReading,
-  onEnableMarkAsRead, onOpenNotes, onOpenHighlights, onOpenBookmarks, onOpenLinks, onOpenSource }) {
+  onEnableMarkAsRead, onOpenNotes, onOpenHighlights, onOpenBookmarks, onOpenLinks, onOpenJournal, onOpenSaved, onOpenPlan, onOpenSource }) {
   const openList = useOpenList();
   // The reading table and the most-annotated titles read every lazy file: rows fill in as each lands.
   useLazyCorpus('bible');
@@ -213,7 +214,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
       ? [{ label: 'Read more than once', value: readingStats.rereads.toLocaleString('en-US') }] : []),
   ];
   const journalFacts = [
-    { label: 'Entries', value: journalCount.toLocaleString('en-US') },
+    { label: 'Entries', value: journalCount.toLocaleString('en-US'), open: onOpenJournal },
     // intuit-fix #71: the reading tile above also counts days in a row; this one is the journal's
     { label: 'Days writing in a row', value: streak.toLocaleString('en-US') },
     ...(journalWords !== null ? [{ label: 'Words written', value: _fmtWords(journalWords) }] : []),
@@ -236,7 +237,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
     return [
       ...(plays === null ? [] : [{ label: 'Recordings played', value: plays.toLocaleString('en-US') }]),
       ...(done === null ? [] : [{ label: 'Heard to the end', value: done.toLocaleString('en-US') }]),
-      ...(savedCount === null ? [] : [{ label: 'Saved', value: savedCount.toLocaleString('en-US') }]),
+      ...(savedCount === null ? [] : [{ label: 'Saved', value: savedCount.toLocaleString('en-US'), open: onOpenSaved }]),
     ];
   })();
 
@@ -292,18 +293,22 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
       <div className="ui-group">{body}</div>
     </section>
   );
-  /** A progress row: the name and "1 of 727", the bar, then the words line. */
-  const barRow = (key, name, value, pct, sub) => (
-    <div key={key} className="prg-row">
-      <div className="prg-row-head">
-        <span className="prg-row-label">{name}</span>
-        <span className="sr-only">{',\u00A0'}</span>
-        <span className="ui-row-value prg-row-tally">{value}</span>
-      </div>
-      <div className="ui-progress prg-bar" aria-hidden="true"><span className="prg-bar-fill" style={{ width: pct + '%' }} /></div>
-      {sub ? <><span className="sr-only">{',\u00A0'}</span><span className="ui-row-meta prg-words-note">{sub}</span></> : null}
-    </div>
-  );
+  /** A progress row: the name and "1 of 727", the bar, then the words line. A plan's opens the plan. */
+  const barRow = (key, name, value, pct, sub, open) => {
+    const body = (
+      <>
+        <span className="prg-row-head">
+          <span className="prg-row-label">{name}</span>
+          <span className="sr-only">{',\u00A0'}</span>
+          <span className="ui-row-value prg-row-tally">{value}</span>
+          {open ? <UiIcon name="chev" className="ui-row-chev" /> : null}
+        </span>
+        <span className="ui-progress prg-bar" aria-hidden="true"><span className="prg-bar-fill" style={{ width: pct + '%' }} /></span>
+        {sub ? <><span className="sr-only">{',\u00A0'}</span><span className="ui-row-meta prg-words-note">{sub}</span></> : null}
+      </>
+    );
+    return open ? <button key={key} type="button" className="prg-row ui-row-press" data-place={key} onClick={open}>{body}</button> : <div key={key} className="prg-row">{body}</div>;
+  };
   /* product-settings-n2 (audit 11-23): the old note said nothing was recorded, but the streak dwell
      (hooks/use-reading-dwell.js) still records a day with Mark as read off. */
   /* product-5 (audit 11-23): a plan's own reading is still ticked with it off (screen-routes _markAsReadAt), and the
@@ -408,9 +413,9 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
         </>)}
 
         {planRows.length || finishedPlans.length ? section('prg-h-plans', 'Reading plans', <>
-          {planRows.map((r) => barRow(r.id, r.name, r.counts, r.pct, r.line))}
+          {planRows.map((r) => barRow(r.id, r.name, r.counts, r.pct, r.line, onOpenPlan && (() => onOpenPlan(r.id))))}
           {finishedPlans.map((r) => (
-            <ListRow key={r.id} className="prg-history-row" noLead title={runName(r)} meta={finishedLine(r)} />
+            <ListRow key={r.id} className="prg-history-row" noLead title={runName(r)} meta={finishedLine(r)} onClick={onOpenPlan && (() => onOpenPlan(r.id))} />
           ))}
         </>, planCoverage) : null}
 
