@@ -53,7 +53,7 @@ export function PlanChange({ id, run, set, as, now, edit, children }) {
         {row('breaks', 'moon', 'Breaks', set.breaks.map(breakSaid).join(', ') || 'None')}
       </ListGroup>
       <SectionLabel>What counts</SectionLabel>
-      <Segmented label="What counts" value={set.anywhere ? 'all' : 'plan'} onChange={(v) => edit((s) => ({ ...s, anywhere: v === 'all' }))} options={[{ id: 'plan', label: 'Only this plan' }, { id: 'all', label: 'All I read' }]} />
+      <Segmented label="What counts" value={set.anywhere ? 'all' : 'plan'} onChange={(v) => edit((s) => ({ ...s, anywhere: v === 'all' }))} options={[{ id: 'plan', label: 'Read in this plan' }, { id: 'all', label: 'Everything I read' }]} />
       <SectionLabel><label htmlFor="pl-name">Name</label></SectionLabel>
       <input id="pl-name" type="text" className="pl-field" autoComplete="off" maxLength={60} value={name} onChange={(e) => { const v = e.target.value; setName(v); edit((s) => ({ ...s, name: v })); }} />
       {run ? null : <><SectionLabel>Starts</SectionLabel><DateBox label="" said="Starts" value={set.start || todayKey(now)} min={todayKey(now)} onChange={(day) => edit((s) => ({ ...s, start: day > todayKey(now) ? day : '' }))} /></>}
