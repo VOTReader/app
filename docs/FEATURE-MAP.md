@@ -131,6 +131,7 @@ GET AROUND
   tabs: open, pin, name, move         the number in the bar                                 TabSwitcher, hooks/use-tabs.js
   back to where you were              ‹ · Back to …                                         BackHintPill, hooks/use-from-letter-stack.js
   another chapter, another book       a chapter's title                                     ChapterPicker
+  a long book's chapter, by number    Go to a chapter, over its list, in Read and in Listen ChapterPicker
   every page has an address           the address bar · a shared link                       utils/page-names.js, hooks/use-page-address.js
   a keyboard, a wide window           / · Ctrl+F · arrows · Escape                          hooks/use-desktop-keyboard.js, hooks/use-rail-mode.js
 
