@@ -302,7 +302,7 @@ export function BibleChapterView(props) {
 menu. */}
           {recordingTextShown && (
             <div className="hero-audio-row">
-              <div className="hero-audio-text" role="status">{translationLabel(translation)} text, to match the recording</div>
+              <div className="hero-audio-text">{translationLabel(translation)} text, to match the recording</div>
               <button type="button" className="ui-link hero-audio-own" onClick={inert ? undefined : pickOwn}>Read in {translationLabel(readerTranslation)}</button>
             </div>
           )}
