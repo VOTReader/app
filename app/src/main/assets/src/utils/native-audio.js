@@ -1,45 +1,29 @@
 // @ts-check
-/* ═══════════════════════════════════════════════════════════════════════
-   native-audio — the page's stand-in <audio> for the Android app (m3)
-   ═══════════════════════════════════════════════════════════════════════
-   In the APK the recording plays in ExoPlayer inside a Media3 media
-   service (PlaybackService.kt), not in the WebView: Android 17 mutes a
-   background app's playback unless a media foreground service is live, and
-   the WebView's <audio> lost that service at every chapter end with the
-   screen off (sf1 patched it; this cures it).
+/* The phone app's stand-in for <audio>. There the recording plays in ExoPlayer within a media service
+   (PlaybackService.kt), for Android mutes a background app without one, and the WebView lost it at every chapter's end
+   with the screen off.
 
-   audio-player.js keeps every listening rule it has (queue, sections,
-   credit, resume, sleep, repeat, songs at 1x, offline substitution) and
-   drives THIS object exactly as it drove <audio>: the same properties, the
-   same methods, the same events. Only the part of HTMLMediaElement the
-   player touches is here.
+   audio-player drives this object just as it drives <audio>: the same properties, methods and events, as far as it uses
+   them.
 
-   The seam: the player tells native which recording comes next
-   (setUpcoming); ExoPlayer moves into it with no page, so the service never
-   drops. Native reports a `transition`; this fires 'ended' for the finished
-   recording (credit, forget its place, next()), and next()'s `src = url`
-   finds native already on that url and ADOPTS it: no reload, no gap. A page
-   that slept through seams replays them from the journal on its return.
+   Between recordings: the page tells native what comes next (setUpcoming), and native goes on by itself. It reports a
+   `transition`; 'ended' is fired here for the finished one, and the player's next() sets a `src` that native plays
+   already, which is ADOPTED: no reload, no gap. A page that slept reads the missed ones from the journal.
 
-   The clock: native sends its position with every edge and once a second
-   while playing; currentTime runs on from that anchor at the playing speed
-   (for at most 1.5 s of wall time), and 'timeupdate' fires 4x a second while the page
-   is on screen, as <audio> does.
+   The clock: native sends its position at every change and once a second; currentTime runs on from there, and
+   'timeupdate' fires 4x a second while the page is on the screen.
 
-   Bridge: window.AndroidBridge.audioLoad / audioPlay / audioPause /
-   audioSeek / audioRate / audioVolume / audioUpcoming / audioRelease /
-   audioJournal, called directly (the setAudioActive pattern;
-   BridgeContractTest pins them). Events: window.__votNativeAudio(json)
-   (JsEvent.NativeAudio).
-   ═══════════════════════════════════════════════════════════════════════ */
+   window.AndroidBridge.audioLoad / audioPlay / audioPause / audioSeek / audioRate / audioVolume / audioUpcoming /
+   audioRelease / audioJournal; events through window.__votNativeAudio(json). */
 
 /** @typedef {{ title?: string, artist?: string, album?: string, art?: string, kind?: string }} NativeMeta */
 /** @typedef {{ url: string, title?: string, artist?: string, album?: string, art?: string, kind?: string, rate?: number }} NativeNext */
 /** @typedef {{ meta?: (url: string) => NativeMeta, upcoming?: () => NativeNext[] }} NativeHooks */
 
-/** How long (wall seconds) currentTime may run on past native's last word before it waits for the next. Wall time,
- *  not media time: native speaks once a wall second, so a media cap stood the clock still 0.25 s of every second at
- *  2x and left it 1.5 s behind at 3x (sweep W59). */
+/**
+ * How long currentTime runs on past native's last word, in seconds of the wall: in media time the clock would stand
+ * still at 2x.
+ */
 const MAX_EXTRAPOLATE_S = 1.5;
 /** The most of a native event's delivery time the clock makes up (a stale snapshot is not a slow bridge). */
 const MAX_LAG_MS = 1000;
@@ -71,9 +55,7 @@ function metaOf(meta) {
 }
 
 /**
- * Does this page play through the native player? In an APK whose bridge carries it, yes. The way back to the
- * WebView's <audio> (`vot.audioEngine` = 'html', m3 step e) was kept for one release after 2026-09-24 and is retired
- * with the APK's keep-alive service (audio2-2 + audio2-3, audit 2026-11-23): an old key left on a phone is ignored.
+ * In a phone app whose bridge has it, always.
  * @returns {boolean}
  */
 function nativeAudioAvailable() {
@@ -120,8 +102,8 @@ class NativeAudio extends EventTarget {
     this._upcomingSent = '';
     this._metaSent = '';
     /**
-     * What the page last asked native for (true = play, false = pause), until native's playWhenReady says it heard:
-     * events already in flight still carry the old wish and are not native's own play or pause. null = nothing asked.
+     * What the page last asked of native (true: play), until native says it heard: what is on the way still carries the
+     * old wish. Null: nothing asked.
      * @type {boolean | null}
      */
     this._expect = null;
@@ -139,8 +121,7 @@ class NativeAudio extends EventTarget {
       this._onVisibility = () => { if (document.visibilityState === 'visible') this.reconcile(); this._syncTicker(); };
       document.addEventListener('visibilitychange', this._onVisibility);
     }
-    // The page is going (a reload, an update, the renderer rebuilt): the queue's owner goes with it, so native stops,
-    // as the <audio> did. audio-player's own pagehide handler has saved the place by now (it registered first).
+    // The page goes, and the queue with it, so native stops. audio-player's own pagehide has saved the place by now.
     if (typeof window !== 'undefined' && window.addEventListener) {
       window.addEventListener('pagehide', () => { if (_live === this && this._loaded) this._release(); });
     }
@@ -175,8 +156,7 @@ class NativeAudio extends EventTarget {
     this._startMs = 0;
     this._heard = false;
     this._playing = false;
-    // What native wanted was about the recording being left: without this, the new load's first state (not yet
-    // playing) read as native's own pause, and the player filed the listener's pause mid-load (refutation M3).
+    // What native wanted was for the recording being left; else the new load's first state would read as a pause.
     this._want = false;
     this._buffering = false;
     this._expect = null;
@@ -272,8 +252,7 @@ class NativeAudio extends EventTarget {
 
   pause() {
     if (this._paused) {
-      // Paused here while native still wants to play: an end (ExoPlayer keeps playWhenReady at its end), or a
-      // replay. Tell native, or its next seek would start playback the page thinks is paused (refutation M1).
+      // At its end, or in a replay, native still wants to play: tell it, or its next seek would start it.
       if (this._loaded && this._want && this._expect !== false) { this._expect = false; nativeBridge()?.audioPause(); }
       return;
     }
@@ -349,9 +328,8 @@ class NativeAudio extends EventTarget {
     if (!e || typeof e !== 'object') return;
     if (e.type === 'transition') { this._seam({ seq: e.seq, from: e.from, url: e.url }, !!e.want); }
     const url = typeof e.url === 'string' ? e.url : '';
-    // After a load error native still holds the recording, and a headset, car or lock-screen Play prepares and plays
-    // it with no word from the page: the page follows it as native's own play, else that audio ran under a paused
-    // bar the app ignored (sweep W61). Its idle news (not playing, not on its way) wakes nothing.
+    // After a load error a Play from a headset, a car or the lock screen plays it all the same: the page follows. That
+    // it is idle wakes nothing.
     if (!this._loaded && this.error && e.type !== 'error' && url && url === this._src && e.want && (e.playing || e.buffering)) {
       this._loaded = true;
       this.error = null;
@@ -366,15 +344,10 @@ class NativeAudio extends EventTarget {
     const wasBuffering = this._buffering;
     const dur = Number(e.dur) > 0 ? Number(e.dur) / 1000 : NaN;
     const pos = Math.max(0, Number(e.pos) || 0) / 1000;
-    // A load headed past 0:00 (a resume): until native first reports a duration or a position, its 0 is the place it is
-    // on its way to. Read as the place, the bar showed 0:00 and the boot snapshot and a failed load's retry point were
-    // saved at 0 (sweep W4). A state saying "playing" is not that word (one came with no duration: refuter round 1);
-    // a duration or a position is, after which its 0 is real (a file it cannot seek in plays from its top).
+    // On the way to a place past 0:00 native's 0 is not the place, until it first reports a length or a position.
     if (dur > 0 || pos > 0) this._heard = true;
     this._pos = !this._heard && this._startMs > 0 ? this._startMs / 1000 : pos;
-    // Native read pos at e.at: the bridge took the time since then, and the clock runs on from that moment, not
-    // from this one. Anchored at arrival, it lagged native by the bridge's delay and stepped back when one event
-    // came quicker than the last (sweep n1-04).
+    // The clock runs from when native read the position (e.at), not from when it arrived.
     this._anchorAt = now() - lagMs(e);
     this._rate = Number(e.rate) > 0 ? Number(e.rate) : this._rate;
     this._buf = Math.max(0, Number(e.buf) || 0) / 1000;
@@ -382,8 +355,8 @@ class NativeAudio extends EventTarget {
     this._want = !!e.want;
     this._held = this._want && !!e.suppressed;
     this._buffering = !!e.buffering;
-    // A seek from outside the page (the lock screen, Bluetooth, a car): before the clock's jump reaches the player
-    // as a timeupdate, so a compilation does not credit the letters it skipped (sweep n1-07).
+    // A seek from the lock screen, Bluetooth or a car: told before the clock jumps, so that a compilation does not
+    // count the letters it passed over.
     if (e.type === 'seeked') this._fire('seeking');
     if (dur > 0 && dur !== this._dur) {
       const first = !(this._dur > 0);
@@ -405,13 +378,11 @@ class NativeAudio extends EventTarget {
       return;
     }
     if (this._expect !== null) {
-      // The page asked native to play or pause: events sent before native heard it still carry the old wish (a
-      // fresh load's first state, too, says "not playing" before the play arrives: refutation M3).
+      // What was sent before native heard the page carries the old wish.
       if (this._want === this._expect) this._expect = null;
     } else if (wasWant && (!this._want || (this._held && !wasHeld)) && !this._paused) {
-      // Native's own pause: audio focus lost, headphones out, the lock screen's button, or a phone call holding it
-      // silent (it still wants to play and will on its own after the call: the bar says paused meanwhile, not
-      // playing with a frozen clock; m3 N2).
+      // Another app took the sound, the headphones came out, the lock screen, or a phone call: after a call it goes on
+      // by itself, and the bar says paused meanwhile.
       this._paused = true;
       this._fire('pause');
     } else if (this._want && this._paused && !this._held && (!wasWant || wasHeld || this._playing)) {
@@ -431,10 +402,8 @@ class NativeAudio extends EventTarget {
   /* ── inside ──────────────────────────────────────────────────────── */
 
   /**
-   * One seam native crossed: `from` finished and `url` began. Fires 'ended' for `from` when this element is still on
-   * it; the player's next() then points src at `url`, which adopts native's recording. Each seam counts once, and only
-   * a seam out of the recording this element is on counts at all: one out of a recording the page already left (a
-   * late event, refutation S2) or from before this page loaded it (M2) names nothing here.
+   * `from` finished and `url` began: fires 'ended' for `from` when this element is still on it. Each counts once; one
+   * out of a recording the page has left counts for nothing.
    * @param {{ seq?: number, from?: string, url?: string, at?: number }} seam
    * @param {boolean} want native's playWhenReady now: a replay does not resume what was paused since (S5)
    */
@@ -469,9 +438,8 @@ class NativeAudio extends EventTarget {
     this._playing = false;
     this._paused = true;
     this._syncTicker();
-    // `missing`: native KNOWS the server answered (bad HTTP status: a recording gone from the release, 2004) or the
-    // file is not there (2005). <audio> cannot tell that from a DNS miss (both MediaError 4), so the player reads a 4
-    // as the network; under native it is a load failure, not a dead zone (no "No signal", no step back).
+    // `missing`: the server answered that it is gone, or the file is. <audio> cannot tell that from no signal, native
+    // can.
     const n = Number(e && e.code) || 0;
     this.error = { code: mediaErrorOf(e), missing: n === 2004 || n === 2005 };
     this._loaded = false;
@@ -517,8 +485,8 @@ class NativeAudio extends EventTarget {
 }
 
 /**
- * The MediaError code for a native error, as <audio> would give it: the file itself (not playable, HTTP 404/410, not
- * found) is SRC_NOT_SUPPORTED, a file that will not parse or decode is DECODE, the rest is the network.
+ * As <audio> would give it: the file itself is SRC_NOT_SUPPORTED, one that will not decode DECODE, the rest the
+ * network.
  * @param {any} e @returns {number}
  */
 function mediaErrorOf(e) {
@@ -537,8 +505,7 @@ function receive(json) {
 }
 
 /**
- * How long a native event took to arrive, from its `at` stamp (epoch ms, the same wall clock as Date.now()): 0 for
- * an event without one, at most MAX_LAG_MS.
+ * By its `at` (epoch ms): 0 without one, at most MAX_LAG_MS.
  * @param {any} e
  * @returns {number}
  */

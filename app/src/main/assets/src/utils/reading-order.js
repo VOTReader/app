@@ -1,43 +1,24 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   reading-order — every page there is to read, in the one order it is read
-   ═══════════════════════════════════════════════════════════════════════
-   Start at Genesis 1, press Next until there is no Next, and you have read
-   everything in the app. This file is that order, and the only place that
-   says what comes before or after a page.
+/* Every page there is to read, in the one order it is read: from Genesis 1, Next leads through everything in the app.
+   The only place that says what comes before or after a page.
 
-   Nothing in it is a list of pages. The Bible is its table of books; the rest
-   is data/reading-index.js, which the build writes from the data files
-   (tools/gen-reading-index.mjs). A letter added to its data file, or a
-   collection added to the registry, is in the order with no other edit.
+   No list of pages stands here: the Bible is its table of books, the rest data/reading-index.js, which the build writes
+   (tools/gen-reading-index.mjs). A new letter or collection is in the order without an edit here.
 
-   THE ORDER (Corbin 2026-12-21: "someone could start at Genesis and then go all the way to the end"):
-     the Bible, then the site's own order. Every index page of
-     thevolumesoftruth.com ends in "Proceed to ...", and those links are one
-     unbroken line: Volumes One to Seven, The Lord's Rebuke, Words To Live By
-     One and Two, The Blessed, the Little Flock, Timothy, The Holy Days, A
-     Return to The Garden, the Bible/Letter Studies (in their page's order,
-     the Matthew Study Bible last), then AnswersOnlyGodCanGive.com.
-     The Garden is one page of the line, its door (lead, 2026-12-22): 209
-     pictures from the internet are not something to press Next through, and
-     offline they are a wall. They stand behind the door, full screen, each
-     with its own neighbours: Back or out past the first is the door, out past
-     the last is the page after the door.
+   THE ORDER (Corbin): the Bible, then the site's own, as its pages lead on: Volumes One to Seven, The Lord's Rebuke,
+   Words To Live By One and Two, The Blessed, the Little Flock, Timothy, The Holy Days, A Return to The Garden, the
+   Bible/Letter Studies, Answers Only God Can Give. The Garden is one page of it, its door: its 209 pictures stand
+   behind that, each with its own neighbors.
 
-   A PLACE is one page a reader can be on:
-     { kind: 'bible',  bookId, chapter }       Matthew in the Bible is 'matthew-plain'
-     { kind: 'letter', col, id }               col = volKey; prefaces and Answers topics included
-     { kind: 'study',  studyId, chapterId }    'matthew-study' with a chapter NUMBER is the Matthew Study Bible
-     { kind: 'garden-door' }                   the Garden's one page in the order
-     { kind: 'garden', page }                  a picture behind the door; in no order
-     { kind: 'plan-end', runId, day }          a page plans put after a day's last reading; in no order
-     { kind: 'plan-garden', page }             a picture of the Garden as a page a plan turns to; in no order
+   A PLACE is one page:
+   { kind: 'bible', bookId, chapter } Matthew in the Bible is 'matthew-plain'
+   { kind: 'letter', col, id } col = volKey; prefaces and Answers topics too
+   { kind: 'study', studyId, chapterId } 'matthew-study' with a chapter NUMBER is the Matthew Study Bible
+   { kind: 'garden-door' } the Garden's one page
+   { kind: 'garden', page } a picture behind it; in no order
+   { kind: 'plan-end', runId, day } after a plan's last reading of a day; in no order
+   { kind: 'plan-garden', page } a picture as a page of a plan; in no order
 
-   It answers the same before and after the text files load, so a next page
-   has its name on the first frame. It never touches the text.
-
-   Pure: no React, no storage, no globals. The order is built once, on first
-   use, from constant data.
-   ═══════════════════════════════════════════════════════════════════════ */
+   It answers without the text files, so the next page has its name at once. Pure; built once, at the first use. */
 
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { READING_INDEX } from '../data/reading-index.js';
@@ -49,6 +30,7 @@ import { titleSlug } from './title-slug.js';
 import { chapterName } from './chapter-name.js';
 
 /**
+ * The Matthew Study Bible's id among the studies (use-bible-studies.js), and its read key.
  * @typedef {{ kind: 'bible', bookId: string, chapter: number }} BiblePlace
  * @typedef {{ kind: 'letter', col: string, id: string }} LetterPlace
  * @typedef {{ kind: 'study', studyId: string, chapterId: string | number }} StudyPlace
@@ -60,10 +42,10 @@ import { chapterName } from './chapter-name.js';
  *
  * The app's nav fields for a page (use-tabs.js Tab).
  * @typedef {{ screen: string, bookId: string | null, chapterNum: number | null, letterId: string | null,
- *   studyId: string | null, studyChapterId: string | null, gardenPage: number | null }} PlaceNav
+ * studyId: string | null, studyChapterId: string | null, gardenPage: number | null }} PlaceNav
  *
  * A run of the order that belongs together: a book of the Bible, a collection, a study, the Garden.
- *   part: which shelf it stands on; at: its first page's index in readingOrder(); count: its pages
+ * part: which shelf it stands on; at: its first page's index in readingOrder(); count: its pages
  * @typedef {{ id: string, part: 'bible' | 'volumes' | 'garden' | 'studies' | 'answers', label: string, at: number, count: number }} ReadingSection
  */
 
@@ -79,8 +61,7 @@ const STUDY_READ = 'bible-study-';
 
 const BOOKS = new Map(BIBLE_BOOKS.map((b) => [String(b[0]), { title: String(b[1]), chapters: Number(b[2]) }]));
 
-/** The studies in the order their page had before both overhauls (Corbin 12-22: "I want the studies listed in order how they
- *  were"), the Matthew Study Bible second. A new one, not named here yet, comes after them. */
+/** The studies in the order Corbin wants them; a new one comes after these. */
 const STUDY_ORDER = ['more-than-a-man', MATTHEW_STUDY, 'purity', 'state-of-the-dead', 'grace-and-the-law', 'lamb-of-god', 'trinity-exposed', 'odds-chart'];
 
 /** A study's row in the index: [id, title, first number, in parts, chapters]. @param {string} id */
@@ -143,8 +124,7 @@ function build(index) {
 }
 
 /**
- * The order an index gives: its sections, its places, and where each stands. The app reads the one below; a test hands in
- * an index with one more letter in it.
+ * From an index: the app's own below, or a test's.
  * @param {typeof READING_INDEX} index
  * @returns {{ sections: ReadingSection[], order: Place[], pages: Page[], at: Map<string, number> }}
  */
@@ -169,8 +149,7 @@ export function answersTitles() {
 }
 
 /**
- * Every page in reading order, Genesis 1 to the last page of Answers. The same frozen places every time, so they can be
- * compared with === and used as they are. Do not change the array: slice it.
+ * The same frozen places every time, to be compared with ===. Do not change the array.
  * @returns {Place[]}
  */
 export function readingOrder() { return built().order; }
@@ -230,11 +209,11 @@ export function pageWord(key) {
 const shelfOf = (p) => (p.kind === 'bible' ? p.bookId : p.kind === 'letter' ? p.col : p.kind === 'study' ? p.studyId : p.kind);
 
 /**
- * What the card that leads from one page to another says.
- *   label  "Next chapter", "Previous letter", "Next \xB7 Section Two" while the page stays in its book or collection;
- *          "Next book", "Next study" between two of a kind; else where it goes: "Next \xB7 Volume Two"
- *   title  the page's name; a study entered from outside it goes by the study's own name
- * The way is told, not worked out, so a list with its own order (a plan's day) says it right too.
+ * The words of the card between two pages.
+ * label "Next chapter", "Previous letter", "Next \xB7 Section Two" within a book or collection; "Next book", "Next
+ * study" between two of a kind; else "Next \xB7 Volume Two"
+ * title the page's name; for a study entered from outside, the study's
+ * The way is told, for a plan's day has an order of its own.
  * @param {'prev' | 'next'} way @param {Place} from @param {Place} to @returns {{ label: string, title: string }}
  */
 export function endName(way, from, to) {
@@ -252,8 +231,7 @@ export function endName(way, from, to) {
 }
 
 /**
- * The read record's name for a page, as isRead, markRead and a plan item have it: { bid, cid }. Null for a page nothing
- * records (the Garden, a plan's own page).
+ * { bid, cid }, as isRead, markRead and a plan's item have it. Null for a page that is not recorded.
  * @param {Place | null} place @returns {{ bid: string, cid: string | number } | null}
  */
 export function readRefOf(place) {
@@ -265,10 +243,9 @@ export function readRefOf(place) {
 }
 
 /**
- * A page's one name as a string: "genesis:17", "volume-one:chosen-by-god", "bible-study-purity:purity-ch1", "matthew:5"
- * (the study), "garden-door", "garden:12". For a page that can be read it is the read record's own key (without its "v1:") and a plan
- * item's `k`, so the three never need translating. It is NOT the key a scroll place is saved under: that one goes by
- * names of its own (utils/scroll-key.js).
+ * "genesis:17", "volume-one:chosen-by-god", "bible-study-purity:purity-ch1", "matthew:5" (the study), "garden-door",
+ * "garden:12": the read record's key without "v1:", and a plan item's `k`. NOT the key of a scroll place
+ * (utils/scroll-key.js).
  * @param {Place | null} place @returns {string | null}
  */
 export function placeKey(place) {
@@ -283,9 +260,8 @@ export function placeKey(place) {
 /** @type {Map<string, string> | null} */
 let _twins = null;
 /**
- * The letters The Holy Days gathers from the other collections, by placeKey, each to its other place and back:
- * 'holy-days:unleavened' and 'volume-three:unleavened'. The two have one title (reading-order.test.js holds this to the
- * graph's own pairs; of two letters named "Devotion" it is the later).
+ * The letters The Holy Days gathers, each to its other place and back: 'holy-days:unleavened' and
+ * 'volume-three:unleavened'. By their titles; of the two named "Devotion" it is the later.
  * @returns {Map<string, string>}
  */
 export function twinKeys() {
@@ -316,9 +292,9 @@ export function placeOfKey(key) {
 }
 
 /**
- * The page the app's nav fields show, or null when the screen is not a reading page.
+ * Null when the screen shows no reading page.
  * @param {{ screen?: string | null, bookId?: string | null, chapterNum?: number | null, letterId?: string | null,
- *   studyId?: string | null, studyChapterId?: string | null, gardenPage?: number | null } | null} nav
+ * studyId?: string | null, studyChapterId?: string | null, gardenPage?: number | null } | null} nav
  * @returns {Place | null}
  */
 export function placeOfNav(nav) {
@@ -350,8 +326,7 @@ export function navOfPlace(place) {
 }
 
 /**
- * Which text file a page is written in, so it can be fetched before the page is needed: 'bible', 'letters', 'studies',
- * 'matthew' or 'answers'; null for a page that needs none (the Garden, a plan's own page).
+ * 'bible', 'letters', 'studies', 'matthew' or 'answers', to fetch it ahead; null for a page that needs none.
  * @param {Place | null} place
  */
 export function textOfPlace(place) {
@@ -363,14 +338,12 @@ export function textOfPlace(place) {
 }
 
 /**
- * A page's name in the words the app uses.
- *   title       "Genesis 17", "The Wide Path", "YahuShua The Messiah, God With Us", "A Return to The Garden"
- *   sub         where it stands in its collection: "Chapter 17", "Letter 1", "Preface", "Entry 31", "Section One", "Page 12 of 209";
- *               '' for an Answers topic, whose number means nothing to a reader
- *   collection  "The Bible", "Volume Two", "Matthew Study Bible", "The Garden", "Answers Only God Can Give"
- * `collection + ' · ' + sub` is the quiet line under a title ("Volume Seven · Letter 62"); a chapter's title has said its
- * number already, so there the line is the collection alone. A page that is not in the order (gone from the site, or Hidden
- * Manna) gets its collection's name and an empty title, never a made-up one.
+ * A page's name as the app says it.
+ * title "Genesis 17", "The Wide Path", "A Return to The Garden"
+ * sub "Chapter 17", "Letter 1", "Preface", "Entry 31", "Section One", "Page 12 of 209"; '' for an Answers topic
+ * collection "The Bible", "Volume Two", "Matthew Study Bible", "The Garden", "Answers Only God Can Give"
+ * Under a title stands `collection + ' · ' + sub`; for a chapter the collection alone. A page that is not in the order
+ * has its collection's name and an empty title, never a made-up one.
  * @param {Place | null} place @returns {{ title: string, sub: string, collection: string }}
  */
 export function placeName(place) {
@@ -405,6 +378,8 @@ export function studyTitles(place) {
   return { title: i < 0 ? '' : built().pages[i].title, study: row ? row[1] : '' };
 }
 
-/** The names of a letter The Holy Days gathers where it belongs, in its Volume; all '' for one that is only in The Holy Days.
-    @param {string | false} id  its id in The Holy Days: "devotion" is another text's in Words To Live By, so false for any other page */
+/**
+ * Where a letter The Holy Days gathers belongs; all '' for one that is only there.
+ * @param {string | false} id  its id in The Holy Days: "devotion" is another text's in Words To Live By, so false for any other page
+ */
 export const gatheredFrom = (id) => placeName(placeOfKey(twinKeys().get('holy-days:' + id) || ''));

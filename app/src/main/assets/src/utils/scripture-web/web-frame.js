@@ -1,13 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   web-frame — the Scripture Web's frame and render arguments, pure.
-   Cluster F (bundle-d since lz1), used by ui/scripture-web/use-web-camera.js.
-   ═══════════════════════════════════════════════════════════════════════
-
-   These were callbacks inside ScriptureWebScreen (the app's hottest file,
-   one 1,166-line component), where the only witness to "where does the dome
-   sit on a tall phone" or "what does the shader get told" was a browser walk
-   (v15-code-health-06). They take the view, the camera and the mode as
-   arguments and return plain objects, so web-frame.test.js pins them. */
+/* The Scripture Web's frame and what its renderer is told: view, camera and mode in, plain objects out
+   (web-frame.test.js). In bundle-d, for use-web-camera.js. */
 
 import {
   fitPPV, localizeFactor, squashFactor, MAX_STRETCH, deepZoomFor, flightCapFor, LOCALIZE_START, plateShare, smoothstep,
@@ -15,10 +7,9 @@ import {
 import { restOf } from './focus-state.js';
 
 /**
- * The view: the part of the canvas the web is drawn in, device px, and the device pixel ratio. It is
- * the whole canvas while nothing is open; an open panel takes its side of the canvas and the web is
- * drawn, whole, in what is left (areaOf), so nothing a reader chose is ever under the panel.
- * fullW: the canvas's own width (absent: W), which says which layout the controls have.
+ * The part of the canvas the web is drawn in, in device px, with the pixel ratio: all of it, or what an open panel
+ * leaves (areaOf), so that nothing chosen lies under the panel. fullW: the canvas's own width, by which the controls
+ * are laid out. Cover: the CSS px an open panel takes at the right and at the bottom.
  * @typedef {{ W: number, H: number, DPR: number, fullW?: number, fullH?: number }} View
  */
 /** @typedef {{ right: number, bottom: number }} Cover  CSS px an open panel takes at the right, or at the foot */
@@ -26,29 +17,21 @@ import { restOf } from './focus-state.js';
 
 /** Height reserved below the baseline for the ruler + book names, CSS px. */
 export const RULER_H = 74;
-/** The canon web's ruler on a tall wide frame (a PC), CSS px: the baseline at H - 180, the
-    depth of r2-01a's band (its baseline to its foot, 184 of 941 px), so the overview's bars and
-    names fill it with no black above or below the names (w4 review 2: at the build spec's
-    H - 212 the band ran 177 px to the legend where r2-01a's runs 134). The deep-zoom band
-    (chapter numerals, verse ticks and numerals, the cited dots; +175 natural) closes its gaps
-    to fit above the legend line (stackRows). Phones and My Web keep RULER_H.
-    Ratified in w5: the band lane's c694842d8 set it outside its own file list (it rides with
-    the OV_PC change), and the w4 integration kept it (lanes/sweb/out/w4/integration.md). */
+/**
+ * The ruler's depth on a PC, CSS px: with this the band ends right over the legend. What the deep zoom adds fits in by
+ * closer gaps (stackRows). Phones and My Web have RULER_H.
+ */
 export const RULER_PC = 180;
-/** How far the canon's baseline rises for what is written under it, CSS px: the verses' own words stand
-    whole above the bottom buttons, two or three lines of them on a phone on its side, where the
-    buttons left 14 px and cut the one line in half. On a phone it rises sooner, as the verse ticks
-    and numerals come in (RISE_FROM to RISE_FULL, CSS px a verse), which ran under the buttons too. */
+/**
+ * How far the baseline rises for the verses' words under it, CSS px: on a phone on its side they would be cut by the
+ * buttons. On a phone it rises as the ticks and numbers come in (RISE_FROM to RISE_FULL, CSS px a verse).
+ */
 export const PLATE_RISE = 36;
 const RISE_FROM = 2, RISE_FULL = 4.5;
 
 /**
- * The zoom ceiling, from the frame rather than from a constant: the verse zoom (geometry
- * deepZoomFor), one verse VERSE_FILL of the frame's width. It was the tap rule's 44 CSS px a verse
- * while every arc leaving a verse was thought to share one foot; they do not (footX spreads them
- * across the verse's cell), so past 44 each link separates into its own leg and label, and the
- * reader may go on to a single linked verse (Corbin 2026-10-21). 4000 is kept for the moment
- * before the graph lands.
+ * As deep as one verse at VERSE_FILL of the frame (geometry.deepZoomFor): a verse's links stand apart in its cell. 4000
+ * until the graph is there.
  * @param {{ total: number } | null | undefined} graph
  * @param {View} v
  * @returns {number}
@@ -58,8 +41,8 @@ export function maxZoomOf(graph, v) {
 }
 
 /**
- * The deepest a flight lands on this frame (geometry.flightCapFor): the tap rule (44 CSS px a
- * verse), or the camera's zoom now when the reader is deeper. 4000 before the graph lands.
+ * How deep a flight goes (geometry.flightCapFor): 44 CSS px a verse, or where the reader is when that is deeper. 4000
+ * until the graph is there.
  * @param {{ total: number } | null | undefined} graph
  * @param {View} v
  * @param {{ ppv: number, total: number } | null | undefined} cam
@@ -76,7 +59,7 @@ export function flightCapOf(graph, v, cam) {
 export const COVER_MS = 260;
 
 /**
- * The view an open panel leaves of the canvas: whole device px, never less than one.
+ * In whole device px, never less than one.
  * @param {{ W: number, H: number, DPR: number }} full  the canvas
  * @param {Cover} cover
  * @returns {View}
@@ -91,9 +74,7 @@ export function areaOf(full, cover) {
 }
 
 /**
- * Keep a camera on the verses it shows when the view changes size (a panel opens, a phone turns): the
- * zoom stays the same multiple of fit about the same middle, so the picture narrows or widens as one,
- * and the camera's height goes with the arcs' own (a height is ppv x squash).
+ * When the view changes its size: the same multiple of fit about the same middle, and the height goes with the arcs'.
  * @param {{ ppv: number, y?: number, total: number } | null} cam
  * @param {View} was @param {View} now
  * @param {boolean} personal
@@ -109,8 +90,7 @@ export function keepView(cam, was, now, personal) {
 }
 
 /**
- * The cover between two, `k` of the way (0..1), eased out: the panel's slide and the web's own way
- * across are the one number.
+ * `k` of the way (0..1), eased out: the panel and the web move by the one number.
  * @param {Cover} from @param {Cover} to @param {number} k
  * @returns {Cover}
  */
@@ -121,20 +101,16 @@ export function coverAt(from, to, k) {
 }
 
 /**
- * The vertical frame. On a wide screen the dome fills naturally; on a tall
- * one an unstretched semicircle would sit in the bottom quarter, so the
- * whole composition (dome + ruler) is CENTRED in the leftover height
- * instead of pinned to the bottom edge.
+ * On a wide screen the dome fills the height; on a tall one dome and ruler stand together in what is left over, not at
+ * the bottom edge.
  * @param {View} v
  * @param {boolean} personal  My Web: two rails and no dome
  * @param {number} [ppv]  the canon camera's, device px a verse: zoomed in, the baseline rises
- *   (PLATE_RISE); absent, the frame at rest
+ * (PLATE_RISE); absent, the frame at rest
  * @returns {Frame}
  */
 export function webFrame(v, personal, ppv) {
-  // A narrow screen puts the controls along the BOTTOM, so the ruler needs
-  // to finish above them — reserve the control strip as well as its own
-  // two label rows, or book names print underneath the buttons.
+  // There the controls are at the BOTTOM, and the ruler must end above them.
   const narrow = ((v.fullW || v.W) / (v.DPR || 1)) <= 560;
   // Wide screens reserve the legend/credit line too, or the staggered book
   // labels print straight through it (the "legends colliding" report).
@@ -148,9 +124,7 @@ export function webFrame(v, personal, ppv) {
     return { base, ceil: base * 0.985, ruler };
   }
   const domeH = Math.min(avail, (v.W / 2) * MAX_STRETCH);
-  // Bias the slack ABOVE the dome (0.72 / 0.28) rather than centring it:
-  // the controls live at the bottom on a narrow screen, and a dome floating
-  // in the middle leaves a dead band between the ruler and them.
+  // More of the free room above (0.72) than below, or there is a dead band over the controls.
   const base = Math.min(avail, domeH + Math.max(0, avail - domeH) * 0.72);
   const ppvCss = ppv ? ppv / (v.DPR || 1) : 0;
   const rise = PLATE_RISE * v.DPR * (tall ? plateShare(ppvCss) : smoothstep(RISE_FROM, RISE_FULL, ppvCss));
@@ -158,39 +132,25 @@ export function webFrame(v, personal, ppv) {
 }
 
 /**
- * What the web renderer is told for one frame. The focus
- * (focus-state.js) goes over as the renderer's own fields, read fresh from
- * focusRef every frame:
- *   focusArc       the chosen OpenBible arc, -1 when none, or when the chosen
- *                  thread is a prophecy pair (then focusProphecy names it) -
- *                  so no reader of focusArc can index g.from with a
- *                  prophecy index
- *   focusProphecy  the chosen prophecy pair's index in g.prophecy, or -1
- *   focusRange     the lit verse range, [lo, hi] or null (one range: the
- *                  group pair, focusRange2, went in w5)
- *   hoverArc       the thread under a resting pointer, -1 (it dims nothing)
- *   hoverProphecy  the prophecy pair under it when no arc is, -1
- *   lit, bright, litKey  the lit arc ids (Int32Array or null), those of them in
- *                  full gold (null: all; the rest are faint) and their key; a
- *                  renderer uploads the set when litKey differs from the
- *                  key it last uploaded
- *   scene, rest    what the picture is about (focus.scene) and the share of
- *                  its ink the rest of the web keeps for it (restOf)
- *   path, side, pathKey  the reader's path (use-journey.js pathPicture),
- *                  while they look at it: the arc ids of the way to here,
- *                  those of the ways off it (either null), and one key for
- *                  both, as lit and litKey
- *   stops          the path's stops, for the overlay's numbers, or null
- *   dpr            v.DPR, so the picker and the overlay find the renderer's
- *                  visible set (frame-set.frameSet)
- * The canon overlay reads the same object (paintCanonOverlay's fs.view).
+ * What the renderer is told for one frame, from focus-state.js:
+ * focusArc the chosen arc, -1 for none or when a prophecy pair is chosen
+ * focusProphecy the chosen pair's index in g.prophecy, or -1
+ * focusRange the lit verses, [lo, hi] or null
+ * hoverArc, hoverProphecy under a resting pointer, or -1; dims nothing
+ * lit, bright, litKey the lit arcs (Int32Array or null), those in full gold (null: all), and their key: a renderer
+ * uploads them when it changes
+ * scene, rest what the picture is about, and how much of its ink the rest keeps (restOf)
+ * path, side, pathKey the reader's path (use-journey.js pathPicture): the way to here, the ways off it, and their key
+ * stops the path's stops, or null
+ * dpr v.DPR
+ * The overlay reads the same object (paintCanonOverlay's fs.view).
  * @param {View} v
  * @param {{ ppv: number, y: number, total: number, x: number }} cam
  * @param {Frame} f  webFrame(v, …)
  * @param {import('./decode.js').Density} density
  * @param {Partial<import('./focus-state.js').Focus>} focus  focusRef.current
  * @param {{ ids: ArrayLike<number> | null, side?: ArrayLike<number> | null, key: string, stops?: any[] | null } | null} [path]
- *   the camera hook's pathRef.current
+ * the camera hook's pathRef.current
  */
 export function webViewArgs(v, cam, f, density, focus, path) {
   const prophecy = !!focus.prophecy && focus.arc >= 0;
@@ -219,23 +179,21 @@ export function webViewArgs(v, cam, f, density, focus, path) {
 
 /**
  * @typedef {{ chapterIndex: number, book: number, chapter: number, x0: number, x1: number, t: number }} CentreChapter
- *   chapterIndex  into g.chapters; book: into g.books; chapter: its number (1-based)
- *   x0, x1        its canon x range, half-open: verse v spans [v, v + 1), so x0 is
- *                 its first verse id and x1 one past its last (verseToX maps both)
- *   t             the emphasis ease, 0..1: the GL draws the chapter's own arcs
- *                 wider and brighter by it (web-renderer.js, uCentreT), the overlay the wash
+ * chapterIndex  into g.chapters; book: into g.books; chapter: its number (1-based)
+ * x0, x1        its canon x range, half-open: verse v spans [v, v + 1), so x0 is
+ * its first verse id and x1 one past its last (verseToX maps both)
+ * t             the emphasis ease, 0..1: the GL draws the chapter's own arcs
+ * wider and brighter by it (web-renderer.js, uCentreT), the overlay the wash
  */
 
-/** The centre chapter's hold (spec §4.4): a chapter stays the centre while the view's
- * centre is within it widened by this share each side, so a pan that grazes a boundary does not
- * flicker the emphasis. The share is of the chapter's width or of the frame's, whichever is
- * narrower: 15 % of Psalm 119 is 26 verses, more than the whole frame at the ceiling. */
+/**
+ * A chapter stays the centre while the view's centre is within it widened by this share, so that a pan along its edge
+ * does not flicker. Of its width or the frame's, the narrower.
+ */
 export const CENTRE_HOLD = 0.15;
 
 /**
- * The centre chapter's inclusive verse range for one frame: the
- * chapter under the view's centre, from LOCALIZE_START; null at the overview, where the dome is the
- * picture. `prev`, last frame's range, is kept while that centre stays within it widened by
+ * The chapter under the view's centre, as verses, from LOCALIZE_START on; null at the overview. `prev` is kept by
  * CENTRE_HOLD.
  * @param {any} g  the decoded graph
  * @param {{ x: number, ppv: number, total: number }} cam
@@ -261,12 +219,8 @@ export function centreRange(g, cam, width, prev) {
 }
 
 /**
- * The centre chapter (the Q2 lens replacement, spec §4.4) for one frame, or
- * null below the zoom where it applies. `lens` is the chapter's inclusive
- * verse range: centreRange() (the canvas area's centre, with the hold), or
- * pick.lensRange() (the frame's centre, no hold). t is localizeFactor(zoom),
- * the log-zoom ease from 6x to full at 24x. GL draws the chapter's own arcs
- * wider and brighter by it; the overlay paints the band from it; nothing dims.
+ * The centre chapter for one frame, or null where it does not apply. `lens`: its verses, from centreRange() or
+ * pick.lensRange(). t eases in from 6x to 24x: its arcs are drawn wider and brighter, and nothing dims.
  * @param {any} g  the decoded graph
  * @param {[number, number] | null} lens  the chapter's inclusive verse range
  * @param {number} zoom  as a multiple of fit
@@ -296,15 +250,12 @@ export const TAP_FADE_MS = 180;
 
 /**
  * @typedef {{ value: number, from: number, target: number, t0: number, running: boolean }} TapFade
- *   value   how far the rest of the web has receded, 0 (all of it at full ink) .. 1 (at TAP_CONTEXT)
+ * value   how far the rest of the web has receded, 0 (all of it at full ink) .. 1 (at TAP_CONTEXT)
  */
 
 /**
- * One frame of the tap's fade: the rest of the web recedes while a line, a pair or a range is
- * chosen, and comes back when it is let go, eased over `ms` (0 under reduced motion: a jump). The
- * share the rest keeps (restOf) is eased by a step of its own, from one scene to the next. A
- * change of target mid-fade starts from where the fade is, so a quick tap-and-close never jumps.
- * Hover is never a target (it dims nothing, C3). Pure: returns the next state.
+ * The rest of the web recedes while something is chosen and comes back after, over `ms` (0 with reduced motion). A
+ * change on the way goes on from where the fade is. Returns the next state.
  * @param {TapFade | null} prev  last frame's, or null for the first
  * @param {number} target  1 while something is chosen, else 0; or any share between
  * @param {number} now  ms (performance.now)

@@ -1,25 +1,12 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   answers-browse — the words and lists the Answers browse screens show
-   ═══════════════════════════════════════════════════════════════════════
-   Pure functions over ANSWERS (src/data/answers.js) and its sidecars
-   (ANSWERS_META, src/data/answers-meta.js); no DOM, no React. The landing
-   (AnswersHome.jsx), the shelves (AnswersShelf.jsx), Charts & videos
-   (AnswersMedia.jsx) and the sheets (AnswersSheets.jsx) read every count,
-   sub line and place name from here, so one rule says each thing once
-   (AOGCG final design §2.6, "Copy rules").
+/* The words and lists of the Answers screens (AnswersHome, AnswersShelf, AnswersMedia, AnswersSheets), from ANSWERS and
+   ANSWERS_META. Pure.
 
-   Copy rules:
-   - a number and its unit never part: U+00A0 between them ("12 passages");
-   - a line never starts with a middot: every separator is U+00A0 + "· " (A29);
-   - a row's sub: its size ("12 passages · 12 min", "46 categories",
-     "3 letters · 4 min", "6 links" or "3 min"), then its media words
-     in one fixed order (video · audio · PDF · chart · downloads);
-   - a place: the commandment ("The Fourth Commandment"), the numbered
-     group's short name ("Scripture & doctrine"), "The Lord and His Word"
-     (the site's "Other Topics") or "False Doctrines index".
-   The site's words are never changed; the short names, the questions and
-   the labels named in the About sheet are ours.
-   ═══════════════════════════════════════════════════════════════════════ */
+   - A number and its unit never part: U+00A0 between them. No line starts with a middot: U+00A0 + "· ".
+   - A row's sub: its size ("12 passages · 12 min", "46 categories", "3 letters · 4 min", "6 links"), then its media in
+   one order (video · audio · PDF · chart · downloads).
+   - A place: the commandment, the numbered group's short name, "The Lord and His Word" (the site's "Other Topics"),
+   "False Doctrines index".
+   The site's words are never changed; the short names and the labels are ours. */
 
 import {
   ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID, answersPassageCount, answersTopicEntries,
@@ -104,8 +91,7 @@ export function answersLinkCount(meta) {
 }
 
 /**
- * 0125 E: a page that is only a "See:" list says where the answer is, by its links' kinds:
- * "Answered in 1 study and 5 topics". '' when a link is of another kind (the plain "6 links" stays).
+ * For a page that is only a "See:" list: "Answered in 1 study and 5 topics". '' when a link is of another kind.
  * @param {any} meta
  */
 export function answersSeeMeta(meta) {
@@ -140,7 +126,7 @@ export function answersMinWords(meta) {
 }
 
 /**
- * A topic's size: "12 passages · 12 min", "46 categories", "3 letters · 4 min", "Answered in 1 study and 5 topics", "3 min".
+ * "12 passages · 12 min", "46 categories", "3 letters · 4 min", "Answered in 1 study and 5 topics", "3 min".
  * @param {any} entry
  * @param {any} meta its sidecar (null before answers-meta.js lands)
  * @param {{ minutes?: boolean }} [opts]
@@ -190,8 +176,7 @@ export function answersPlaceOf(entries, id) {
 }
 
 /**
- * The shelves the landing lists, from the site's sidebar: the ten commandments, Other Topics
- * (its page outside the menu last), the twelve numbered groups, the False Doctrines index.
+ * From the site's sidebar: the ten commandments, Other Topics, the twelve numbered groups, the False Doctrines index.
  * @param {any[]} entries ANSWERS
  */
 export function answersBrowseShelves(entries) {
@@ -207,7 +192,7 @@ export function answersBrowseShelves(entries) {
 }
 
 /**
- * One shelf's topics in the site's order, by route key: '1'..'12' a numbered group, 'other' Other Topics.
+ * In the site's order. '1'..'12': a numbered group; 'other': Other Topics.
  * @param {any[]} entries ANSWERS
  * @param {string} key
  * @returns {{ shelf: any, topics: any[] } | null}
@@ -262,9 +247,8 @@ export function answersAZGroups(entries) {
 /* ── Source lines ──────────────────────────────────────────────────── */
 
 /**
- * A source line's title (its quotes kept) and collection: "~ [From “Pentecost” ~ Volume 6]"
- * → { title: '“Pentecost”', collection: 'Volume 6' }. A title may hold " ~ " of its own, so the
- * collection is what follows the last one. null for any other paragraph.
+ * "~ [From “Pentecost” ~ Volume 6]" → { title: '“Pentecost”', collection: 'Volume 6' }, the collection after the last "
+ * ~ ". Null for any other paragraph.
  * @param {unknown} text
  */
 export function answersSourceParts(text) {
@@ -278,8 +262,7 @@ export function answersSourceParts(text) {
 }
 
 /**
- * A source line's parts as a reader is shown them: where the site names more than the entry the tap opens (the paragraph's
- * `site`: "Addendum to “Obey God”", or the whole page of The Blessed, which is its collection too), the site's own words.
+ * As the reader sees them: where the site names more than the entry a tap opens (`site`), the site's own words.
  * @param {any} p the source line's paragraph
  */
 export function answersSourceNamed(p) {
@@ -290,8 +273,7 @@ export function answersSourceNamed(p) {
 /* ── Inline marks (a quote's own characters, never changed) ────────── */
 
 /**
- * A Format B paragraph as pieces to render: **bold**, _italic_, line breaks, and a
- * {{ref:X}} cite as "(X)", the way the reading page draws it. Other markers draw nothing.
+ * In pieces to draw: **bold**, _italic_, line breaks, and {{ref:X}} as "(X)". Other marks draw nothing.
  * @param {string} text
  * @returns {{ t: string, b?: boolean, i?: boolean, br?: boolean }[]}
  */
@@ -331,8 +313,7 @@ export function answersWordCount(text) {
 /* ── Surprise me ──────────────────────────────────────────────────── */
 
 /**
- * The quote paragraphs "Surprise me" may land on: justified text, never a heading,
- * a dated header, an ornament, a link line or a source line.
+ * Where "Surprise me" may land: a quoted paragraph, no heading, date, ornament, link or source line.
  * @param {any[]} entries ANSWERS
  * @param {Record<string, any> | null} metaAll
  * @returns {{ id: string, index: number }[]}
@@ -356,9 +337,8 @@ export function answersOpenablePool(entries, metaAll) {
 /* ── The reading path ──────────────────────────────────────────────── */
 
 /**
- * Where the landing's path row points: the topic after the last one finished, in the site's
- * order (the first unread one from there, round to the start), or the start. Where that one is not known (a restored
- * phone has the read marks alone), the first unread one of the order.
+ * The next unread topic after the last one finished, in the site's order and round to the start; without a last one the
+ * first unread.
  * @param {any[]} entries ANSWERS
  * @param {(id: string) => boolean} isRead
  * @param {string | null} lastId the topic finished last ('' or null: none)
@@ -389,9 +369,8 @@ export function answersPathState(entries, isRead, lastId) {
 /* ── Charts & videos ───────────────────────────────────────────────── */
 
 /**
- * Every media item the sidecars name, in the site's order, sorted into the media page's four
- * lists: charts (one per image, with every topic that shows it), videos, playlists and channels,
- * audio and PDFs (the Main Page's PDF link among them). Nothing is fetched.
+ * Every media item in the site's order, in four lists: charts (one for each image, with every topic that shows it),
+ * videos, playlists and channels, audio and PDFs. Nothing is fetched.
  * @param {any[]} entries ANSWERS
  * @param {Record<string, any> | null} metaAll
  */
@@ -435,8 +414,7 @@ export function answersMediaPlace(entries, id, shortTitle) {
 }
 
 /** A web address's host without "www.": "https://www.youtube.com/x" → "youtube.com". */
-/** intuit-fix #67: the day the site's words were copied, as a reader writes it ("2026-10-19" -> "Oct 19, 2026").
- *  Anything that is not a plain ISO day passes through unchanged; nothing stays nothing. */
+/** "2026-10-19" -> "Oct 19, 2026"; anything else as it is. */
 export function answersCopiedOn(iso) {
   const s = String(iso || '');
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
@@ -452,10 +430,7 @@ export function answersDomain(url) {
   return host;
 }
 
-/**
- * A channel row's name: "YouTube channel", its address under it. The site labels these "OFFICIAL YOUTUBE CHANNEL";
- * the app never calls anything official (Corbin 11-18 02:09, DECISIONS), so a channel is named by where it opens.
- */
+/** "YouTube channel", its address under it: the app never says "official". */
 export function answersChannelName(m) {
   const host = answersDomain(m && m.url);
   return host.endsWith('youtube.com') || host === 'youtu.be' ? 'YouTube channel' : 'Channel';
@@ -494,10 +469,8 @@ export function answersMediaSource(m) {
 }
 
 /**
- * A sister-site row in About this collection (ANS1, the mock's a-about): the site's own "Answers Only God Can Give -
- * Official YouTube Channel" as "YouTube channel" with its address under it ("youtube.com/AnswersOnlyGodCanGive");
- * any other link keeps its label, its domain under it. `label` is what a screen reader hears: the site's name and the
- * short name, never the site's "Official" (Corbin 11-18 02:09).
+ * The site's own channel as "YouTube channel" with its address; any other link by its label and domain. `label` is what
+ * a screen reader hears, without "Official".
  * @param {{ label: string, url: string }} s
  * @returns {{ title: string, sub: string, label: string }}
  */
@@ -530,9 +503,7 @@ export function answersMediaSummary(idx) {
 /** "In Answers · 73 matches in 22 topics": the header is the sum of the groups under it. */
 export function answersSearchSum(r) {
   const k = r.groups.length;
-  // The engine's order (answers-ranked.js) also brings topics that only come close. Counting the matches of the ones that
-  // hold the words over a list of them all read "2 matches in 124 topics": such a list counts its topics, and one
-  // where none holds the words says what Search says of it.
+  // The engine also brings topics that only come close: then the topics are counted, not the matches.
   if (r.ranked && r.groups.some((/** @type {any} */ g) => !g.n && !g.titleHit)) {
     return 'In Answers' + SEP + (r.groups.some((/** @type {any} */ g) => g.n || g.titleHit) ? pl(k, 'topic') : 'Closest matches');
   }
@@ -542,16 +513,14 @@ export function answersSearchSum(r) {
 }
 
 /**
- * A search group's sub: "18 of 19 passages · The Fourth Commandment", "6 of 46 categories · False
- * Doctrines index", "1 of 2 sections" on another page of prose, "1 match" on a page of one passage
- * or section, or "The Lord and His Word · Title match" when only the title holds the words.
+ * "18 of 19 passages · The Fourth Commandment", "6 of 46 categories · False Doctrines index", "1 of 2 sections", "1
+ * match", or "The Lord and His Word · Title match" when only the title holds the words.
  * @param {any[]} entries ANSWERS
  * @param {{ entry: any, n: number, total: number, prose: boolean, titleHit?: boolean }} g
  */
 export function answersSearchSub(entries, g) {
   const place = answersPlaceOf(entries, g.entry.id);
-  // A topic the engine found (answers-ranked.js) by other words or by meaning, its title not matched: its place alone.
-  // FA (a-query): the place first, then the count ("The Fourth Commandment · 18 of 19 passages match", the mock's)
+  // Found by other words or by meaning: its place alone. Else the place and then the count.
   if (!g.n) return g.titleHit === false ? place : place + SEP + 'Title match';
   if (g.total === 1) return place + SEP + pl(g.n, 'match');
   const unit = !g.prose ? 'passage' : (g.entry.id === ANSWERS_FD_INDEX_ID ? 'category' : 'section');
@@ -559,8 +528,8 @@ export function answersSearchSub(entries, g) {
 }
 
 /**
- * The source line under a hit: "“Pentecost” · Volume 6 · 3/29/06", a category's name on a page of
- * prose, or the passage's own closing line ("From: Poured Out"); '' for words between two passages, which are no letter's.
+ * "“Pentecost” · Volume 6 · 3/29/06", a category's name, or the passage's closing line ("From: Poured Out"); '' for
+ * words that are no letter's.
  * @param {any} entry
  * @param {{ index?: number, src: number, date: string, sec: string } | null} first
  * @param {(t: string) => string} plain
@@ -576,8 +545,7 @@ export function answersHitSource(entry, first, plain) {
 }
 
 /**
- * A hit's paragraph when it is a source line, as a reader reads it: "~ [From “Christmas” ~ Volume 1]" → "From “Christmas” ·
- * Volume 1" (the page draws it so too). '' for any other paragraph.
+ * "~ [From “Christmas” ~ Volume 1]" → "From “Christmas” · Volume 1". '' for any other paragraph.
  * @param {unknown} text
  */
 export function answersSourceWords(text) {
@@ -596,9 +564,8 @@ function trigrams(s) {
 }
 
 /**
- * Up to three topics whose short title holds a word spelled much like one of a query that found nothing (a typo:
- * "sabath" → The Sabbath), best first; none when nothing is close. Word against word: measured on the whole title,
- * a long one shared enough runs with anything ("depression" → "The Ascension of The Messiah").
+ * For a query that found nothing: up to three topics with a word in their short title spelled much like one of it
+ * ("sabath" → The Sabbath). Word by word, for a long title shares something with anything.
  * @param {any[]} entries ANSWERS
  * @param {string} query
  * @param {(t: string) => string} shortTitle

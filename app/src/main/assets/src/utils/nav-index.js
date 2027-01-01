@@ -1,40 +1,15 @@
-/* ===================================================================
-   Cross-app navigation index — flat list of every navigable destination (Bible chapter, Volume letter, WTLB entry, etc). LinkPicker's Browse and Recent rows, and what a search result becomes when a link is made to it.
-   ===================================================================
-   Bundled into bundle-b via _entry-b.js.
-   Bundled helpers (P5e):
-   - buildNavIndex
-   - contentDocToNavItem, refToNavItem, navItemOf
-   - navItemPreview
-   - navItemToEndpoint
-   - buildSourceEndpoint
-   =================================================================== */
+/* Every place a link can be made to, as one list: for the LinkPicker, and for a search result that becomes a link. In
+   bundle-b. */
 
 /**
- * A navigable item in the index. Discriminated by `kind`; fields vary by
- * kind (bible-chapter has bookId/chapter; letter has letterId/screen/
- * collection; study-chapter has bookId/chapter/verse; etc.). The shape is
- * intentionally loose — typed as `any` here because callers branch on
- * `kind` and access kind-specific fields. Q5+ could tighten this to a
- * proper discriminated union if test coverage exists to verify the
- * narrowing.
- *
+ * One of them, by `kind`; each kind has its own fields (bible-chapter: bookId, chapter; letter: letterId, screen,
+ * collection …).
  * @typedef {any} NavItem
  */
 
 /**
- * Build (or return cached) the flat nav index. Memoizes on
- * `window.__NAV_INDEX` — subsequent calls return the same array reference.
- * Items: Bible chapters from `_allBooks()`, letters/entries from every
- * COLLECTION, Matthew study chapters, plus Bible Study (non-Matthew)
- * chapters.
- *
- * The memo is SIGNATURE-GUARDED: the corpora are lazy-loaded, so an index
- * built before (say) the Bible bundle landed would otherwise be missing all
- * 1,189 chapters FOREVER (the cache never expired — a picker opened early
- * permanently lost whole corpora until an app reload). When a corpus count
- * changes, the index rebuilds once and re-memoizes.
- *
+ * The list, kept in `window.__NAV_INDEX`. The corpora come one by one, so it is built anew when their counts have
+ * changed.
  * @returns {NavItem[]}
  */
 import { bibleHlKey, entryHlBase } from './hl-keys.js';
@@ -46,11 +21,7 @@ import { excerptBlocks } from './excerpt-pieces.js';
 
 export function buildNavIndex() {
   const sig = Object.keys(_allBooks()).length
-    // Total LETTERS across every collection, not COLLECTIONS.length (a static
-    // 15) — a lazy corpus (e.g. bundle-a-vot) landing more letters into an
-    // already-registered collection left that count unchanged, so the memo
-    // never rebuilt and the new letters stayed invisible to the picker
-    // until an app reload (F19).
+    // The LETTERS counted, for a corpus brings letters into a collection that stands here already.
     + ':' + (typeof COLLECTIONS !== 'undefined' ? COLLECTIONS.reduce((n, c) => n + colLetterArr(c).length, 0) : 0)
     + ':' + (Array.isArray(window.BIBLE_STUDIES) ? window.BIBLE_STUDIES.length : 0)
     + ':' + (_matthew() ? 1 : 0);
@@ -101,9 +72,7 @@ export function buildNavIndex() {
     });
   }
 
-  /* Bible / Letter Studies (non-Matthew) — More Than a Man, Lamb of God, etc.
-     Each chapter is its own target since these can be linked to with verse-
-     like granularity (excerpt picker handles text-range selection). */
+  /* The Bible studies but Matthew: each chapter is a place. */
   if (Array.isArray(window.BIBLE_STUDIES)) {
     window.BIBLE_STUDIES.forEach(study => {
       if (!study || !Array.isArray(study.chapters)) return;
@@ -173,9 +142,8 @@ function versesOf(it) {
 }
 
 /**
- * A place in the Bible as a nav item: a verse, a run of verses, or a chapter. A run that goes on into another chapter
- * (`on`) keeps its whole name and runs to the end of the chapter it opens in. Each verse of a run bears the link's icon:
- * a chapter taken whole stands at its first verse alone.
+ * A verse, a run of them, or a chapter. A run into another chapter (`on`) keeps its whole name and goes to the end of
+ * the chapter it begins in.
  * @param {string} bookId  'matthew' is the Study Bible's, 'matthew-plain' the Bible's own
  * @param {number} chapter @param {number | null | undefined} verse @param {number | null | undefined} verseEnd
  * @param {string} label @param {string} [title] @param {boolean} [on]
@@ -198,8 +166,8 @@ export function navItemOf(volKey, id) {
 }
 
 /**
- * What a reference typed whole becomes, from the parse its card holds (search/ref-parser.js): "john 3:16", "love chapter",
- * "v2 l5". Null for a letter that is not there, and for a book, which has no one place.
+ * From the parse of a typed reference (search/ref-parser.js): "john 3:16", "love chapter", "v2 l5". Null for a letter
+ * that is not there, and for a book.
  * @param {any} r @param {boolean} [whole]  a chapter is linked at its first verse, so the link shows in it
  * @returns {NavItem | null}
  */
@@ -217,18 +185,9 @@ export function refToNavItem(r, whole = false) {
 }
 
 /**
- * Map a MiniSearch content doc (VotSearchMini.search result `.doc`) to a
- * NavItem the LinkPicker can convert via navItemToEndpoint — what a tapped
- * search result becomes.
- *
- *   verse docs        → synthesized chapter+verse item (Matthew study verses
- *                       route to the study edition)
- *   passage docs      → the same with its last verse: a Bible story found whole
- *   letter/entry docs → the REAL nav item looked up by id (heading
- *                       disambiguates id collisions across collections);
- *                       null for a letter that has none
- *   bible-study docs  → the study-chapter item (studyId + chapterNum)
- *
+ * What a search result's `.doc` becomes. A verse or passage: a place in the Bible (Matthew's study verses in the
+ * study). A letter or entry: the real item by its id, with the heading where ids repeat; null when there is none. A
+ * study: its chapter.
  * @param {any} doc
  * @returns {NavItem | null}
  */
@@ -264,15 +223,12 @@ function canonicalBookRanks() {
 }
 
 /**
- * Group the nav index into the Browse drill-down tree the LinkPicker's
- * Browse mode renders — the same top-down hierarchy the app's own menus
- * use, so finding a link target works exactly like navigating the app.
- *
+ * As the app's own menus are laid out, so that finding a place works like going there.
  * @returns {{
- *   bibleBooks: Array<{bookId:string,title:string,category:string,chapters:NavItem[]}>,
- *   matthewChapters: NavItem[],
- *   collections: Array<{label:string,entries:NavItem[]}>,
- *   studies: Array<{label:string,chapters:NavItem[]}>
+ * bibleBooks: Array<{bookId:string,title:string,category:string,chapters:NavItem[]}>,
+ * matthewChapters: NavItem[],
+ * collections: Array<{label:string,entries:NavItem[]}>,
+ * studies: Array<{label:string,chapters:NavItem[]}>
  * }}
  */
 export function buildNavTree() {
@@ -284,10 +240,7 @@ export function buildNavTree() {
   const matthewChapters = [];
   for (const it of items) {
     if (it.kind === 'bible-chapter') {
-      // bookId 'matthew' is the STUDY edition (it lives in _allBooks so refs
-      // resolve); in the tree it has its own "Matthew Study Bible" root —
-      // listing it under The Holy Bible would show two identical "Matthew"
-      // rows ('matthew-plain' is the plain-Bible one).
+      // 'matthew' is the STUDY, which has its own root; the Bible's is 'matthew-plain'.
       if (it.bookId === 'matthew') continue;
       let b = bookMap.get(it.bookId);
       if (!b) {
@@ -306,13 +259,7 @@ export function buildNavTree() {
       colMap.get(it.category).push(it);
     }
   }
-  // The encounter order above is NOT canonical: _allBooks() is
-  // { matthew, ...BOOKS }, and BOOKS iterates in books.js declaration order
-  // (Ephesians first, Genesis 27th) with 'matthew-plain' appended LAST by
-  // __finishBibleInit. BIBLE_BOOK_LIST (index.html) is the canonical order,
-  // OT then NT with 'matthew-plain' in Matthew's place. A book it doesn't list
-  // keeps its encounter order after the listed ones (Array#sort is stable);
-  // before the Bible bundle lands the list is empty and nothing moves.
+  // By BIBLE_BOOK_LIST, for _allBooks() is in the order of the file. A book that is not listed comes after.
   const ranks = canonicalBookRanks();
   if (ranks.size) {
     const rankOf = (id) => (ranks.has(id) ? ranks.get(id) : Number.MAX_SAFE_INTEGER);
@@ -327,10 +274,7 @@ export function buildNavTree() {
 }
 
 /**
- * Resolve the preview text for a nav item — used by LinkPicker rows, and kept with the link.
- * Bible/study chapter items return the verse text (if `it.verse` set; the Bible's
- * in the reader's own Bible) OR the chapter title/first heading. Other kinds return ''.
- *
+ * The verse, in the reader's own Bible, or the chapter's title; '' for anything else. Kept with the link.
  * @param {NavItem} it
  * @returns {string}
  */
@@ -343,19 +287,12 @@ export function navItemPreview(it) {
   return (ch && (it.kind === 'study-chapter' ? ch.title : ch.sections && ch.sections[0] && ch.sections[0].heading)) || '';
 }
 
-/* W51: a picked range ("John 3:16-18") keeps its last verse, so the link
-   opens on the whole span (use-navigate-to-link verseAnchorFor reads it). A
-   single verse or a chapter gets no verseEnd at all. */
+/* The last verse of a range, so that the link opens on all of it. */
 function verseEndOf(/** @type {any} */ it) {
   return (it.verse != null && typeof it.verseEnd === 'number' && it.verseEnd > it.verse) ? { verseEnd: it.verseEnd } : {};
 }
 
-/* The collection's volKey on a Volumes endpoint (w3, item 25). 23 letter ids
-   are shared between collections (Holy Days repeats letters from the Volumes;
-   WTLB and The Blessed share entry ids) and the label is display text, so the
-   saved link names its collection by key; My Web's top rail places it by that
-   scope before a bare id. Spread in only when known: an endpoint never
-   carries `volKey: undefined`. */
+/* For ids repeat between collections, and the label is only for show. Never `volKey: undefined`. */
 function volKeyOf(volKey) { return volKey ? { volKey } : {}; }
 
 /** A collection label -> its volKey through the registry; null when the registry does not know it. */
@@ -366,11 +303,8 @@ function volKeyOfLabel(label) {
 }
 
 /**
- * The corpus entry a letter / entry / Bible Study chapter NavItem names, from the corpora on the
- * page (its own collection first: 'introduction' is in WTLB One, Two and The Blessed), or null
- * when that corpus has not landed. A Recent item (RecentNavStore) can outlive the page it was
- * made on, so this is read at pick time, never kept on the item.
- *
+ * From the corpora, its own collection first; null when that is not loaded. Asked when it is picked, for a Recent item
+ * outlives its page.
  * @param {NavItem} it
  * @returns {any}
  */
@@ -393,10 +327,9 @@ export function entryOfNavItem(it) {
 }
 
 /**
- * The key's end of an entry's first words (utils/hl-keys.js blockId), or null when the entry is not at
- * hand. A whole-entry endpoint's key ends in it (address stage): after a block went in at the
- * top, ':0' would name the old first block, now the second. The link's icon stands on those words: 49 of the 72
- * study chapters begin with a heading, a picture or a prophecy, which hold none (or 29).
+ * The id of the block with the entry's first words (utils/hl-keys.js blockId), where the link's icon stands, or null.
+ * By id and not ':0': a block put in above would move it. Most study chapters begin with a heading or picture, which
+ * has no words.
  * @param {NavItem} it @param {(it: NavItem) => any} entryOf
  * @returns {string | null}
  */
@@ -408,14 +341,8 @@ function topBlockIdOf(it, entryOf) {
 }
 
 /**
- * Convert a NavItem into a link-endpoint object — shape varies by kind
- * (bible / letter / wtlb / blessed / holy-days / study / study-letter).
- * Returns null on unknown kind. Used when the user picks a target in
- * LinkPicker; the endpoint is what gets persisted to LinkStore.
- * A letter, entry or Bible Study chapter target is keyed at its first block's id, so it needs
- * the entry: null while its corpus has not landed (never a key guessed from a place; the picker
- * loads the corpora and picks again).
- *
+ * What is saved when a target is picked; null for an unknown kind, and for a letter, entry or study chapter whose
+ * corpus is not loaded: its key needs the entry, and is never guessed.
  * @param {NavItem} it
  * @param {(it: NavItem) => any} [entryOf]  the entry an item names (default entryOfNavItem)
  * @returns {any}  endpoint object | null
@@ -464,9 +391,7 @@ export function navItemToEndpoint(it, entryOf = entryOfNavItem) {
     };
   }
   if (it.kind === 'study-letter-chapter') {
-    // Bible-study chapter (non-Matthew). The hlKey shape mirrors letters
-    // (`letter:{chapterId}:{first block id}`) so per-block link icons work in LetterView,
-    // which is what renders these chapters via the letterShim.
+    // Keyed like a letter, for LetterView draws it.
     const top = topBlockIdOf(it, entryOf);
     if (top == null) return null;
     return {
@@ -488,12 +413,8 @@ function verseEndIn(part) {
 }
 
 /**
- * Build a SOURCE endpoint object from an hlKey + optional excerpt selection.
- * Parses the kind from the key prefix (bible/study/letter/wtlb/blessed/
- * holy-days/journal) and resolves the right screen/collection via
- * findEntryContext when applicable. Excerpt fields are spread in iff
- * sourceStart is provided.
- *
+ * The other end of a link, from a key and, with `sourceStart`, the words chosen. Screen and collection from
+ * findEntryContext.
  * @param {string} sourceKey
  * @param {string | null | undefined} sourceLabel
  * @param {number | null | undefined} sourceStart
@@ -521,11 +442,7 @@ export function buildSourceEndpoint(sourceKey, sourceLabel, sourceStart, sourceE
     const verse = vn > 0 ? vn : null;
     return { type: 'study', key: sourceKey, bookId, chapter, verse, ...verseEndIn(parts[2]), screen: 'matthew-ch', label: sourceLabel || sourceKey, ...excerpt };
   }
-  // letter / wtlb / blessed / holy-days — look up so the source endpoint
-  // carries the right screen + studyId so it can be navigated back to.
-  // Pass parts[0] as a kind-hint so id collisions across collections (e.g.
-  // "devotion" is a Letter to the Little Flock and an entry of WTLB One)
-  // resolve to the collection that matches the source key's prefix.
+  // With the screen and the study, so that one can come back to it. The key's kind goes along, for ids repeat.
   if (parts[0] === 'letter' || parts[0] === 'wtlb' || parts[0] === 'blessed' || parts[0] === 'holy-days') {
     const ctx = findEntryContext(parts[1], parts[0]);
     const id = (ctx && ctx.id) || parts[1];   // the entry's own: a key's can name its collection too (hl-keys.js keyIdOf)

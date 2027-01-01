@@ -1,32 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/sw-ink — THE ink table. Cluster F (bundle-d)
-   ═══════════════════════════════════════════════════════════════════════
+/* THE ink table of the Scripture Web: every color outside the threads' own ramp (palette.js DISTANCE_RAMP), for the
+   shader (rgba01) and for canvas and style (css) alike. In bundle-d.
 
-   Every colour the Scripture Web paints outside the distance ramp, in one
-   table that feeds the shader (rgba01) and Canvas2D / inline style
-   (css) alike, so a retune moves both at once (digest C6; the build spec,
-   $SWARM/lanes/sweb/out/w2/mockups/README.md §4). The spec's numbers win
-   over the mockup pictures; this table is those numbers.
+   The chrome, labels and ruler use the app's dark tokens (app.css): black, warm greys and the one gold; nothing is
+   filled brown (Corbin). app.css's `.sw` block repeats these hexes, and a test holds the two together.
 
-   12-22 (the look): the chrome, the labels and the ruler left the spec's slate for the app's own dark
-   tokens (app.css THE LOOK): black, warm greys and the one gold. The threads keep their colours. No fill is brown
-   (Corbin 12-22: "No brown slabs or tints anywhere"): black under a thin gold line, a neutral grey where one is picked.
-
-   What is NOT here:
-   - the ordinary threads: palette.js DISTANCE_RAMP, by span only, unchanged
-     (C7; spec §4.2 "Ordinary threads");
-   - geometry (tick heights, gutters): the stream that draws a
-     thing owns its geometry; the comment on each row repeats the spec's
-     size so it is not hunted for.
-
-   Units: `alpha` is straight (not premultiplied) 0..1; `width` is CSS px on
-   PC and `widthCompact` the phone / `.sw-compact` value where the spec gives
-   one (inkWidth picks). Multiply by the view's DPR at the draw.
-
-   The CSS side (app.css's `.sw` panel and chrome block, v2's copy) cannot
-   import this file; the panel stream writes the same hexes there and a test
-   holds the two together. A colour the spec does not name is added here
-   first, then used. */
+   `alpha` is straight, 0..1. `width` is CSS px on a PC, `widthCompact` on a phone (inkWidth). Times the DPR at the
+   draw. */
 
 
 /** @typedef {{ hex: string, alpha: number, width?: number, widthCompact?: number }} Ink */
@@ -42,50 +21,32 @@ const TABLE = {
 
   // ── the Volumes in the flagship view (Q1 a: always on) ──────────────────
   cited: { hex: '#D6B35F', alpha: 0.70 },                        // cited-in-the-Volumes ticks: 1 DEVICE px wide (min), 5 / 4 px tall, baseline +4..+9
-  // the prophecy class: every pair in one pale-gold encoding over the web (r2-01a's gold). The spec's
-  // .80 / 1.25 px / .12 glow were set for 51 pairs; the asset carries 131 distinct, clustered on a few
-  // feet (Matthew 1:1 x5, Isaiah 7:14 x4), and at those numbers Psalms/Isaiah to the Gospels became a
-  // solid cream tangle (GL review 2026-10-18). A 1 device px core with no glow (a glow fogged a
-  // phone's field round every pair), in r2-01a's gold, not the cream #EADFC4 that sank into the
-  // field's tan (w4 INK item 5). At .45 (w4 INK review 2: the pairs at .35, .45 and .55): .35 was a haze no reader could pick out, .55 veiled Psalms to Revelation in gold.
-  // Which pairs ARE the class (131, or r2-01a's dozen-odd) is the data owner's call, never the ink's:
-  // a lead-per-chapter rule drew 11 gold and named the other 120 prophecy in the field's ramp colours.
+  // The prophecy pairs: one pale gold, a core of 1 DEVICE px without a glow, for they crowd on a few feet: brighter
+  // they veil Psalms to Revelation, and at .35 nobody can pick one out.
   prophecy: { hex: '#EFD18A', alpha: 0.45 },                     // core: 1 DEVICE px (no CSS width, as cited), no glow; top pass, every density
   prophecyKey: { hex: '#EFD18A', alpha: 0.90 },                  // the legend's arc (app.css --sw-prophecy): the canvas's gold at legend size
 
-  // ── the chosen, hovered and lit lines: the top pass (C1, C3) ────────────
-  // In the pictures' gold (r2-02, r3-03, r3-04; w4 INK item 3): the spec's #E6D3A3 read as cream on
-  // the canvas, at every zoom. A light gold core under a deeper amber halo, sampled from the pictures
-  // (hue 37-45 degrees); the lit lines a step warmer. The spec's alphas and widths stand: My Web's
-  // threads read them (rail-renderer), in their own colour.
+  // ── The chosen, hovered and lit lines ──
+  // A light gold core under a deeper amber halo; the lit ones a step warmer. My Web uses the alphas and widths too
+  // (rail-renderer).
   chosen: { hex: '#F2D38A', alpha: 1, width: 3, widthCompact: 2.5 },   // adaptive tessellation, no facets
   chosenHalo: { hex: '#E0A84E', alpha: 0.22, width: 10 },
-  // a dark keyline under the chosen core, in the foot ring's black (w4 INK review, finding 5): the
-  // field keeps .60 of its ink (TAP_CONTEXT), and the line still reads first. At .70 and 1 CSS px each
-  // side the line read as a dark tube that r2-02 and r2-06 do not draw (w4 INK review 2, finding 6);
-  // at .50, 1 CSS px each side on PC and half of one on the phone, it is a thin gold line in its glow
+  // A dark line under the chosen core, so that it reads first in the field; stronger, it looks like a tube.
   chosenKey: { hex: '#000000', alpha: 0.50, width: 5, widthCompact: 3.5 },
   chosenFoot: { hex: '#F2D38A', alpha: 1, width: 8 },            // the foot dot's diameter
   chosenFootRing: { hex: '#000000', alpha: 1, width: 2 },
   chosenLabel: { hex: '#F2D38A', alpha: 1 },                     // 16 / 14 px, 10 px below the baseline
-  // the hover: the chosen line's gold, lighter, on the chosen line's keyline (w4 readdown item 1). At
-  // #F2D38A with no keyline a hovered line sank into the pale-gold mass from Psalms to John (the
-  // field's ramp and the prophecy class alike), where w3's white hover had read; the keyline cuts it
-  // out (its lead over the threads round it 1.34 to 1.47, w5/final s03). It still dims nothing (C3)
+  // The chosen gold, lighter, on the same dark line: without that it sank into the mass from Psalms to John.
   hover: { hex: '#FFE7A8', alpha: 1, width: 2 },
   hoverKey: { hex: '#000000', alpha: 0.50, width: 4, widthCompact: 3 },   // 1 CSS px each side, half of one on the phone
   hoverHalo: { hex: '#E0A84E', alpha: 0.22, width: 10 },
-  // focus.lit rows: go-to, verse mode, a row under hover or focus. 2.5 / 2 CSS px since the
-  // near glow (NEAR_GLOW_CSS): at 1.5 the go-to's gold lost its lead over the glowing local arcs
-  // round it (gold lead 1.44 -> 0.92 on PC); 2 on the phone, where 2.5 read heavy
+  // Go-to, verse mode, a row under hover or focus. Thinner they lost against the arcs around them that glow.
   lit: { hex: '#E8BE6E', alpha: 0.85, width: 2.5, widthCompact: 2 },
   // the rest of a verse's lines where it has many (focus-state.brightOf): thin and faint, so the strongest
   // stand out of them. All 73 of James 5:16's in full gold were one gold wall
   litFaint: { hex: '#E8BE6E', alpha: 0.30, width: 1.1, widthCompact: 1 },
-  // the reader's path (2026-11-03, mockup r1-phone): the threads their trail came along, a gold chain
-  // the way to where they are and on. The chosen line's gold on a keyline of its own, a step thinner:
-  // drawn over the lit fan (the ways on from the verse), under the hover and the chosen line (the
-  // thread in), so the chain reads through the gold of the verse's own threads
+  // The reader's path, a step thinner than the chosen line, with a dark line of its own: over the lit fan and under the
+  // hover and the chosen line.
   path: { hex: '#F2D38A', alpha: 0.95, width: 2, widthCompact: 1.75 },
   pathHalo: { hex: '#E0A84E', alpha: 0.16, width: 8 },           // a softer glow than the chosen's: the chain reads lit
   pathKey: { hex: '#000000', alpha: 0.50, width: 4, widthCompact: 3 },
@@ -154,51 +115,35 @@ for (const k of Object.keys(TABLE)) Object.freeze(TABLE[k]);
 /** The table itself, frozen. Read it through ink() so a misspelt name throws. */
 export const INK = Object.freeze(TABLE);
 
-/** What the rest of the web keeps of its alpha while a line is tapped: it RECEDES, never to
- * black (Corbin 08-10: other lines may disappear "only if it is tapped"; hover dims nothing).
- * Replaces today's near-black isolation (.05) and the spec's x0.80. The one named constant
- * (w4 INK item 4, bounded .30-.60), from pairs at .30, .45 and .60 on PC and phone: at .30 the
- * field sank to a brown haze, and at .45 it still read as one (w4 INK review, finding 5), against
- * r2-02's field that keeps its hues round the chosen line. At .60 it keeps them; the bright upper
- * threads that crowded the line there are held off it by its dark keyline (chosenKey).
- * The labels recede two thirds as far (overlay-renderer LABEL_RECEDE); My Web by its own
- * (MYWEB_TAP_CONTEXT). */
+/**
+ * What the rest of the web keeps of its alpha while a line is tapped: it recedes, and never to black (Corbin); hover
+ * dims nothing. Below .60 the field became a brown haze. The labels recede less (overlay-renderer LABEL_RECEDE).
+ */
 export const TAP_CONTEXT = 0.60;
-/** What the rest keeps while the reader stands on a verse (focus.scene 'verse'). The whole Bible is in
- * view there, so the verse's own lines have to be told from sixty thousand at a glance: at .60 a verse
- * with thirty of them was lost in the field, at .30 its fan reads by itself and the web is still a web. */
+/**
+ * While the reader stands on a verse: the whole Bible is in view, and its few lines must read among sixty thousand.
+ */
 export const VERSE_REST = 0.30;
 /** What the rest keeps while the reader looks at their path (focus.scene 'path'): the path is the
  * picture, the web only says where on it the path runs. */
 export const PATH_REST = 0.14;
 /** What a verse's other lines keep while one of them is open: that one is the one being read. */
 export const LIT_BACK = 0.42;
-/** My Web's own recede (rail-renderer), from TAP_CONTEXT's .45 (w4 INK review, finding 6): the
- * reader's other links share the chosen one's gold, so at .60 the chosen link's lead over them fell
- * from 3.2:1 to 2.2:1; My Web's field is sparse, with no haze to lift.
- * The value is the w4 myweb stream's own pair too, at .30 and .45 with the receded links drawn core
- * only (w4/myweb/fix2): at .30 the rest sank near black and the reader lost what lies round the
- * chosen link; at .45 Timothy's strands and the other links still read, and the chosen link reads
- * first by its width, its halo and 2.1 times their alpha. Bounded .30-.60 as TAP_CONTEXT is. */
+/** My Web's own: its links share the chosen one's gold, and its field is sparse. */
 export const MYWEB_TAP_CONTEXT = 0.45;
 /** The centre chapter's own arcs (a foot inside it), in their own ramp colours (§4.4). */
 export const CENTRE_BRIGHT = 1.35;
 export const CENTRE_WIDTH = 1.25;
 /** Q3 (ii): a thread with neither foot on screen draws at this share of its width, alpha unchanged. */
 export const FLYOVER_LEG_WIDTH = 0.7;
-/** The near glow: a short span carries a soft halo this far past its ribbon, CSS px, by its
- *  shortness (geometry.spanShortness), fixed per arc at every zoom, so the near chapter arches stand
- *  in front of the deep frame's long legs; a long thread has none. Nothing is hidden or dimmed: the
- *  halo only adds coverage beside a short ribbon, never over it (web-renderer FRAG: a max, not a sum).
- *  On the 209x Isaiah 53 frame it lifts the near arches over the long legs from 1.13 to about 1.5
- *  on the PC. */
+/**
+ * A short span has a soft halo this far past its ribbon, CSS px (geometry.spanShortness), so that the near arches stand
+ * in front of the long legs. It only adds beside the ribbon (web-renderer FRAG: a max, not a sum).
+ */
 export const NEAR_GLOW_CSS = 5;
 /** The halo's alpha at the ribbon's edge, as a share of the ribbon's, falling softly to none at its reach. */
 export const NEAR_GLOW_ALPHA = 0.65;
-/** The phone's (a compact frame, frame-set.isCompact) glow: shorter and lighter. Its frame is about
- *  half the PC's in CSS px, where 5 px at 0.65 read as a neon mass and took the go-to's gold lead
- *  from 2.06 to 1.39; at 2 px and 0.5 the gold leads at about 1.54 and the near arches still read
- *  first (about 1.36). */
+/** Shorter on a phone, where the PC's became one neon mass. */
 export const NEAR_GLOW_COMPACT_CSS = 2;
 export const NEAR_GLOW_COMPACT_ALPHA = 0.5;
 /** The web's one face, canvas text included: the interface's (app.css --font-ui, the same list). */
@@ -223,7 +168,7 @@ function rgb255(hex) {
 const clamp01 = (n) => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 /**
- * The ink as floats for a uniform or a GLSL constant: [r, g, b, a], each 0..1, straight alpha.
+ * [r, g, b, a] for the GPU, each 0..1, straight alpha.
  * @param {string} name
  * @param {number} [alphaScale]  multiplies the table's alpha (a fade, TAP_CONTEXT), clamped
  * @returns {[number, number, number, number]}
@@ -247,8 +192,7 @@ export function css(name, alphaScale) {
 }
 
 /**
- * The ink's width, CSS px: the compact value on a phone (`.sw-compact`) where the spec gives one.
- * 0 for an ink the spec gives no width.
+ * 0 for an ink without a width.
  * @param {string} name
  * @param {boolean} [compact]
  */
