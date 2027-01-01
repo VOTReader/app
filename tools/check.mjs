@@ -37,7 +37,7 @@ export const CHECKS = [
   { id: 'block-ids', run: 'node tools/block-ids.mjs --check --base', base: true, on: /^app\/src\/main\/assets\/src\/data\/|^tools\/block-ids/ },
   { id: 'audio-sync', run: 'node tools/check-audio-sync.js', on: /^app\/src\/main\/assets\/src\/data\/|^tools\/(check-audio-sync|audio-fragments-lib)/ },
   { id: 'audio-manifest', run: 'node tools/check-audio-manifest.js && node tools/check-drive-edition-routing.mjs', on: /audio-(manifest|renditions-lib|track)/ },
-  { id: 'bibles', run: 'node tools/bible-mends.mjs --check', on: /^app\/src\/main\/assets\/src\/data\/bible-|^tools\/bible-(mends|sums)/ },
+  { id: 'bibles', run: 'node tools/bible-mends.mjs --check && node tools/gen-restored-nt.mjs --check', on: /^app\/src\/main\/assets\/src\/data\/(bible-|books\.js|matthew-plain)|^tools\/(bible-(mends|sums)|gen-restored)/ },
   { id: 'bible-sync', run: 'python tools/validate-bible-sync.py --structural --all-editions', on: /^app\/src\/main\/assets\/src\/data\/bible-/ },
   // (a thousand searches whose text has to come up; a change of the ranking is judged by all five thousand first: npm run bench)
   { id: 'search-bench', run: 'npm run -s bench -- --quick', on: /^app\/src\/main\/assets\/(search-[\w-]+\.json|semantic\/|src\/search\/(?!.*(test|fixture)\.js$|(recent-searches|suggest|seen|cache|shares|bytes|worker|worker-client|warm-at-launch|notes-index)\.js$))|^tools\/search-bench/ },

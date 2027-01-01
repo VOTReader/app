@@ -18,7 +18,8 @@
  * other people were not corrected. Only The Messiah's name was restored").
  *
  * Deterministic: rerun after any ruleset change; never hand-edit the outputs.
- *   node tools/gen-restored-nt.mjs
+ *   node tools/gen-restored-nt.mjs            (--check: writes nothing; fails when a verse of the NKJV or KJV was
+ *                                              corrected since and the edition with the names keeps the old words)
  */
 
 import { readFileSync, writeFileSync } from 'fs';
@@ -226,6 +227,11 @@ var ${varName} = {
 ${bookLines}
 };
 `;
+  if (process.argv.includes('--check')) {
+    if (readFileSync(resolve(dataDir, file), 'utf8').replace(/\r/g, '') === header.replace(/\r/g, '')) return;
+    console.error(`FAIL ${file} is not what its Bible and the rules give now: node tools/gen-restored-nt.mjs`);
+    process.exit(1);
+  }
   writeFileSync(resolve(dataDir, file), header);
   console.log(`${file}: ${overlay.changed} verses across ${Object.keys(overlay.map).length} books`);
 }
@@ -233,6 +239,7 @@ ${bookLines}
 emit('bible-rnkjv.js', 'BIBLE_RNKJV', rnkjv, 'NKJV');
 emit('bible-rkjv.js', 'BIBLE_RKJV', rkjv, 'KJV');
 
+if (process.argv.includes('--check')) { console.log('ok   the New Testament with the names restored has the words of its Bible'); process.exit(0); }
 console.log('\nReplacement stats:');
 for (const tr of ['nkjv', 'kjv']) {
   console.log(`  [${tr}]`);
