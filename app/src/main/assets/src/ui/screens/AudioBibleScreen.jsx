@@ -6,6 +6,7 @@
 */
 
 import { usePlayerShape } from '../../hooks/use-store-version.js';
+import { BarAction } from '../components/RootNav.jsx';
 import { ListGroup, ListRow } from '../components/UiParts.jsx';
 import { bibleBookCount } from './AudioLibraryScreen.jsx';
 
@@ -33,9 +34,9 @@ export function editionReading(edition) {
 }
 
 /**
- * @param {{ onBack: () => void, backLabel?: string, onOpenEdition: (volKey: string) => void }} props
+ * @param {{ onBack: () => void, backLabel?: string, onSearch?: () => void, onOpenEdition: (volKey: string) => void }} props
  */
-export function AudioBibleScreen({ onBack, backLabel = 'Back to Listen', onOpenEdition }) {
+export function AudioBibleScreen({ onBack, backLabel = 'Back to Listen', onSearch, onOpenEdition }) {
   usePlayerShape();
   const editions = Object.values(BIBLE_AUDIO_EDITIONS).filter(bibleAudioOffered);
   const counted = editions.map((edition) => ({ edition, books: bibleBookCount(edition.volKey) }));
@@ -54,7 +55,7 @@ export function AudioBibleScreen({ onBack, backLabel = 'Back to Listen', onOpenE
   };
 
   return (
-    <ScreenLayout utility={{ title: 'The Bible', onBack, backLabel }}>
+    <ScreenLayout utility={{ title: 'The Bible', onBack, backLabel, actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className="root-screen listen-bible">
         {whole.length ? <ListGroup label="Whole Bible" aside={same}>{whole.map(row)}</ListGroup> : null}
         {single.length ? <ListGroup label="Single books" aside="1 book each">{single.map(row)}</ListGroup> : null}

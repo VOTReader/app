@@ -14,6 +14,7 @@ import { lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
 import { itemNoun, tracksSeconds } from './AudioCollectionScreen.jsx';
 import { letterVoiceValue } from './AudioLibraryScreen.jsx';
 import { VoicePickSheet, AUTOMATIC_VOICE, LETTER_VOICE_NOTE } from '../components/VoicePicker.jsx';
+import { BarAction } from '../components/RootNav.jsx';
 import { ListGroup, ListRow } from '../components/UiParts.jsx';
 import { useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
 import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
@@ -43,12 +44,13 @@ export function sizeWords(col, n, totalSec) {
  * @param {{
  *   onBack: () => void,
  *   backLabel?: string,
+ *   onSearch?: () => void,
  *   onOpenCollection: (volKey: string) => void,
  *   letterReader?: string,
  *   onSetLetterReader?: (code: string) => void,
  * }} props
  */
-export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpenCollection, letterReader, onSetLetterReader }) {
+export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onSearch, onOpenCollection, letterReader, onSetLetterReader }) {
   const [voiceOpen, setVoiceOpen] = React.useState(false);
   // Not the 1 Hz clock: nothing here draws it (s18.3).
   usePlayerShape();
@@ -85,7 +87,7 @@ export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpe
 
   // listen.html au-vols: the title in the bar, one card of rows, each saying its length and whether it is kept.
   return (
-    <ScreenLayout utility={{ title: 'The Volumes of Truth', onBack, backLabel }}>
+    <ScreenLayout utility={{ title: 'The Volumes of Truth', onBack, backLabel, actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className="audio-library-screen listen-screen">
         <ListGroup ariaLabel={collections.length + ' collections'} className="listen-vols">
           {collections.map((collection) => {
