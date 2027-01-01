@@ -1097,7 +1097,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         if (gids.length > 1 && window.__showMultiNote) { window.__showMultiNote(gids, x, y); return true; }
         if (gids.length === 1 && window.__openNote) { window.__openNote(gids[0]); return true; }
       }
-      if (el.closest(LINK_SIGN)) return false;   // it opens the link by its own click, inside a highlight too
+      if (el.closest('.fn-ref, .ans-note-ref, ' + LINK_SIGN)) return false;   // a footnote's number and a link's sign open what they stand for by their own click, inside a highlight too
       const markEl = el.closest('mark.hl-mark');
       const dotted = !!markEl && markEl.matches('.hl-approx');
       if (!markEl || (dotted && voice)) return false;
