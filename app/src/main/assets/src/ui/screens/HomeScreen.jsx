@@ -167,7 +167,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   const halves = [
     place ? { id: 'now', label: 'Continue reading', name: place.title + (studyBibleOf(newest) ? ' \u00b7 Study\u00a0Bible' : ''), more: [studyBibleOf(newest) ? '' : continueWhere(newest, place), leftWords(at)].filter(Boolean).join(' · '), open: () => onContinue && onContinue(newest) }
       : first ? { id: 'now', label: 'Start here', name: first.name, more: first.facts, open: onStartHere } : null,
-    plan ? { id: 'plan', label: plan.label.replace(/ · Day [\d,]+$/, ''), name: plan.title, more: [(plan.label.match(/Day [\d,]+$/) || [])[0], plan.sub].filter(Boolean).join(' · '), open: plan.open } : null,
+    plan ? { id: 'plan', label: plan.label.replace(/ · Day [\d,]+$/, ''), name: plan.title, more: [(plan.label.match(/Day [\d,]+$/) || [])[0], plan.sub].filter(Boolean).join(' · '), open: plan.read || plan.open } : null,
   ].filter((half) => half !== null);
 
   /** Every card, what it says and what a tap on it does; null: it has nothing to say today. @type {Record<string, any>} */
