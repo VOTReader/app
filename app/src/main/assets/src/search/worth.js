@@ -66,8 +66,8 @@ const MUTE = /^([^aeiou]*[aeiou][^aeiouwxy])(?:e[sd]?|ing)$/;
 /** A topic's name as it is looked up: its words without the small ones, each by its stem ("forgiving myself" is
  *  "forgive yourself"). @param {string} s */
 export const topicKey = (s) => topicWordsOf(s).map((w) => stem(w.replace(/ness$/, ''))).join(' ');
-/** ...and as it is typed, where names with one stem are of two things ("smoke" and "smoking"). @param {string} s */
-export const ownKey = (s) => '=' + topicWordsOf(s).join(' ');
+/** ...and as it is typed, where names with one stem are of two things ("smoke" and "smoking"; "my job" is not Job). @param {string} s */
+export const ownKey = (s) => '=' + (/^\s*(?:my|your|an?)\s/i.test(s) ? '-' : '') + topicWordsOf(s).join(' ');
 /** @param {string} s */
 function topicWordsOf(s) {
   const D = searchData();
@@ -131,7 +131,7 @@ export function saidOf(q) {
   return ofSelf(q) ? row : SUBJECTS ? SUBJECTS.get('-' + subjectKey(q)) : undefined;
 }
 
-/** The topics' one-word names no text holds ("bragging", "adhd"). @returns {string[]} */
+/** The topics' and the subjects' one-word names no text holds ("bragging", "adhd"). @returns {string[]} */
 export const topicWords = () => String((TABLE && TABLE.words) || '').split(' ').filter(Boolean);
 /** Whether a word is one of those, in any form. @param {string} w */
 export function isTopicWord(w) {

@@ -8,10 +8,11 @@
    worth   every verse of the Bible, one character each (base 36, 0 least): how often other verses are read beside it
            (the Scripture Web's cross references, OpenBible.info) and how many of the letters cite it.
    topics  a topic's verses, best first, by the votes of readers (OpenBible.info's Topical Bible), under the topic's
-           words as the search reads them (topicKey). A long passage is its own best verse.
+           words as the search reads them (topicKey). A long passage is its own best verse. Names of one stem that are
+           of two things have a row each besides, as they are typed ("=smoke", "=smoking").
    subjects  the letters' subjects (letter-topics/subjects.json, README there): each by the names it is typed by, and the texts of the
            Volumes that speak to it, best first, with the words each opens on.
-   words   the topics' one-word names no text holds ("bragging", "adhd"): words all the same, no slips of another.
+   words   the one-word names of topics and subjects no text holds ("bragging", "adhd"): words all the same, no slips of another.
 
    Usage:  node tools/build-search-worth.mjs          (write)
            node tools/build-search-worth.mjs --check  (exit 1 when the file is stale)
@@ -33,6 +34,8 @@ const MOST = 10;
 /** How many of its first verses tell whether two names are of one thing. With a mean share over THIN few people voted on it. */
 const HEAD = 8;
 const THIN = 3.6;
+/** Names of one thing with the others of their word, though their few voters named other verses ("hating" opened with Romans 13:4). */
+const ONE = new Set(['hating', 'bully']);
 const NAME_WORDS = 3;
 /** A passage from verse 1 this long is a chapter; how far past a passage's opening verse its best is looked for. */
 const CHAPTER = 14;
@@ -132,7 +135,7 @@ for (const key of [...topics.keys()].sort()) {
   for (const g of apart.length > 1 ? apart : []) {
     if (g.mean > THIN && apart.some((o) => o !== g && [...o.words].some((w) => g.words.has(w)))) continue;
     const list = said([...ranked(g.of), ...best.filter((i) => !g.of.has(i))]);
-    for (const name of g.names) { const k = ownKey(name); if (list !== out[key] && (k === '=' + name || !lists.has(k.slice(1)))) out[k] = list; }
+    for (const name of g.names) { const k = ownKey(name); if (!ONE.has(name) && list !== out[key] && (k === '=' + name || !lists.has(k.slice(1)))) out[k] = list; }
   }
 }
 
@@ -167,7 +170,7 @@ const subjects = rowsOf.map((s) => {
   // (`names`: words the letters say too, and the texts that say them are not the letters for it: "jesus")
   const typed = (s.names || []).concat(s.forms.filter((/** @type {string} */ f, /** @type {number} */ i) => !ofSelf(f) && (!s.topic || !i || !letterSays(f))));
   // a name no reader voted on has the subject's own verses ("numbness"), and is a word all the same
-  for (const f of typed) { const k = topicKey(f); const coined = /^[a-z]{3,}$/.test(f) && !E.knows(f); if (verses && k && (coined || (k.includes(' ') && !verseSays(f))) && k.split(' ').length <= NAME_WORDS && !out[k]) { out[k] = verses; if (coined) own.push(f); } }
+  for (const f of typed) { const k = topicKey(f); const coined = /^[a-z]{3,}$/.test(f) && !E.knows(f); if (verses && k && (coined || (k.includes(' ') && !verseSays(f))) && k.split(' ').length <= NAME_WORDS && !out[k]) out[k] = verses; if (coined) own.push(f); }
   const names = typed.map(keyOf).filter((/** @type {string} */ k) => k && (named.get(k) || s.name) === s.name && !taken.has(k) && taken.add(k));
   // what one says of himself who looks for it, by any word for father, mother and child
   const says = (s.says || []).flatMap((/** @type {string} */ x) => [x, ...SAME.flatMap(([a, b]) => [[a, b], [b, a]]).filter(([a]) => x.split(' ').includes(a)).map(([a, b]) => x.split(' ').map((w) => (w === a ? b : w)).join(' '))])

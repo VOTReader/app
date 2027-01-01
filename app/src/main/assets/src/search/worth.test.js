@@ -223,6 +223,7 @@ describe('the shipped table', () => {
     expect(topicVerses('smoking')[0]).toBe('1corinthians:6:19');
     expect((subjectOf('rap') || { name: '' }).name).toBe('music');
     expect((subjectOf('coping') || { name: '' }).name).toBe('being overwhelmed');
+    expect(topicVerses('my job')).toContain('colossians:3:23');
   });
   it('counts the Bible\'s 31,102 verses, and every topic names verses in it', () => {
     const n = Object.values(SHIPPED.worth).flat().reduce((a, c) => a + c.length, 0);
