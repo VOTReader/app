@@ -134,12 +134,12 @@ export function PlanPlace({ run, set, edit, isRead }) {
       {set.parts.length > 1 ? <><SectionLabel>Part</SectionLabel><Choice label="Part" value={i} options={set.parts.map((p) => p.name)} onChange={(n) => { setAt(n); setSec(-1); }} /></> : null}
       {books.length > 1 ? <><SectionLabel>{chapters ? 'Book' : 'Volume'}</SectionLabel><Choice label={chapters ? 'Book' : 'Volume'} value={b} options={books.map(named)} onChange={setSec} /></> : null}
       <SectionLabel aside={place < items.length ? readingName(items[place]).name : null}>Next to read</SectionLabel>
+      {mine > 0 ? <UiButton wide disabled={mine === place} onClick={() => { go(mine); setSec(-1); }}>From where I am</UiButton> : null}
       {chapters ? (
         <div className="pl-grid is-place" role="group" aria-label={named(of)}>{items.slice(of.from, of.to).map((it, k) => { const j = of.from + k; return <button key={it.k} type="button" className="pl-num" data-state={state(j)} aria-current={state(j) === 'next' || undefined} aria-label={readingName(it).name + (state(j) === 'read' ? ', read' : '')} onClick={() => go(j)}>{chOf(it)}</button>; })}</div>
       ) : (
-        <ul className="ui-group is-whole pl-titles">{items.slice(of.from, of.to).map((it, k) => { const j = of.from + k; return <li key={it.k}><button type="button" className="pl-title" data-state={state(j)} aria-current={state(j) === 'next' || undefined} aria-label={readingName(it).name + (state(j) === 'read' ? ', read' : '')} onClick={() => go(j)}><span className="pl-title-n">{k + 1}</span><span>{readingName(it).name}</span></button></li>; })}</ul>
+        <ul className="ui-group pl-titles">{items.slice(of.from, of.to).map((it, k) => { const j = of.from + k; return <li key={it.k} data-state={state(j)}><button type="button" className="pl-title" aria-current={state(j) === 'next' || undefined} aria-label={readingName(it).name + (state(j) === 'read' ? ', read' : '')} onClick={() => go(j)}><span className="pl-title-n">{k + 1}</span><span>{readingName(it).name}</span></button></li>; })}</ul>
       )}
-      {mine > 0 && mine !== place ? <UiButton wide onClick={() => { go(mine); setSec(-1); }}>From where I am</UiButton> : null}
     </div>
   );
 }

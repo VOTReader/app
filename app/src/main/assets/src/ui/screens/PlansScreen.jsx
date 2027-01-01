@@ -33,6 +33,12 @@ import { runName } from '../../data/plan-catalog.js';
 import { runStatus, dateOf, dayNum } from '../../data/plan-engine.js';
 import { showToast } from '../../utils/toast.js';
 
+/** How far down a page opens: at its top, or with the reading chosen on it in the middle (Where you are, forty letters in). @param {Element} el */
+function opensAt(el) {
+  const chosen = el.querySelector('[aria-current="true"]'), box = chosen && chosen.getBoundingClientRect(), y = box ? box.top - el.getBoundingClientRect().top + el.scrollTop : 0;
+  return box && y > el.clientHeight * 0.6 ? Math.round(y - (el.clientHeight - box.height) / 2) : 0;
+}
+
 /** @typedef {import('../../data/plan-engine.js').PlanRun} PlanRun */
 /** @typedef {import('../../utils/plan-set.js').PlanSet} PlanSet */
 /** Settings not saved yet. @typedef {{ id: string, set: PlanSet, was: string, of: string, picks: import('../../data/plan-builder.js').Pick[] }} Draft
@@ -125,7 +131,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   React.useLayoutEffect(() => {
     const el = /** @type {any} */ (typeof __scrollEl === 'undefined' ? null : __scrollEl);
     if (!el) return undefined;
-    const put2 = () => { el.scrollTop = placeTarget(el, { ...place.by, y: place.top }).y; announcePlaced(el); }, keep = () => keepTop(place, el.scrollTop, captureAnchor(el));
+    const put2 = () => { el.scrollTop = place.by || place.top ? placeTarget(el, { ...place.by, y: place.top }).y : opensAt(el); announcePlaced(el); }, keep = () => keepTop(place, el.scrollTop, captureAnchor(el));
     el.votPlaced = true; put2();
     let raf = requestAnimationFrame(() => {
       put2();
