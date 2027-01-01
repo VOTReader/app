@@ -158,7 +158,7 @@ const ASKER = /^(?:(?:i|we|you|he|she|it|they|one|someone|people|god|there|(?:a\
 const BEING = /^(?:be|get)\s+(?:an?\s+|the\s+)?|\s+(?:(?:a\s+)?sin|sinful|wrong|ok|okay|bad|evil|real|true|biblical|exist|allowed|go\s+to\s+heaven)$/g;
 const DEALING = /^(?:handle|(?:deal|cope)\s+with|get\s+(?:over|rid\s+of))\s+/;
 const DOING = /^(?:stop|quit|avoid|overcome|control|fight)\s+/;
-const USING = /^(?:stop|quit|avoid|overcome|control|fight|use|do|play|celebrate|practice|eat|drink|smoke|take|wear|watch|go\s+to|believe\s+in)\s+(?:an?\s+|the\s+)?/;
+const USING = /^(?:stop|quit|avoid|overcome|control|fight|use|do|play|celebrate|practice|eat|drink|smoke|take|wear|watch|own|carry|buy|join|marry|date|go\s+to|listen\s+to|believe\s+in)\s+(?:an?\s+|the\s+)?/;
 /** ...and a line that asks for help, no question: "struggling with depression", "overcoming porn", "gambling addiction"; not one of Him
  *  ("struggled with God"), nor "addicted to the ministry" (1 Corinthians 16:15). */
 const HELP = new RegExp(String.raw`^(?:overcoming|quitting|(?:dealing|coping|struggling|living|help)\s+with|addict(?:ed|ion)\s+to(?!\s+the\s))\s+(?!${SPEAKER}\b|him\b)(?:an?\s+|the\s+|my\s+)?|\s+(?:addict(?:ion|s)?|recovery|problems?)(?:\s+help)?$`, 'g');

@@ -3250,7 +3250,7 @@ async function searchTopic(query, options) {
   if (own) return own;
   // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on, or an everyday word ("is getting drunk a sin")
   const plainly = free && !ask ? plainTopics(plain) : [];
-  const known = plainly.find((t) => topicVerses(t.topic).length > 2 || everyday(t.topic)) || plainly.map((t) => ({ topic: undone(t.topic), whole: false })).find((t) => everyday(t.topic));
+  const known = plainly.find((t) => topicVerses(t.topic).length > 2 || everyday(t.topic)) || plainly.map((t) => ({ topic: undone(t.topic), whole: false })).find((t) => topicVerses(t.topic).length > 2 || everyday(t.topic));
   // One word it is about, or an everyday one, is what is searched ("is hell real"). A longer question is asked of the letters
       // whole ("should i spank my children"), and its topic only says which verses come first.
   if (known && (everyday(known.topic) || (known.whole && known.topic.split(' ').filter((w) => !isStopTerm(w)).length < 2))) ask = { topic: known.topic, side: null, kind: 'topic' };
