@@ -1,8 +1,9 @@
 /* Where a link goes, found in one of three ways:
    Search the Search page's own answers (screens/search-run.js, search-answer.jsx). A verse tapped is linked; a letter
-   opens at the passage found, its sentence chosen (LetterExcerptPickerScreen.jsx).
+   opens at the passage found, its sentence chosen (LetterExcerptPickerScreen.jsx). Under the empty box: what was read
+   lately.
    Browse the app's own order, step by step: Bible, book, chapter; a collection, its entries.
-   Recent the links made lately; a tap on either end takes that exact place again.
+   Links the links made lately, once there is one; a tap on either end takes that exact place again.
    All three end in createLinkTo or reuseEndpoint, so the journal's card and excerpt modes have them too. While a
    letter's or verse's words are chosen the sheet stays under that screen (`covered`), and Back finds the list as it
    was. */
@@ -19,6 +20,7 @@ import { stepResult } from '../../utils/result-keys.js';
 import { isTextKind } from '../../utils/bookmark-source.js';
 import { psalmName } from '../../utils/chapter-name.js';
 import { cutAtWord } from '../../utils/cut-at-word.js';
+import { pageKeyOf } from '../../utils/hl-keys.js';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 
 /** @type {any[]} the app's own pages are no place a link goes to */
@@ -38,7 +40,7 @@ function verseWords(item) {
 
 export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, onRequestRefine, lastCreatedLink, onLinkCreated, mode, onPickTarget, covered = false }) {
   const [input, setInput] = React.useState('');
-  const [view, setView] = React.useState('search'); // 'search' | 'browse' | 'recent'
+  const [view, setView] = React.useState('search'); // 'search' | 'browse' | 'links'
   const [tab, setTab] = React.useState('all');
   const [browsePath, setBrowsePath] = React.useState(/** @type {any[]} */ ([]));
   const inputRef = React.useRef(null);
@@ -47,6 +49,8 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   /* The row tapped last, and where the focus goes when the card "Linked to" is left. */
   const rowRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const backTo = React.useRef(/** @type {HTMLElement | null} */ (null));
+  /* "Search" was tapped: the next words are typed into its box. */
+  const typeNext = React.useRef(false);
   // The texts being loaded (the effect below): a pick that needs one waits for it (createLinkTo).
   const corporaRef = React.useRef(/** @type {Promise<any> | null} */ (null));
   const aliveRef = React.useRef(true);
@@ -54,11 +58,13 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   const createLinkToRef = React.useRef(/** @type {(item: any, place?: any, afterLoad?: boolean) => void} */ (() => {}));
   const trapRef = useFocusTrap(true);
   // RecentNavStore is read at each render, so a new pick comes to the top.
-  const [, setRecentTick] = React.useState(0);
+  const [recentTick, setRecentTick] = React.useState(0);
   const bumpRecent = React.useCallback(() => setRecentTick(t => t + 1), []);
-  // For a journal entry: first what was just read, which is mostly what goes into it, then what was put in before.
+  // First what was just read, which is mostly what is linked or goes into an entry (not the page a link starts from), then what was picked before.
   const settings = StateStore.get().settings || {};
-  const read = mode && typeof HistoryStore !== 'undefined' && settings.historyEnabled !== false ? readLately(HistoryStore.list()) : [];
+  const keepsHistory = typeof HistoryStore !== 'undefined' && settings.historyEnabled !== false;
+  const read = React.useMemo(() => (keepsHistory ? readLately(HistoryStore.list()) : [])
+    .filter((it) => !sourceKey || pageKeyOf((navItemToEndpoint(it) || {}).key) !== pageKeyOf(sourceKey)), [keepsHistory, sourceKey, recentTick]);   // eslint-disable-line react-hooks/exhaustive-deps -- recentTick: the corpora have landed
   const recent = [...read, ...RecentNavStore.list().filter((x) => !read.some((r) => r.label === x.label && r.kind === x.kind && r.collection === x.collection))];
   React.useEffect(() => {
     // In the tap that opened it, not after a wait: an iPhone brings its keyboard up for no later focus.
@@ -158,6 +164,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   React.useLayoutEffect(() => {
     const body = bodyRef.current;
     if (body) body.scrollTop = 0;
+    if (typeNext.current) { typeNext.current = false; if (inputRef.current) inputRef.current.focus(); return; }
     if (document.activeElement !== document.body || !trapRef.current) return;
     const el = /** @type {HTMLElement | null} */ (trapRef.current.querySelector(view === 'browse' ? '.navpick-crumb-back, .navpick-row' : '.srch-corpus-btn.active'));
     if (el) el.focus({ preventScroll: true });
@@ -255,10 +262,9 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     return null;
   };
 
-  /* ── Recent links (the link network) ─────────────────────────────────── */
-  const recentLinks = view === 'recent'
-    ? ((typeof LinkStore !== 'undefined' && LinkStore.all) ? LinkStore.all().slice().sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 25) : [])
-    : [];
+  /* ── Links (the link network) ────────────────────────────────────────── */
+  const made = !mode && typeof LinkStore !== 'undefined' && LinkStore.all ? LinkStore.all() : [];
+  const recentLinks = view === 'links' ? made.slice().sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 25) : [];
 
   const renderEnd = (/** @type {string} */ eyebrow, /** @type {any} */ ep) => (
     <button className="navpick-link-endpoint" onClick={() => reuseEndpoint(ep)}>
@@ -267,7 +273,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     </button>
   );
   const renderRecentLinks = () => {
-    if (!recentLinks.length) return renderEmpty('Nothing here yet');
+    if (!recentLinks.length) return renderEmpty('No links yet');   // the only one, just undone
     return (
       <>
         <div className="navpick-hintline">Tap either end to use it again.</div>
@@ -292,8 +298,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   const VIEW_TABS = [
     { id: 'search', label: 'Search' },
     { id: 'browse', label: 'Browse' },
-    // the links made; an entry's own Recent stands under the search
-    ...(mode ? [] : [{ id: 'recent', label: 'Recent' }]),
+    ...(made.length || view === 'links' ? [{ id: 'links', label: 'Links' }] : []),
   ];
   const dialogTitle = mode === 'card' ? 'Add a letter or chapter' : mode === 'excerpt' ? 'Add an excerpt' : 'Link to…';
   // Once made: "Linked to John 15:5", with Undo, Link another and Done.
@@ -352,7 +357,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
               role="tab"
               aria-selected={view === t.id}
               className="ui-seg-item navpick-tab"
-              onClick={() => setView(t.id)}
+              onClick={(e) => { typeNext.current = t.id === 'search' && view !== t.id && e.detail > 0; setView(t.id); }}
             >{t.label}</button>
           ))}
         </div>
@@ -392,7 +397,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
             if (row) row.focus({ preventScroll: true });
           }}>
           {view === 'browse' ? renderBrowse() :
-          view === 'recent' ? renderRecentLinks() :
+          view === 'links' ? renderRecentLinks() :
           !q ? recentRows : (
             <div className="search-screen">
               <SrchAnswer a={a} card={card} direct={{ pick: true }} more onSelect={pick} onOpenCite={pickCite} onTab={setTab}
