@@ -54,7 +54,7 @@ import { typoFallback } from './stage-typo.js';
 import { alignQuote, ALIGN_HELD } from './stage-align.js';
 import { meaningFuse, sureMeaning, MEANING_FILTERED } from './stage-meaning.js';
 import { originalsStage } from './stage-originals.js';
-import { passageStage } from './stage-passage.js';
+import { inPassage, passageStage } from './stage-passage.js';
 import { finishResults } from './stage-finish.js';
 import { rankWords } from './stage-rank.js';
 import { titlesStage } from './stage-titles.js';
@@ -2783,6 +2783,16 @@ const ENGINE = {
 };
 
 /**
+ * Whether a line goes on past a passage's name in small words, and only a verse elsewhere says so much: "in the beginning was the"
+ * is John 1:1, still being typed, and no name of Genesis 1. @param {string} query @param {any} p @returns {boolean}
+ */
+function typedPast(query, p) {
+  const run = joinApostropheS(kjvEncode(query)), said = run.length > RUN_MIN && isStopTerm(run[run.length - 1]) ? runHolders(run) : null;
+  const verses = [...(said || new Map()).keys()].map((id) => msIndex.getStoredFields(id)).filter((/** @type {any} */ d) => d.kind === 'verse');
+  return verses.length > 0 && !verses.some((/** @type {any} */ d) => inPassage(p, d.bookId, d.chapterNum, d.verseNum));
+}
+
+/**
  * Execute a search.
  * @param {string} query
  * `limit` caps the hits in all; `perVolume`, when given, caps each collection's own
@@ -2858,6 +2868,7 @@ async function searchWords(query, options) {
   // inside one book, a line named in another is its words ("man shall not live by bread alone" in Deuteronomy, not Matthew's card)
   const oneBook = parsed.kind === 'named-passage' && options.scope && options.scope.bookId;
   if (oneBook && String(parsed.bookId).replace('-plain', '') !== String(oneBook).replace('-plain', '')) parsed = parseTextQuery(query);
+  if (parsed.kind === 'named-passage' && typedPast(query, parsed)) parsed = parseTextQuery(query);
   const typedQ = typeof parsed.text === 'string' && parsed.text.trim() ? parsed.text : query;
   const textQ = parsed.kind === 'named-passage' ? asPrinted(undescribed(typedQ)) : undescribed(typedQ);
   /* A question read by its frame (questionFrame), for the gates that turn the meaning on. Not a query some text holds
@@ -3295,8 +3306,7 @@ function inOtherBibles(r, got, line, query, mended = false) {
   const found = got.found.filter((f) => (f.how === 'line' ? f.in !== own(f.place) : !(named || quoted)));
   if (!found.length || !msIndex) return r;
   // (a story's name that a verse elsewhere says as well, "the first fruits of the Spirit": after the story's own)
-  const story = r.parsed && r.parsed.kind === 'named-passage' ? r.parsed : null, inStory = (/** @type {[string, number, number]} */ [b, c, v]) => b === String(story.bookId).replace('-plain', '')
-    && c * 1000 + v >= story.chapter * 1000 + (story.verseStart || 0) && c * 1000 + v <= (story.chapterEnd || story.chapter) * 1000 + (story.verseEnd || 999);
+  const story = r.parsed && r.parsed.kind === 'named-passage' ? r.parsed : null;
   const at = (/** @type {[string, number, number]} */ p) => p.join(':'), ids = verseIds();
   const content = lineAsCompared(query).filter((w) => !isStopTerm(w)).map(lemma), run = joinApostropheS(kjvEncode(expandContractions(query)));
   // the texts that say it: those the line found, else any that has the words in a row; words too common to tell are in his own
@@ -3314,7 +3324,7 @@ function inOtherBibles(r, got, line, query, mended = false) {
   const results = withOthers(r.unquoted ? [] : r.results, found, {
     long: run.length >= LINE_LEADS && content.length > 3,
     few: run.length < 3,
-    aside: !!story && !found.some((f) => inStory(f.place)),
+    aside: !!story && !found.some((f) => inPassage(story, ...f.place)),
     words: run.length,
     telling: content.length,
     lacks,

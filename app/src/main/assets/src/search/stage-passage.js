@@ -24,6 +24,8 @@ import { kjvEncode } from './tokenize.js';
 import { worthOf } from './worth.js';
 
 const bookOf = (/** @type {string} */ id) => String(id).replace('-plain', '');
+/** Whether a verse stands in the passage a name opens. @param {any} p @param {string} book @param {number} ch @param {number} v */
+export const inPassage = (p, book, ch, v) => bookOf(book) === bookOf(p.bookId) && ch * 1000 + v >= p.chapter * 1000 + (p.verseStart || 0) && ch * 1000 + v <= (p.chapterEnd || p.chapter) * 1000 + (p.verseEnd || 999);
 /** A heading many books open with: no story's. */
 const NO_STORY = 'Introduction';
 /** Two of these under one heading say alike, they do not tell one story ("The Way of the Righteous and the Wicked": Psalm 1, Proverbs 4). */
@@ -69,9 +71,9 @@ export function passageStage(ctx) {
   if (p.kind !== 'named-passage' || (p.verseStart && !p.verseEnd)) return;
   const name = [...new Set(typedTokens.filter((/** @type {string} */ w) => !STOP.has(w) && !TELLING.test(w)).map(lemma))];
   if (!name.length) return;
-  const book = bookOf(p.bookId), from = p.chapter * 1000 + (p.verseStart || 0), to = (p.chapterEnd || p.chapter) * 1000 + (p.verseEnd || 999);
+  const book = bookOf(p.bookId), from = p.chapter * 1000 + (p.verseStart || 0);
   const verse = (/** @type {any} */ d) => d.chapterNum * 1000 + d.verseNum;
-  const inside = (/** @type {any} */ d) => d.kind === 'verse' && bookOf(d.bookId) === book && verse(d) >= from && verse(d) <= to;
+  const inside = (/** @type {any} */ d) => d.kind === 'verse' && inPassage(p, d.bookId, d.chapterNum, d.verseNum);
   // (Matthew is in the index twice, the Study Bible's beside the reader's: one stands for both)
   const keyOf = (/** @type {any} */ d, /** @type {string} */ id) => (d.kind === 'verse' ? bookOf(d.bookId) + verse(d) : id);
   /** @type {Map<string, any>} */ const shown = new Map(out.map((/** @type {any} */ e) => [keyOf(e.doc, idOf.get(e)), e]));
@@ -96,7 +98,7 @@ export function passageStage(ctx) {
     if (bookOf(s.bookId) !== book || s.ch < p.chapter || s.ch > (p.chapterEnd || p.chapter)) continue;
     for (let v = s.v; v <= s.ve; v++) {
       const at = s.ch * 1000 + v, id = ids.get(book + ':' + s.ch + ':' + v);
-      if (at < from || at > to || !id || (short && p.verseStart && at === from)) continue;
+      if (!inPassage(p, book, s.ch, v) || !id || (short && p.verseStart && at === from)) continue;
       const toks = new Set(docTokens(id, index().getStoredFields(id)).map(lemma));
       const worth = worthOf(book, s.ch, v) + name.filter((w) => toks.has(w)).length;
       if (worth) best.push({ id, worth });

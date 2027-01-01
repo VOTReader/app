@@ -8,7 +8,7 @@ const STOP = new Set(['the', 'a', 'of', 'and', 'is', 'my', 'to', 'in', 'he', 'hi
 const VOT_DATA = {
   STOP_WORDS_TRIMMED: STOP, STOP_WORDS: STOP, SYNONYM_MAP: { trouble: ['tribulation'] }, EVERYDAY: { horoscope: ['astrology'], stall: ['astrology', 'worry'], field: ['astrology'] },
   BOOK_ABBREVS: { isaiah: 'isaiah', deuteronomy: 'deuteronomy', matthew: 'matthew' }, BOOK_DISPLAY: { isaiah: 'Isaiah', deuteronomy: 'Deuteronomy', matthew: 'Matthew' },
-  NAMED_PASSAGES: [{ keys: ['man shall not live by bread alone'], bookId: 'matthew', chapter: 4, verseStart: 4 }],
+  NAMED_PASSAGES: [{ keys: ['man shall not live by bread alone'], bookId: 'matthew', chapter: 4, verseStart: 4 }, { keys: ['the gleaning'], bookId: 'matthew', chapter: 9 }, { keys: ['the portion'], bookId: 'deuteronomy', chapter: 24 }],
   NAMED_PASSAGE_INDEX: { 'man shall not live by bread alone': { bookId: 'matthew', chapter: 4, verseStart: 4 } }, COMMANDS: [], COMMAND_MAP: {},
   VOLUME_TOKEN_MAP: {}, VOLUME_COLLECTIONS: [{ id: 'v1', screen: 'vot-one-letter', dataVar: 'LETTERS_V1', prefaceVar: null, label: 'Volume One' }],
   OT_BOOK_IDS: ['isaiah', 'deuteronomy'], NT_BOOK_IDS: ['matthew'], GENRE_GROUPS: {}, WORD_NUMS: {}, ROMAN_NUMS: {},
@@ -21,7 +21,7 @@ const letter = (/** @type {string} */ id, /** @type {number} */ num, /** @type {
 /** @type {any} */ const GLOBALS = {
   BOOKS: {
     isaiah: book('isaiah', 'Isaiah', [[7, 14, 'Behold, the virgin shall conceive and bear a Son.'], [37, 5, 'So the servants of the king came to Isaiah.'], [66, 9, 'Shall I bring to the time of birth, and not cause delivery?'], [47, 13, 'Let now those who practise astrology stand up.']]),
-    deuteronomy: book('deuteronomy', 'Deuteronomy', [[8, 3, 'Man shall not live by bread alone; but man lives by every word of the LORD.']]),
+    deuteronomy: book('deuteronomy', 'Deuteronomy', [[8, 3, 'Man shall not live by bread alone; but man lives by every word of the LORD.'], [24, 19, 'In the gleaning was the portion of the poor.']]),
     matthew: book('matthew', 'Matthew', [[4, 4, 'Man shall not live by bread alone, but by every word of God.'], [24, 21, 'For then there will be great tribulation.'], [9, 36, 'He was moved with compassion for the church of his day.']]),
   },
   LETTERS_V1: [
@@ -114,6 +114,16 @@ describe('one search, two sides', () => {
     expect((await E.search('horoscope for the church of his day')).asked).toBeUndefined();
     expect((await E.search('horoscope unheardof', { asTyped: true })).asked).toBeUndefined();
     expect((await E.search('the church of barley')).asked).toBeUndefined();
+  });
+
+  it('a line that goes on past a passage\u2019s name in small words is the verse that says it, while it is typed ("in the beginning was the")', async () => {
+    expect((await E.search('in the gleaning')).parsed.kind).toBe('named-passage');
+    for (const q of ['in the gleaning was', 'in the gleaning was the']) {
+      const r = await E.search(q);
+      expect([q, r.parsed.kind, refs(r)[0]]).toEqual([q, 'text', 'Deuteronomy 24:19']);
+    }
+    // (a name whose own verse says it stays the name)
+    expect((await E.search('was the portion of the')).parsed.kind).toBe('named-passage');
   });
 
   it('a plain question about one finds it whatever is done with it, and no other word so ("believe in god")', async () => {
