@@ -11,7 +11,7 @@ One JS codebase ships as the Android APK and a PWA (live, installable, full-offl
 **Keep this file short** (it loads into every session): landed work goes to HISTORY.md's Closed-phases index (one line) and the month's file in `docs/history/`.
 
 **Architecture quick-facts.**
-- `function App()` is in `src/app.jsx` (800-line ceiling, enforced); every screen dispatches from `buildScreenRoutes(deps)` in `src/ui/screen-routes.jsx`. Don't trust a module, line, file or byte count quoted in any doc: `ls`/`wc` the tree.
+- `function App()` is in `src/app.jsx` (kept under 800 lines); every screen dispatches from `buildScreenRoutes(deps)` in `src/ui/screen-routes.jsx`. Don't trust a module, line, file or byte count quoted in any doc: `ls`/`wc` the tree.
 - Bundles: README.md "The bundle map". b/c/d/w and the corpora are minified; w is the search worker. `dist/app.min.css` is **render-blocking**, so it counts toward first paint with the cold-boot bundles.
 - MiniSearch (bundle-d, `window.VotSearchMini`) is THE search engine.
 - `.screen-scroll`'s scrollTop has exactly **five sanctioned writers**, and at most one may write at a time: read the lease block in `src/hooks/use-autoscroll.js`'s header before adding a sixth.

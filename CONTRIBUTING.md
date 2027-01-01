@@ -64,9 +64,9 @@ source builds, but your commits leave them alone: they come once per update, in 
 
 - `--target=chrome108` is the floor. esbuild lowers new syntax to it, but it cannot polyfill a runtime API newer
   than Chromium 108; such an API needs a feature-detected guard.
-- Never hand-edit the `'sha256-…'` tokens in index.html. `npm run build` re-derives them; `npm run check:csp`
+- Never hand-edit the `'sha256-…'` tokens in index.html. `npm run build` re-derives them; `npm run check -- hashes`
   verifies. A drifted hash is a black screen on the live PWA and in the WebView.
-- `src/app.jsx` has an 800-line ceiling (`npm run check:app-size`). A new App()-level concern goes in a hook under
+- `src/app.jsx` stays under 800 lines; no check counts them. A new App()-level concern goes in a hook under
   `src/hooks/`.
 - A new or renamed `window.__*` bridge goes into BRIDGES.md in the same commit.
 
@@ -84,12 +84,10 @@ README.md has the table. What follows is what you do with it.
    "Lazy corpora").
 3. Route it in `src/ui/screen-routes.jsx`. A screen that reads a corpus waits for it the way the reading screens do:
    `_corpusView(window.__votCorpus, window.__loadVotCorpus, 'Loading…')` (or `_kickVot`) until it has landed.
-4. Re-measure: `npm run check:bundle-budget`. Each ceiling sits at most 3% over its measured size; growth past it is
-   cut, or the row gets a decision line in Corbin's words (`decision: { by: 'Corbin', date, words, max }`, naming the ceiling it approves), and a ceiling
-   left more than 8% above the real size has to come down. bundle-d and the cold-boot total may grow as they need (Corbin
-   2026-12-27: "Both can grow to whatever they need, if it's a good coding move."): judge whether the bytes earn their place,
-   then raise `max` and `measured` in the same commit. Squeezing raw bytes to fit buys a reader nothing: 17 KB of shortened
-   names took 1 KB off an 816 KB download and nothing off the parse time (measured 2026-12-27).
+4. No check holds the sizes of the bundles. They may grow as they need (Corbin 2026-12-27, of bundle-d and the cold boot:
+   "Both can grow to whatever they need, if it's a good coding move."): judge whether the bytes earn their place. Squeezing
+   raw bytes buys a reader nothing: 17 KB of shortened names took 1 KB off an 816 KB download and nothing off the parse
+   time (measured 2026-12-27).
 
 **A new lazy code bundle** was the e-h design from 2026-08 to 2026-10, and it was reversed: it saved ~60 ms on Android
 and cost a shipped bug, two mixed-build races and an 8 s stylesheet stall. Do not split code again without a phone A/B
@@ -213,9 +211,9 @@ code and still succeeds.
   the options; by hand only for what it hands over (a study, a chart, a new collection, a letter taken away).
 - After any edit to a file in `src/data/`: `python check_balance.py` (needs `pip install esprima`) catches the
   three black-screen classes (JS parse errors, smart quotes used as delimiters, non-ASCII dashes in verse ranges);
-  `npm run validate:data` catches schema errors (missing fields, orphaned footnotes, broken prev/next chains).
-- Bump `CORPUS_VERSION` in `app/src/main/assets/service-worker.js` on any corpus content change, or installed PWAs
-  keep serving the old text. `npm run check:corpus` enforces it against `tools/corpus-version.lock`.
+  `npm run check -- schemas` catches schema errors (missing fields, orphaned footnotes, broken prev/next chains).
+- `CORPUS_VERSION` (`app/src/main/assets/service-worker.js`) goes up by itself when a ship changes a text: without it
+  installed PWAs keep serving the old one. `npm run check -- versions` checks it against `tools/corpus-version.lock`.
 - Fix the source, not the renderer. Match the file's existing format (Volume Two uses unquoted keys, the other
   volumes quoted keys). Verse ranges use an ASCII hyphen. The full rules are in CLAUDE.md ("Permanent rules"),
   the data formats in `docs/DATA-FORMATS.md`.
@@ -251,8 +249,6 @@ new ones the same way, not as a drive letter (audit arch-7).
   is not yours to edit, even for a one-line fix. Post a TODO for it.
 - **Land your own work** (section 5), then post one DONE line with the commit hash.
 
-The old coordination file is closed history: `docs/archive/PLAN.txt`.
-
 ---
 
 ## 8. Keeping the docs true
@@ -262,7 +258,7 @@ The old coordination file is closed history: `docs/archive/PLAN.txt`.
 - **HISTORY.md**: add a one-liner to the Closed-phases index at the top of HISTORY.md, and the dated narrative
   entry at the top of the month's file, `docs/history/YYYY-MM.md` (made if new).
 - **BRIDGES.md**: same commit as any `window.__*` bridge change.
-- **docs/**: subsystem docs. A finished plan or tracker moves to `docs/archive/` with a line in
-  `docs/archive/README.md`.
+- **docs/**: subsystem docs. A finished plan or tracker is deleted; git keeps it. A rule that only it holds goes first into
+  the document or the module header where it is needed.
 - No counts in docs (tests, modules, bytes, lines). They drift, and a stale number reads as a fact. Name the command
   that measures it instead.

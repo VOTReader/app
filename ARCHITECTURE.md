@@ -537,7 +537,7 @@ whatever your change can touch; `npm run ship` puts your commits onto main, buil
 | units and components | `*.test.js`, `*.test.jsx` beside the source, jsdom | `npm test` |
 | the service worker and the loaders | `assets/*.test.js` | `npm test` |
 | the tools | `tools/*.test.js` | `npm test` |
-| search quality, each bench with its floor | `tools/search-bench.mjs`, `tools/search-bench/` | `npm run bench:search` and its siblings |
+| search quality, each bench with its floor | `tools/search-bench.mjs`, `tools/search-bench/` | `npm run bench`, all five at once |
 | the app in a real browser | `tools/e2e-*.mjs`, listed in `tools/walks.mjs` | `npm run walks -- NAME` |
 | Kotlin | `app/src/test/kotlin/com/votreader/sacredui/` | gradle |
 | Python tools | `test_*.py` at the root | `python -m unittest` |
@@ -555,6 +555,10 @@ is proved by a walk. A hidden page draws nothing either, so a walk keeps its pag
   and the `clamp()` headings.
 - **Rows of reading text** take their height times `--lh-k` (Line spacing, `line-spacing.js`) and never stand closer
   than 1.56: a highlight in Source Serif 4 is that high, and two would lie on each other.
+- **Large text** is the class `vot-large-text` on `<html>` (`largeTextFrom` in `use-settings.js`: from 150 % on a 360 px
+  phone), and Text Size goes to 300 %, which is twelve letters a line there. A name, a head or a button stops growing at
+  a share of the screen (`min(…, 10vw)`) so its longest word fits; the reading text never does, and a word as long as its
+  line parts at a syllable. `node tools/e2e-pages.mjs --scale 3`, and the same of `e2e-sheets.mjs`, show what breaks.
 - **The chrome-pin block is the last in `app.css`** and must stay so: it wins by its place.
 - **A property that was never declared deletes its rule.** `border: 1px solid var(--nope)` draws no border at all.
   Thirteen borders and two focus rings were missing that way; `npm run check -- css-names` names such a reference.

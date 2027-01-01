@@ -55,7 +55,7 @@ app/src/main/assets/          the app itself (web)
   app.css                     all styles; built to dist/app.min.css
   service-worker.js           the offline cache: CACHE_VERSION, CORPUS_VERSION, ASSET_INTEGRITY
   dist/                       built bundles, committed; never edited by hand
-  src/app.jsx                 function App(), the composition root (800-line ceiling, enforced)
+  src/app.jsx                 function App(), the composition root (kept under 800 lines)
   src/data/                   corpora and the COLLECTIONS registry (scripture-resolution.js)
   src/stores/ src/hooks/ src/renderer/ src/search/ src/utils/
   src/ui/                     screens/, components/, sheets/, screen-routes.jsx, the _entry-*.js bundle entries
@@ -63,7 +63,7 @@ app/src/main/java/com/votreader/sacredui/   the Android shell (MainActivity.kt; 
 tools/                        build scripts, gates, the browser walks, alignment and audio-sync pipelines
 .githooks/                    what a commit and a push to main are checked for, in seconds
 .github/workflows/            deploy-web.yml (main to GitHub Pages, five times a day or at once)
-docs/                         subsystem docs; docs/archive/ holds finished plans
+docs/                         subsystem docs, and the history by month
 ```
 
 ## The bundle map
@@ -111,7 +111,7 @@ boot. Three more, the corpora, load the first time something needs them, and the
 | `HISTORY.md` + `docs/history/` | the narrative of landed work | a one-liner in HISTORY.md's Closed-phases index for each landing, plus a dated entry at the top of `docs/history/YYYY-MM.md` |
 | `ARCHITECTURE.md` | deep reference: annotations, COLLECTIONS, navigation, read-along, audio, lazy corpora | |
 | `BRIDGES.md` | every `window.__*` bridge between bundles | change it in the same commit as the bridge |
-| `docs/` | subsystem docs: `docs/ARCHITECTURE-OVERVIEW.md` (a one-hour tour for a new developer), `docs/DATA-FORMATS.md` (the corpus data formats), `docs/FILE-STRUCTURE.md` (the directory tour), `docs/AUDIO-MANAGER.md`, `docs/OCR-PIPELINE.md`, `docs/PLAY.md` (Google Play: what is built, what is left) | a finished plan moves to `docs/archive/`, with a line in `docs/archive/README.md` |
+| `docs/` | subsystem docs: `docs/DATA-FORMATS.md` (the corpus data formats), `docs/FILE-STRUCTURE.md` (the directory tour), `docs/AUDIO-MANAGER.md`, `docs/OCR-PIPELINE.md`, `docs/PLAY.md` (Google Play: what is built, what is left) | a finished plan is deleted; git keeps it |
 | `tools/n1-smoke-walk.md` | the manual device walk | |
 | `VENDORED-LIBS.md` | the vendored libraries and what the APK ships | |
 | `AGENTS.md` | a pointer to CLAUDE.md for tools that auto-load AGENTS.md | |
