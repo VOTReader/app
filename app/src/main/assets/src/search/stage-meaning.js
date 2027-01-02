@@ -295,7 +295,10 @@ export async function meaningFuse(ctx) {
     // what a line speaks of that no text says, in its words or in others
     if (found && found.length && found[0].score < ONE_PASSAGE && !(fused && held >= PASSAGE_HELD) && !(alignHeld.size && held >= LAID) && !out.slice(0, 3).some(says)) {
       ctx.speaksOf = found.speaksOf;
-      ctx.meant = found.slice(0, 3).filter((/** @type {any} */ s) => s.score >= RETOLD).map((/** @type {any} */ s) => index().getStoredFields(s.id));
+      const near = found.slice(0, 5).map((/** @type {any} */ s) => index().getStoredFields(s.id));
+      ctx.meant = near.filter((/** @type {any} */ d, /** @type {number} */ i) => i < 3 && found[i].score >= RETOLD);
+      // (the nearest is a place he has in mind when two more of the first five are of its chapter: one verse alone is near to much he says of himself)
+      ctx.place = ctx.meant.length && near[0]?.kind === 'verse' && near.filter((/** @type {any} */ d) => d && d.bookId === near[0].bookId && d.chapterNum === near[0].chapterNum).length > 2 ? near[0] : null;
     }
     const may = (/** @type {any} */ s) => { const f = index().getStoredFields(s.id); return !!f && allowed({ ...f, id: s.id }); };
     if (found && fused) sem = (corpusFilter || scopeBookId || scopeVolumeId ? found : found.slice(0, MEANING_DOCS)).filter(may);

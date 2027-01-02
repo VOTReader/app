@@ -81,6 +81,7 @@
     { "q": "rosh hashana", "parse": { "kind": "named-passage", "bookId": "leviticus", "chapter": 23, "verseStart": 23 }, "why": "a feast's own name is no slip of a name in the Bible (it opened Nehemiah 10:25, Hashabnah)" },
     { "q": "dementia", "top": 1, "ref": "Isaiah 46:4", "why": "who types it is losing someone: its own verses, not those on demons" },
     { "q": "my roommate steals from me", "top": 8, "ref": "Ephesians 4:28", "why": "no text says it and no list has it: the subject the model hears in it (build-semantic.py --subjects)" },
+    { "q": "my friends have forsaken me", "top": 3, "ref": "Job 19:14", "why": "a verse he has in mind in other words stands before the subject the model hears in the line (Corbin 2027-01-02)" },
     { "q": "christanity", "corrected": "christianity", "why": "a word only readers say, before one of the texts further off ('christened')" },
     { "q": "for these have already passed from judgment into life", "corpus": "volumes", "top": 1, "title": "Judgment, Transgression, and The Word", "why": "the letter before the entry of The Blessed that has its line" }
   ]

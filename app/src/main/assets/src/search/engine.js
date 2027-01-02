@@ -2536,13 +2536,13 @@ function typedPast(query, p) {
  *   `limit` caps the hits in all, `perVolume` each collection's own (doc.volumeId): a total alone let the Bible's verses fill it.
  *   `signal`: when it is aborted the search stops at its next turn: `aborted: true`, no results.
  *   Those with a "_" are the engine's own: the re-run of a corrected query, of a line as the texts print it (asPrinted) ...
- * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, passage?:ReturnType<typeof bestPassage>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], lost?:string[], lacks?:{scriptures:string[], volumes:string[]}, stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean, speaksOf?:string, meant?:any[], side?:string}>}
+ * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, passage?:ReturnType<typeof bestPassage>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], lost?:string[], lacks?:{scriptures:string[], volumes:string[]}, stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean, speaksOf?:string, meant?:any[], place?: any, side?:string}>}
  *   `capped`: every collection that hit its cap; `truncated`: the total did.
  *   `corrections`: each typed word searched as the nearest indexed one instead ({ from: 'shephard', to: 'shepherd' }).
  *   `nearWords`: a near spelling the search did not use, to offer. `absent`: each typed word that is a real word no text holds;
  *   `instead`: a held word one of those may be a slip of. `lost`: each typed word no text holds, near none it holds.
  *   `lacks`: the typed words no verse says, and those no text of the Volumes says.
- *   `meaningLater`: the meaning model was not ready; whenMeaningReady() says when to ask again. `speaksOf`, `meant`: ofItsSubject.
+ *   `meaningLater`: the meaning model was not ready; whenMeaningReady() says when to ask again. `speaksOf`, `meant`, `place`: ofItsSubject.
  *   `passage`: the Bible story asked for (passages.js); page-order.js places it among the verses.
  *   `side`: that of the book or collection named beside the words (searchNamed).
  */
@@ -2803,7 +2803,7 @@ async function searchWords(query, options) {
     const again = await searchWords(String(query).replace(/["\u201C\u201D\u201E\u201F]/g, ' '), { ...options, _unquoted: true });
     if (again.results && again.results.length) return { ...again, unquoted: p.phrase };
   }
-  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || !!ctx.leftOut || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), speaksOf: ctx.speaksOf, meant: ctx.meant, meaningLater };
+  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || !!ctx.leftOut || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), speaksOf: ctx.speaksOf, meant: ctx.meant, place: ctx.place, meaningLater };
 }
 
 /** The typed words that say something, a bit each, as termMask holds them. @param {any[]} units */
@@ -3324,9 +3324,11 @@ async function ofItsSubject(query, r, options) {
   if (!own || !own.results.length) return r;
   /** @type {Map<string, any>} */ const all = new Map(), { titled, wordOf } = titles(row.name, row);
   const first = r.results.filter((/** @type {any} */ e) => sideOf(e.doc) === 'volumes').slice(0, 3).filter((/** @type {any} */ e) => titled(e) || wordOf(e, query));
-  const order = [...first, ...own.results, ...r.results], told = r.results.find((/** @type {any} */ e) => e.doc.kind === 'verse');
-  // (a verse told in his own words, the first by its words and by its meaning too, comes before the subject's: "god puts lonely people in families")
-  if (told && (r.meant || []).some((/** @type {any} */ m) => [-1, 0, 1].some((n) => docKey({ ...m, verseNum: m.verseNum + n }) === docKey(told.doc)))) order.splice(ofSelf(query) && sideOf(order[0].doc) === 'volumes' ? 1 : 0, 0, told);
+  // (a verse told in his own words comes before the subject's: the first by its words and by its meaning too ("god puts lonely people in
+  // families"), or of the first three the one he has in mind ("my friends have forsaken me": Job 19:14))
+  const order = [...first, ...own.results, ...r.results], told = r.results.filter((/** @type {any} */ e) => e.doc.kind === 'verse').slice(0, 3)
+    .find((/** @type {any} */ e, /** @type {number} */ i) => (i ? [r.place] : r.meant || []).some((/** @type {any} */ m) => m && [-1, 0, 1].some((n) => docKey({ ...m, verseNum: m.verseNum + n }) === docKey(e.doc))));
+  if (told) order.splice(ofSelf(query) && sideOf(order[0].doc) === 'volumes' ? 1 : 0, 0, told);
   for (const e of order) if (!all.has(docKey(e.doc))) all.set(docKey(e.doc), e);
   return { ...r, ...own, asked: { ...own.asked, heard: true }, passage: null, absent: [], lost: [], lacks: null, results: [...all.values()] };
 }
