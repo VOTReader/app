@@ -4875,7 +4875,8 @@
     .rd-note-sheet > .rd-note-middle + * { margin: 0 calc(-1 * var(--gutter)); padding: 12px var(--gutter) 0; border-top: 1px solid var(--hairline); }
     /* Where the screen holds few lines (300 % on a phone) a note that is read scrolls as one page, its buttons after
        it. */
-    .note-sheet-overlay:has(> .rd-note-sheet) { container: note-sheet / size; }
+    /* It ends at the keyboard itself, and not by its padding: Safari asks a size query again only when the box changes. */
+    .note-sheet-overlay:has(> .rd-note-sheet) { container: note-sheet / size; bottom: var(--keyboard-height, 0px); padding-bottom: max(0px, calc(var(--inset-bottom, 0px) - var(--keyboard-height, 0px))); background: var(--scrim); box-shadow: 0 0 0 100vmax var(--scrim); transition: bottom 0.18s ease; }
     @container note-sheet (max-height: 19.5rem) {
       .rd-note-sheet:has(> .rd-note-head) { overflow-y: auto; overscroll-behavior: contain; }
       .rd-note-sheet:has(> .rd-note-head) > .rd-note-middle { flex: none; overflow: visible; }
@@ -4896,7 +4897,7 @@
     /* A place he wrote ("Isa 40:31"): his words, underlined as a link in a sentence is. */
     .written-ref { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
     .written-ref:active { background: var(--pressed); }
-    .note-sheet-empty-btn { min-height: var(--tap); color: var(--accent); }
+    .note-sheet-empty-btn { display: flex; min-height: var(--tap); color: var(--accent); }   /* under the verse's own button */
     .rd-note-verse { margin: 0 0 14px 14px; }
     .note-sheet-date { margin: 8px 2px 16px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); overflow-wrap: anywhere; }
     /* As tall as its words, with no measuring: the words again, unseen, share the box's cell. The type is

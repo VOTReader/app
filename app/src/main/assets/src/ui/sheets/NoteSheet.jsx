@@ -70,11 +70,19 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     ta.focus();
     // Move cursor to end so Edit-after-existing-content lands at the tail
     ta.setSelectionRange(ta.value.length, ta.value.length);
-    // The box is as tall as its words, so the sheet's middle scrolls: when the keyboard comes up, the end he is writing
-    // at stays in sight.
+    // The box is as tall as its words (four lines at least), so the sheet's middle scrolls: when the keyboard comes up, the
+    // end he is writing at stays in sight.
     if (typeof ResizeObserver !== 'function') return undefined;
+    let room = middle.clientHeight;
     const ro = new ResizeObserver(() => {
-      if (document.activeElement === ta && ta.selectionEnd === ta.value.length) middle.scrollTop += Math.max(0, ta.getBoundingClientRect().bottom + 4 - middle.getBoundingClientRect().bottom);
+      const more = middle.clientHeight - room;
+      room += more;
+      if (more > 0) middle.scrollTop -= more;   // the keyboard goes: what went up for it comes down again
+      if (document.activeElement !== ta || ta.selectionEnd !== ta.value.length) return;
+      ta.style.height = '0';
+      const words = ta.scrollHeight;
+      ta.style.height = '';
+      middle.scrollTop += Math.max(0, ta.getBoundingClientRect().top + words + 6 - middle.getBoundingClientRect().bottom);
     });
     ro.observe(middle);
     ro.observe(ta);   // once the sheet is as tall as it gets, only the box still grows
