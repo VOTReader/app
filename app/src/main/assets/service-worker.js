@@ -19,7 +19,7 @@ const CACHE_VERSION = 'v1.0.2-d568701848';
 const CORPUS_VERSION = 'c103'; // c102->c103 (2027-01-01): fix(words): a Hebrew or Greek root is written as people say it: "shem", not "shame". Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = '9b95aaa13414';
+const WORKER_FINGERPRINT = 'f4540ce7ce2f';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
