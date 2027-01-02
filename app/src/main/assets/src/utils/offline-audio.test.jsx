@@ -571,6 +571,20 @@ describe('the library, whole or not', () => {
     });
   });
 
+  // Corbin 2027-01-01: a tab put in the back may be put to sleep any moment, and with the 9 s wait it held no Bible when he came back offline.
+  it('a tab in the back fetches the library at once; he comes back to it in the middle: it is asked for again', async () => {
+    const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const w = fakeWorker({ CHECK_OFFLINE: status(['a', 'b']) });   // ended by the browser before it could answer the repair
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve({ active: w }) } });
+    try {
+      OfflineLibrary.start();
+      await vi.waitFor(() => expect(w.asked).toEqual(['CHECK_OFFLINE', 'REPAIR_OFFLINE']), { timeout: 3000, interval: 5 });
+      seen.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(w.asked).toEqual(['CHECK_OFFLINE', 'REPAIR_OFFLINE', 'REPAIR_OFFLINE']);
+    } finally { seen.mockRestore(); delete /** @type {any} */ (navigator).serviceWorker; }
+  });
+
   /* h1104-19: a library left incomplete by a dropped signal stayed incomplete when the signal came back: the banner
      (and the "still" banner's "Connect to the internet, then retry") waited for a tap. Now the page repairs it on its
      own when the browser says it is back online, quietly for a reader who dismissed the banner. */

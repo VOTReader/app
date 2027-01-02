@@ -68,6 +68,30 @@ describe('utils/opening.js: the app\'s side', () => {
     expect(early.__loadVotCorpus).toHaveBeenCalledTimes(1);
   });
 
+  // Corbin 2027-01-01. A link opened in a tab in the back keeps its cover until he looks (nothing is drawn there): the worker was never asked for, and days later the tab had no app.
+  it('in a tab in the back nothing waits for the cover, and it is done once', async () => {
+    open('?p=bible%3Ajohn%3A3%3A16');
+    const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    window.__votCorpus = { loaded: true };
+    try {
+      const fn = vi.fn();
+      whenLineFree(fn);
+      expect(fn, 'he waits for the words').not.toHaveBeenCalled();
+      seen.mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(openingUp()).toBe(true);
+      expect(fn).toHaveBeenCalledTimes(1);
+      closeOpening();
+      await new Promise((r) => setTimeout(r, 300));
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(fn).toHaveBeenCalledTimes(1);
+      const there = vi.fn();
+      open('?p=bible%3Ajohn%3A3%3A16');
+      whenLineFree(there);
+      expect(there, 'opened in the back').toHaveBeenCalledTimes(1);
+    } finally { seen.mockRestore(); delete window.__votCorpus; }
+  });
+
   it('goes when the app has announced its landing, and not before; who waited for it is told once', async () => {
     open('?p=bible%3Ajohn%3A3%3A16');
     const fn = vi.fn();

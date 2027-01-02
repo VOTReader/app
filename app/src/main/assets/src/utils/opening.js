@@ -13,6 +13,7 @@
      whenOpened       run this when it has gone (at once where there is none)
      whenLineFree     run this when nothing he came for is still on its way: what fetches a lot behind him starts here,
                       and one that fetches many files asks again before each
+     whenAway         run this once the tab is in the back (at once where it is)
      lineTaken        a recording he asked for is on its way
      landOpening      the app is on its way to the words: when it stands on them, bring it to the line he is reading
                       and take the page away
@@ -70,8 +71,33 @@ export function whenOpened(fn, win = _win()) {
  * @param {() => void} fn @param {any} [win]
  */
 export function whenLineFree(fn, win = _win()) {
-  const go = () => { if (lineTaken(win)) setTimeout(go, LINE_LOOK_MS); else fn(); };
+  let done = false, stay = () => {};
+  const go = () => {
+    if (done) return;
+    if (lineTaken(win)) { setTimeout(go, LINE_LOOK_MS); return; }
+    done = true;
+    stay();
+    fn();
+  };
   whenLettersHere(go, win);
+  if (!done) stay = whenAway(go, win);
+}
+
+/**
+ * IN A TAB IN THE BACK NOBODY WAITS FOR THE LINE (Corbin 2027-01-01: "even if left in a back/unopened tab for many days"). The browser
+ * draws no frame of such a tab, so the page over the app never went and the worker was never asked for: a link opened in a tab of its own,
+ * looked at days later with no connection, was the browser's error page. And the tab may be put to sleep or thrown out at any time: what
+ * it needs by then comes now.
+ * @param {() => void} fn run once @param {any} [win] @returns {() => void} not any more
+ */
+export function whenAway(fn, win = _win()) {
+  const doc = win && win.document;
+  if (!doc || !doc.addEventListener) return () => {};
+  const off = () => doc.removeEventListener('visibilitychange', look);
+  const look = () => { if (doc.visibilityState === 'hidden') { off(); fn(); } };
+  doc.addEventListener('visibilitychange', look);
+  look();
+  return off;
 }
 
 /** @param {any} [win] @returns {boolean} a recording he asked for is on its way and needs the line (AudioPlayer.needsLine) */

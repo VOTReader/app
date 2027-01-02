@@ -11,7 +11,8 @@
    line: the app looked healthy until a book would not open on a plane.
 
    start() runs once per page load: when the worker is active it waits
-   START_DELAY_MS (past the boot) and asks CHECK_OFFLINE. The worker
+   START_DELAY_MS (past the boot; in a tab in the back not at all: it may
+   be put to sleep any moment) and asks CHECK_OFFLINE. The worker
    answers from its caches, not from a record of what an install believed
    it did. REPAIR_OFFLINE fetches ONLY the missing files and answers with
    a fresh read of the caches, so "complete" is said only when every file
@@ -19,8 +20,9 @@
    timeout) is "unknown" at start and still incomplete after a repair:
    never a false "complete".
 
-   WHAT IS MISSING IS FETCHED WITHOUT A WORD (12-23): fill(), at every open
-   and whenever the connection comes back. A first visit always starts so:
+   WHAT IS MISSING IS FETCHED WITHOUT A WORD (12-23): fill(), at every open,
+   whenever the connection comes back, and when he comes back to a tab that
+   went to sleep in the middle of it. A first visit always starts so:
    the worker is at work once it has the shell and the letters, and the
    rest of the library comes behind the reader. Somebody in his first
    letter used to be told that "91 files didn't download", with a button
@@ -36,7 +38,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { isFirstRunSession } from './unasked.js';
-import { lineTaken } from './opening.js';
+import { lineTaken, whenAway } from './opening.js';
 
 export const START_DELAY_MS = 9000;
 export const FIXED_SHOW_MS = 4000;
@@ -65,6 +67,8 @@ function _mayTell() {
 let _state = { phase: 'unknown', missing: 0 };
 let _dismissed = false;
 let _started = false;
+/** Which fill is the newest: an older one's answer, or its waiting for one, is over. */
+let _filling = 0;
 let _version = 0;
 /** @type {Set<() => void>} */
 const _listeners = new Set();
@@ -155,14 +159,14 @@ export const OfflineLibrary = {
 
   /** Fetch what is missing without a word. @param {number} [timeoutMs] @param {number} [turns] @returns {Promise<string>} */
   fill(timeoutMs, turns = FILL_TURNS) {
-    const before = _state.missing;
+    const before = _state.missing, mine = ++_filling;
     _set({ phase: 'filling', missing: before });
     const hold = () => { if (lineTaken()) _getWorker()?.postMessage({ type: 'HOLD_OFFLINE' }); };
     hold();
     const holding = setInterval(hold, HOLD_EVERY_MS);
     return askWorker(_getWorker(), 'REPAIR_OFFLINE', timeoutMs || FILL_TIMEOUT_MS).then((status) => {
       clearInterval(holding);
-      if (_state.phase !== 'filling') return _state.phase;   // the reader tapped Try again meanwhile: that one answers him
+      if (_state.phase !== 'filling' || mine !== _filling) return _state.phase;   // the reader tapped Try again meanwhile, or it was asked for anew
       const online = navigator.onLine !== false;
       if (!status && online && turns > 1) return OfflineLibrary.fill(timeoutMs, turns - 1);
       if (status && status.complete) _set({ phase: 'complete', missing: 0 });
@@ -201,9 +205,17 @@ export const OfflineLibrary = {
     const ready = navigator.serviceWorker.ready;
     if (!ready || typeof ready.then !== 'function') return;
     ready.then((reg) => {
-      setTimeout(() => {
-        void OfflineLibrary.check(() => reg && reg.active).then((phase) => { if (phase === 'incomplete') void OfflineLibrary.fill(); });
-      }, START_DELAY_MS);
+      const ask = () => { void OfflineLibrary.check(() => reg && reg.active).then((phase) => { if (phase === 'incomplete') void OfflineLibrary.fill(); }); };
+      let looked = false, stay = () => {};
+      const look = () => { if (looked) return; looked = true; stay(); ask(); };
+      setTimeout(look, START_DELAY_MS);
+      stay = whenAway(look);
+      // The browser may have ended the worker in the middle of it while the tab slept. One still at work answers this ask too.
+      document.addEventListener('visibilitychange', () => {
+        if (!looked || document.visibilityState !== 'visible') return;
+        if (_state.phase === 'unknown') ask();
+        else if (_state.phase === 'filling' || _state.phase === 'incomplete') void OfflineLibrary.fill();
+      });
     }, () => { /* no worker: nothing to report */ });
   },
 
