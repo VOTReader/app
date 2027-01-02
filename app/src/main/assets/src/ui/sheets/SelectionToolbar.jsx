@@ -33,6 +33,7 @@ import { lendPlace } from '../../utils/scroll-place.js';
 import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
 import { startHoldAim } from './hold-aim.js';
+import { tapsOverWords } from './tap-over-words.js';
 import { barRoom, hasGoogleBar, keptAway, makeRoom, scrolled, wordsHeld } from './google-bar.js';
 import { allWords, marksDrawn, marksHere, verseAt, versesOfMark, wordHeld, holdBetweenLines, tapOpensVerse, selectionPlace, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
@@ -1347,8 +1348,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // Tabs takes a picture of the page as it opens: the page is whole by then, and at the reader's own line.
     const offTabs = subscribeTabsOpen(() => { if (tabsOpen()) { putAway(); visibleRef.current = false; goHome(true); } });
     document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
+    const offWordsTaps = appleTouch(window) ? tapsOverWords(document) : null;
 
     return () => {
+      offWordsTaps?.();
       heard.forEach(([type, on]) => document.removeEventListener(type, on));
       window.removeEventListener('click', onSpentClick, true);
       offTabs();

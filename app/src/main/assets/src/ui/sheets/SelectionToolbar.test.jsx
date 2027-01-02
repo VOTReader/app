@@ -357,6 +357,25 @@ describe('Copy, and Listen from here', () => {
     expect(started).toHaveBeenCalledWith('bible:john:3:' + verse, from);
   });
 
+  it('on an iPhone a tap over the chosen words gives the page no click: the sheet’s button there is pressed all the same, and once', () => {
+    vi.stubGlobal('CSS', { supports: (/** @type {string} */ p) => p === '-webkit-touch-callout' });
+    open();
+    const tap = (/** @type {number} */ y) => {
+      const el = control(COPY), finger = { clientX: 30, clientY: y };
+      fireEvent.touchStart(el, { touches: [finger], changedTouches: [finger] });
+      const left = fireEvent.touchEnd(el, { touches: [], changedTouches: [finger] });
+      act(() => { vi.advanceTimersByTime(400); });
+      return left;
+    };
+    choose(K16);
+    expect(tap(110), 'not the phone’s own menu, nor a click of its own').toBe(false);
+    expect(copied).toEqual([`"${V[16]}"\n\nJohn 3:16`]);
+    choose(K16);
+    expect(tap(400), 'clear of the words the phone clicks by itself').toBe(true);
+    expect(copied.length).toBe(1);
+    vi.unstubAllGlobals();
+  });
+
   it('refused by the browser, the words stay on the screen to be taken by hand', async () => {
     navigator.clipboard.writeText = () => Promise.reject(Object.assign(new Error('Write permission denied.'), { name: 'NotAllowedError' }));
     open();
