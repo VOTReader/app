@@ -762,7 +762,7 @@
         position: relative;
         display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; overflow: clip;
       }
-      html.kb-up .screen-layout { height: calc(100dvh - var(--kb-page, 0px)); }   /* writing in the page: it ends at the keyboard (use-keyboard-inset.js) */
+      html.kb-up .screen-layout { top: var(--kb-slid, 0px); height: calc(100dvh - var(--kb-page, 0px)); }   /* writing in the page: it ends at the keyboard (use-keyboard-inset.js) */
       .screen-scroll {
         flex: 1 1 0%; overflow-y: auto; overflow-x: hidden;   /* never -webkit-overflow-scrolling: touch: an iPhone then lays every sheet in here under the bars */
         overscroll-behavior: contain;
@@ -4876,7 +4876,7 @@
     /* Where the screen holds few lines (300 % on a phone) a note that is read scrolls as one page, its buttons after
        it. */
     /* It ends at the keyboard itself, and not by its padding: Safari asks a size query again only when the box changes. */
-    .note-sheet-overlay:has(> .rd-note-sheet) { container: note-sheet / size; bottom: var(--keyboard-height, 0px); padding-bottom: max(0px, calc(var(--inset-bottom, 0px) - var(--keyboard-height, 0px))); background: var(--scrim); box-shadow: 0 0 0 100vmax var(--scrim); transition: bottom 0.18s ease; }
+    .note-sheet-overlay:has(> .rd-note-sheet) { container: note-sheet / size; top: var(--kb-slid, 0px); bottom: var(--keyboard-height, 0px); padding-bottom: max(0px, calc(var(--inset-bottom, 0px) - var(--keyboard-height, 0px))); background: var(--scrim); box-shadow: 0 0 0 100vmax var(--scrim); transition: bottom 0.18s ease; }
     @container note-sheet (max-height: 19.5rem) {
       .rd-note-sheet:has(> .rd-note-head) { overflow-y: auto; overscroll-behavior: contain; }
       .rd-note-sheet:has(> .rd-note-head) > .rd-note-middle { flex: none; overflow: visible; }

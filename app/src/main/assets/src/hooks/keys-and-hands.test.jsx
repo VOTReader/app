@@ -940,7 +940,7 @@ describe("the phone's keyboard", () => {
         const COLUMN = () => /** @type {any} */ (document.querySelector('.screen-scroll'));
         let to;
         beforeEach(() => { vi.useFakeTimers(); });
-        afterEach(() => { vi.useRealTimers(); to.mockRestore(); });
+        afterEach(() => { vi.useRealTimers(); to.mockRestore(); window.scrollY = 0; delete (/** @type {any} */ (document.documentElement)).clientHeight; });
         const slide = (takesBack) => {
           const vv = mockVV(649); window.innerHeight = 649;
           to = vi.spyOn(window, 'scrollTo').mockImplementation(() => { if (takesBack()) vv.offsetTop = 0; });
@@ -959,6 +959,51 @@ describe("the phone's keyboard", () => {
           expect(kh()).toBe('294px');
           vv.offsetTop = 60; vv._fire('scroll'); vi.advanceTimersByTime(200);
           expect(COLUMN().scrollTop, 'and again for a line further down').toBe(220);
+        });
+        const lower = () => document.documentElement.style.getPropertyValue('--kb-slid');
+        it('kept up by the browser the page is drawn that much lower, but only until the keyboard goes', () => {
+          let gives = false;
+          const vv = slide(() => gives);
+          vi.advanceTimersByTime(3000);
+          expect([page(), lower(), COLUMN().scrollTop]).toEqual(['294px', '120px', 160]);
+          vv.height = 649; vv.offsetTop = 0; vv._fire('resize');
+          expect([page(), lower(), COLUMN().scrollTop]).toEqual(['', '', 160]);
+          gives = true; vv.height = 355; vv.offsetTop = 120; vv._fire('resize'); vi.advanceTimersByTime(200);
+          expect(vv.offsetTop, 'the next time it is taken back').toBe(0);
+          expect(page()).toBe('294px');
+        });
+        /* An iPhone 17's own numbers: what the page was slid is off the window's height too. */
+        it.each([['a line of the page', ENTRY, 'textarea', '310px'], ['a sheet’s field', ENTRY + '<div class="sheet"><input></div>', 'input', '']])('%s: the keyboard is as tall as it is, however far the page was slid', (_what, html, sel, ends) => {
+          const vv = mockVV(714), root = document.documentElement;
+          const slideBy = (/** @type {number} */ n) => { window.innerHeight = 714 - n; vv.offsetTop = n; window.scrollY = n; };
+          Object.defineProperty(root, 'clientHeight', { value: 714, configurable: true });
+          slideBy(0);
+          to = vi.spyOn(window, 'scrollTo').mockImplementation(() => { slideBy(0); });
+          renderHook(() => useKeyboardInset());
+          field(html, sel);
+          for (const by of [141, 310]) {
+            vv.height = 404; slideBy(by); vv._fire('resize');
+            expect(window.scrollY, 'the page is down again, the sheet’s buttons over the keyboard').toBe(0);
+            vi.advanceTimersByTime(200);
+            expect(kh()).toBe('310px');
+            expect(page()).toBe(ends);
+            expect(root.classList.contains('kb-up')).toBe(true);
+          }
+        });
+        it('a short slide an iPhone keeps: the page is drawn that much lower at once, and follows', () => {
+          const vv = mockVV(714), root = document.documentElement;
+          const slideBy = (/** @type {number} */ n) => { window.innerHeight = 714 - n; vv.offsetTop = n; window.scrollY = n; };
+          Object.defineProperty(root, 'clientHeight', { value: 714, configurable: true });
+          slideBy(0);
+          to = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+          renderHook(() => useKeyboardInset());
+          field(ENTRY, 'textarea');
+          COLUMN().scrollTop = 40;
+          for (const by of [47, 20, 0]) {
+            vv.height = 404; slideBy(by); vv._fire('scroll');
+            expect([lower(), page(), COLUMN().scrollTop]).toEqual([by ? by + 'px' : '', '310px', 40 + by]);
+          }
+          expect(to).not.toHaveBeenCalled();
         });
       });
     });

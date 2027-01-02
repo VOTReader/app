@@ -1193,7 +1193,7 @@ export function JournalEditorScreen(props) {
     /** @param {any} e */
     function show(e) {
       var t = /** @type {any} */ (document.activeElement);
-      if (e.type === 'resize') { if (vv.height < tall - 1) until = Date.now() + 700; tall = vv.height; }
+      if (e.type === 'resize') { if (vv.height < tall - 1) until = Date.now() + 1500; tall = vv.height; }
       if (Date.now() < until && t && t.tagName === 'TEXTAREA' && t.closest('.jrn-grow')) _showCaret(t, t.selectionEnd);
     }
     vv.addEventListener('resize', show);
