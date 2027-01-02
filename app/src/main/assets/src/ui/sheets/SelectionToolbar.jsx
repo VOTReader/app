@@ -1348,7 +1348,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // Tabs takes a picture of the page as it opens: the page is whole by then, and at the reader's own line.
     const offTabs = subscribeTabsOpen(() => { if (tabsOpen()) { putAway(); visibleRef.current = false; goHome(true); } });
     document.addEventListener('scroll', onAnyScroll, { capture: true, passive: true });
-    const offWordsTaps = appleTouch(window) ? tapsOverWords(document) : null;
+    const offWordsTaps = appleTouch(window) ? tapsOverWords() : null;
 
     return () => {
       offWordsTaps?.();

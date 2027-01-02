@@ -358,20 +358,29 @@ describe('Copy, and Listen from here', () => {
   });
 
   it('on an iPhone a tap over the chosen words gives the page no click: the sheet’s button there is pressed all the same, and once', () => {
-    vi.stubGlobal('CSS', { supports: (/** @type {string} */ p) => p === '-webkit-touch-callout' });
+    let newer = false;
+    vi.stubGlobal('CSS', { supports: (/** @type {string} */ p) => p === '-webkit-touch-callout' || (newer && p === 'anchor-name') });
     open();
+    let inLift = 0;
     const tap = (/** @type {number} */ y) => {
       const el = control(COPY), finger = { clientX: 30, clientY: y };
+      inLift = 0;
+      el.addEventListener('click', () => { inLift++; });
       fireEvent.touchStart(el, { touches: [finger], changedTouches: [finger] });
       const left = fireEvent.touchEnd(el, { touches: [], changedTouches: [finger] });
+      const then = inLift;
       act(() => { vi.advanceTimersByTime(400); });
+      expect(inLift, 'nothing a moment later: a field opened then gets no keyboard').toBe(then);
       return left;
     };
     choose(K16);
     expect(tap(110), 'not the phone’s own menu, nor a click of its own').toBe(false);
+    expect(inLift).toBe(1);
     expect(copied).toEqual([`"${V[16]}"\n\nJohn 3:16`]);
     choose(K16);
     expect(tap(400), 'clear of the words the phone clicks by itself').toBe(true);
+    newer = true; choose(K16);
+    expect(tap(110), 'and from iOS 26 on over them too').toBe(true);
     expect(copied.length).toBe(1);
     vi.unstubAllGlobals();
   });
