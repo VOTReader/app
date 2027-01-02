@@ -88,7 +88,8 @@ until it shipped, the right text was first in 370 (352 before), in the first fiv
   `node tools/build-kjv-twin.mjs`, which takes its modern verses from it.
 - Real words no text holds (`search-lexicon.json`), so "york" is never searched as "work": `node tools/build-real-words.mjs <wordnet dict dir>`;
   `SHOW=1` prints what it decided. An old list does no harm.
-- The letters' subjects: `tools/letter-topics` (README there). A new letter is in no subject until somebody adds it.
+- The letters' subjects: `tools/letter-topics` (README there). A new letter is in no subject until somebody adds it. After many new names or a new
+  subject, `python tools/build-semantic.py --subjects units.json`: what hears one in a sentence on no list ("my roommate steals from me").
 
 ## Rules that hold
 
@@ -125,6 +126,7 @@ until it shipped, the right text was first in 370 (352 before), in the first fiv
 - A prebuilt index to download: 0.6 s on the first search ever, for 2.4 MB (branch `search-w7e-index`).
 - Made-up queries mixed into the passages' vectors: hard searches gained, exact sentences fell. A separate signal that only finds the document is untried.
 - A reader's own words by nearness instead of looked up whole: "my enemies surround me" became a trouble, not Psalm 17:9.
+- The subject of a sentence by the nearest of the names readers type: 4.6 MB for one sentence in six. Trained weights (`--subjects` above) are 115 KB.
 - A verse's worth for a passage, a quote or a reader's own words: famous verses stood over the right one.
 - For a short line: "for" before it counted as no part, a comma ending it, "unto" read as "to", a small word worth less. Each trades one known verse for another.
 - A short line searched as the topic in it ("bullied at school" as "bullied"): rows of `everyday` instead.

@@ -2536,13 +2536,13 @@ function typedPast(query, p) {
  *   `limit` caps the hits in all, `perVolume` each collection's own (doc.volumeId): a total alone let the Bible's verses fill it.
  *   `signal`: when it is aborted the search stops at its next turn: `aborted: true`, no results.
  *   Those with a "_" are the engine's own: the re-run of a corrected query, of a line as the texts print it (asPrinted) ...
- * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, passage?:ReturnType<typeof bestPassage>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], lost?:string[], lacks?:{scriptures:string[], volumes:string[]}, stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean, side?:string}>}
+ * @returns {Promise<{parsed:Object|null, results:Array<{score:number, doc:Object, terms?:string[], close?:boolean, placeStart?:number}>, passage?:ReturnType<typeof bestPassage>, parsedTerms?:string[], textQuery?:Object|null, capped?:string[], truncated?:boolean, corrections?:Array<{from:string, to:string}>, nearWords?:Array<{from:string, to:string}>, instead?:Array<{from:string, to:string}>, absent?:string[], lost?:string[], lacks?:{scriptures:string[], volumes:string[]}, stopWordsOnly?:boolean, unquoted?:string, aborted?:boolean, meaningLater?:boolean, speaksOf?:string, meant?:any[], side?:string}>}
  *   `capped`: every collection that hit its cap; `truncated`: the total did.
  *   `corrections`: each typed word searched as the nearest indexed one instead ({ from: 'shephard', to: 'shepherd' }).
  *   `nearWords`: a near spelling the search did not use, to offer. `absent`: each typed word that is a real word no text holds;
  *   `instead`: a held word one of those may be a slip of. `lost`: each typed word no text holds, near none it holds.
  *   `lacks`: the typed words no verse says, and those no text of the Volumes says.
- *   `meaningLater`: the meaning model was not ready; whenMeaningReady() says when to ask again.
+ *   `meaningLater`: the meaning model was not ready; whenMeaningReady() says when to ask again. `speaksOf`, `meant`: ofItsSubject.
  *   `passage`: the Bible story asked for (passages.js); page-order.js places it among the verses.
  *   `side`: that of the book or collection named beside the words (searchNamed).
  */
@@ -2803,7 +2803,7 @@ async function searchWords(query, options) {
     const again = await searchWords(String(query).replace(/["\u201C\u201D\u201E\u201F]/g, ' '), { ...options, _unquoted: true });
     if (again.results && again.results.length) return { ...again, unquoted: p.phrase };
   }
-  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || !!ctx.leftOut || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), meaningLater };
+  return { parsed, results: out, passage: passageFor(ctx, corpus), parsedTerms: filtered, textQuery: run ? { ...p, run } : p, capped: Object.keys(capped), truncated: over || !!ctx.leftOut || (out.length >= limit && h < rankedIds.length), corrections, nearWords: ctx.nearWords || [], absent: ctx.absent || [], lost: ctx.lost || [], instead: ctx.instead || [], lacks: lacking(ctx), speaksOf: ctx.speaksOf, meant: ctx.meant, meaningLater };
 }
 
 /** The typed words that say something, a bit each, as termMask holds them. @param {any[]} units */
@@ -2952,7 +2952,7 @@ async function inEnglish(query, options) {
   const line = await typedLine(query, options);
   // a word half typed is no word yet: those before it are searched, and what holds the line so far leads what they find
   const as = /** @type {any} */ (await searchTopic((line && line.ask) || query, line && line.ask ? { ...options, asTyped: true } : options));
-  const r = as.aborted || line ? as : await inTheirWords(query, as, options);
+  const r = as.aborted || line ? as : await ofItsSubject(query, await inTheirWords(query, as, options), options);
   if (r.aborted) return r;
   const list = line ? lineFirst(r, line) : r, without = stats.without || [];
   // (his own Bible not there, the others do not stand in for it; and a question the letters answer is no line of theirs: "is god real" is not
@@ -3309,26 +3309,54 @@ async function searchTopic(query, options) {
   // a slip of an everyday word is searched as that word is ("horiscope")
   const fixed = free && r.corrections && r.corrections.length ? applyCorrections(plain, r.corrections) : '';
   if (fixed && fixed !== plain && everyday(fixed)) return { ...(await searchTopic(fixed, options)), corrections: r.corrections };
-  return free && !r.aborted ? lettersFirst(r, known ? known.topic : subjectOf(plain) ? plain : fixed || plain, options) : r;
+  return free && !r.aborted ? { ...lettersFirst(r, known ? known.topic : subjectOf(plain) ? plain : fixed || plain, options), ...(about && { speaksOf: '' }) } : r;
+}
+
+/** A line no text says and no list has ("my roommate steals from me"): the letters and verses of the subject it speaks of (semantic.js
+ *  subjectIn), then what its words found. A text they found with the subject for its title stays first ("what if i doubt god"). A word
+ *  alone and a subject's own name have a page already ("dementia").
+ *  @param {string} query @param {any} r  the line as searched @param {any} options @returns {Promise<any>} */
+async function ofItsSubject(query, r, options) {
+  const o = options || {}, free = r.speaksOf && !r.asked && !r.unquoted && !o.asTyped && !o.scope && /\S\s+\S/.test(query) && !subjectOf(query);
+  const row = free ? subjectOf(r.speaksOf) : undefined;
+  const voted = topicVerses(query);   // (verses readers chose for the very words: "alcohol consumption")
+  const own = row && (await ownWords(query, expandContractions(query), row, options, voted.length > 2 ? voted : []));
+  if (!own || !own.results.length) return r;
+  /** @type {Map<string, any>} */ const all = new Map(), { titled } = titles(row.name, row);
+  const first = r.results.filter((/** @type {any} */ e) => sideOf(e.doc) === 'volumes').slice(0, 3).filter(titled);
+  const order = [...first, ...own.results, ...r.results], told = r.results.find((/** @type {any} */ e) => e.doc.kind === 'verse');
+  // (a verse told in his own words, the first by its words and by its meaning too, comes before the subject's: "god puts lonely people in families")
+  if (told && (r.meant || []).some((/** @type {any} */ m) => [-1, 0, 1].some((n) => docKey({ ...m, verseNum: m.verseNum + n }) === docKey(told.doc)))) order.splice(ofSelf(query) && sideOf(order[0].doc) === 'volumes' ? 1 : 0, 0, told);
+  for (const e of order) if (!all.has(docKey(e.doc))) all.set(docKey(e.doc), e);
+  return { ...r, ...own, asked: { ...own.asked, heard: true }, passage: null, absent: [], lost: [], lacks: null, results: [...all.values()] };
 }
 
 /**
  * What a reader says of himself (worth.js subjectOf): its subject's letters and verses, after the two best known verses that say the very
  * words ("whenever I am afraid"). Its words are not searched: "i want to give up" was the head of John the Baptist.
- * @param {string} query @param {string} plain @param {import('./worth.js').Subject} row @param {any} options
+ * @param {string} query @param {string} plain @param {import('./worth.js').Subject} row @param {any} options @param {string[]} [first]  verses to go before its own
  */
-async function ownWords(query, plain, row, options) {
+async function ownWords(query, plain, row, options, first = []) {
   await ensureReady(options);
   await warmOriginals();
   if (!msIndex) return null;
   const worth = (/** @type {any} */ e) => worthOf(e.doc.bookId, e.doc.chapterNum, e.doc.verseNum);
   const say = [...(runHolders(joinApostropheS(kjvEncode(plain))) || new Map()).keys()].map((id) => resultAt(id, '', {})).filter((e) => e && e.doc.kind === 'verse' && worth(e)).sort((a, b) => worth(b) - worth(a)).slice(0, 2);
   const texts = row.texts.map(([unit, words]) => resultAt(unitId(unit), words, { byTopic: true }));
-  const verses = versesOf(row.verses).map((k) => resultAt(verseIds().get(k), '', { byTopic: true }));
+  const verses = [...first, ...versesOf(row.verses)].map((k) => resultAt(verseIds().get(k), '', { byTopic: true }));
   /** @type {Map<string, any>} */ const all = new Map();
   // (where no letter speaks of it, the verses go before a study that quotes them: "can i eat pork")
   for (const e of [...say, ...(texts.some((t) => t && t.doc.kind !== 'bible-study') ? [...texts, ...verses] : [...verses, ...texts])]) if (e && !all.has(docKey(e.doc)) && (!options || !options.corpus || options.corpus === 'all' || sideOf(e.doc) === options.corpus)) all.set(docKey(e.doc), e);
   return { parsed: { kind: 'text', text: query }, results: [...all.values()], parsedTerms: [], textQuery: null, capped: [], corrections: [], asked: { topic: row.name, side: null, from: String(query).trim() } };
+}
+
+/** The texts titled with a subject's words, and those titled so: by a topic's words anywhere in the title ("war": "Spoils of War"), for a
+ *  feeling by the word alone ("The Fear of The Lord" is another). @param {string} topic @param {import('./worth.js').Subject} row */
+function titles(topic, row) {
+  const read = (/** @type {string} */ s) => kjvEncode(s.replace(/^(?:god speaks )?(?:regarding|about) |:.*/gi, '')).filter((w) => !isStopTerm(w)).map(lemma);
+  const asked = read(topic);
+  const inTitle = (/** @type {any} */ e) => { const t = read(e.doc.title); return asked.every((w) => t.includes(w)); };
+  return { inTitle, titled: (/** @type {any} */ e) => inTitle(e) && (row.topic || read(e.doc.title).length === asked.length) };
 }
 
 /**
@@ -3341,11 +3369,7 @@ async function ownWords(query, plain, row, options) {
 function lettersFirst(r, topic, options, at = 4) {
   const row = subjectOf(topic);
   if (!row || !r.parsed || !/^(?:text|named-passage)$/.test(r.parsed.kind) || (options && (options.scope || options.corpus === 'scriptures'))) return r;
-  const read = (/** @type {string} */ s) => kjvEncode(s.replace(/^(?:god speaks )?(?:regarding|about) |:.*/gi, '')).filter((w) => !isStopTerm(w)).map(lemma);
-  const asked = read(topic);
-  // titled so: a topic's words in it ("war": "Spoils of War"); for a feeling the title is the word alone ("The Fear of The Lord" is another)
-  const inTitle = (/** @type {any} */ e) => { const t = read(e.doc.title); return asked.every((w) => t.includes(w)); };
-  const titled = (/** @type {any} */ e) => inTitle(e) && (row.topic || read(e.doc.title).length === asked.length);
+  const { inTitle, titled } = titles(topic, row);
   const mine = r.results.filter((e) => sideOf(e.doc) === 'volumes');
   const lacks = r.lacks && r.lacks.volumes && r.lacks.volumes.length;
   /** @type {Map<string, any>} */ const order = new Map();

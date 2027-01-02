@@ -32,5 +32,8 @@ How it was made (2026-12-23, offline; nothing of it runs in the app):
 
 No person has read it through yet. One who knows the letters should.
 
+A sentence on no list is answered too where the meaning model is sure of its subject, by weights learned from all these names: after many new ones,
+`python tools/build-semantic.py --subjects` (its head says how).
+
 To change one, edit its row and run the build: a text is `<volume>/<letter id>`, its `words` the first words of the passage. The build stops
 when a letter no longer holds them or they start inside a word, a verse does not exist, or a subject has no name of its own.

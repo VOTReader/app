@@ -206,4 +206,7 @@ if (process.argv.includes('--check')) {
 } else {
   fs.writeFileSync(OUT, body);
   console.log(`[search-worth] ${table.total} verses, ${Object.keys(out).length} topics of ${rows} votes, ${subjects.length} subjects of the letters, ${words.length} words no text holds, ${body.length} bytes`);
+  const { subjects: taught } = JSON.parse(fs.readFileSync(path.join(ASSETS, 'semantic/manifest.json'), 'utf8'));
+  const deaf = subjects.map(([name]) => name).filter((name) => !taught.names.includes(name));
+  if (deaf.length) console.log(`[search-worth] not heard in a sentence of his own until python tools/build-semantic.py --subjects: ${deaf.join(', ')}`);
 }

@@ -4,7 +4,7 @@
    ctx.units, ctx.termMask, ctx.nearOf, ctx.STOP, ctx.named, ctx.keptDocs, ctx.allowed, ctx.fresh, ctx.alignHeld,
    ctx.alignedSo, ctx.admittedDocs, the scope (ctx.corpusFilter, ctx.scopeBookId, ctx.scopeVolumeId), the index and
    KJV wording the words were read with (ctx.inUse, ctx.twinInUse; ctx.rerun searches again on new ones), ctx.eng.
-   WRITES ctx.sem (the model's texts, best first; null when it did not run), ctx.sure (sureMeaning) and ctx.meaningLater; re-orders ctx.out
+   WRITES ctx.sem (the model's texts, best first; null when it did not run), ctx.sure (sureMeaning), ctx.speaksOf and ctx.meaningLater; re-orders ctx.out
    (bestPassageFirst, meaningFirst) and adds the model's best texts to it.
    Returns null to go on, or what the search returns when it started over. */
 
@@ -22,6 +22,11 @@ import { sideOf } from './page-order.js';
 const PASSAGE_REACH = 30;
 /** The first result holding this share of the query in one passage keeps its place. */
 const PASSAGE_HELD = 0.9;
+/** From here on one passage says a line in other words (the model's cosine: what readers say of themselves is hardly ever 0.71 near to
+ *  any, half the lines remembered are 0.75 near to their own). */
+const ONE_PASSAGE = 0.72;
+/** ...and from this on a passage may be what he tells in his own words (engine.js ofItsSubject). */
+const RETOLD = 0.65;
 /** How much a place lower in the engine's order costs, against the passage share (0..1). */
 const PASSAGE_RANK_COST = 0.01;
 /** How much more of the query a passage must hold to take the engine's first place. */
@@ -284,6 +289,11 @@ export async function meaningFuse(ctx) {
        reader's typing, in the new wording. It starts over on the new wording, as at a page's turn (pause). */
     if (index() === inUse && twinRead() !== twinInUse) return rerun();
     if (index() !== inUse) found = null;
+    // what a line speaks of that no text says, in its words or in others
+    if (found && found.length && found[0].score < ONE_PASSAGE && !(fused && held >= PASSAGE_HELD) && !alignHeld.size && !out.slice(0, 3).some(says)) {
+      ctx.speaksOf = found.speaksOf;
+      ctx.meant = found.slice(0, 3).filter((/** @type {any} */ s) => s.score >= RETOLD).map((/** @type {any} */ s) => index().getStoredFields(s.id));
+    }
     const may = (/** @type {any} */ s) => { const f = index().getStoredFields(s.id); return !!f && allowed({ ...f, id: s.id }); };
     if (found && fused) sem = (corpusFilter || scopeBookId || scopeVolumeId ? found : found.slice(0, MEANING_DOCS)).filter(may);
     const wordsFirst = out[0];

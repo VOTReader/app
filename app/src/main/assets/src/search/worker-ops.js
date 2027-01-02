@@ -214,15 +214,15 @@ export async function handleWorkerMessage(data, post) {
       configureSemantic({ url: (p) => String(new URL(p, data.base)) });
       // a download on a slow line can take minutes: the page waits while this says it is alive
       const beat = setInterval(() => reply({ alive: true }), ALIVE_MS);
-      let ok = false;
-      try { ok = await loadSemantic(); } finally { clearInterval(beat); }
+      const ok = await loadSemantic();   // (never fails: it says false)
+      clearInterval(beat);
       return reply({ done: true, ok, ...semanticStatus() });
     }
     if (op === 'wordings') {
       const W = await wordingsFrom(data.url);
       return reply({ done: true, answer: data.ask.typed ? findWordings(W, data.ask) : null });
     }
-    if (op === 'meaning') return reply({ done: true, docs: await semanticKeys(data.query, data.limit) });
+    if (op === 'meaning') return reply({ done: true, ...(await semanticKeys(data.query, data.limit)) });
     return reply({ done: true, error: 'search worker: unknown op ' + op });
   } catch (e) {
     return reply({ done: true, error: String((e && /** @type {any} */ (e).message) || e) });

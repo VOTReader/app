@@ -24,6 +24,16 @@ was built from (semantic-units.mjs --check passes):
 
 A changed model embeds every passage (its vectors are another space); --fresh embeds every passage regardless. To change
 it, put the new file in semantic/ in the old one's place (docs/SEARCH-MAINTENANCE.md, "The meaning model").
+
+WHAT A SEARCH SPEAKS OF: "my roommate steals from me" is of stealing, though no list has the sentence. After a change of
+many names in tools/letter-topics/subjects.json (two minutes; units.json as above):
+
+  python tools/build-semantic.py --subjects units.json
+
+Each subject gets a row of weights, learned from the vectors of the names readers type for it, and one row more stands for
+none, learned from titles and random lines of the texts. Of names kept from it, it is sure of 58 in 100, and right in 84 %
+of those; the others are mostly a sister subject ("i cant relax": being overwhelmed, not worry). manifest.json `subjects`:
+names, rows (int8, base64), by (each row's scale), plus (what is added to it). semantic.js subjectIn reads them.
 """
 import hashlib, json, os, re, sys, time
 
@@ -105,6 +115,76 @@ def hashes_only(units_path):
             sys.exit(f"passage {i} is not the shipped pack's: {at[i]} there, {(src['keys'][u['k']], u['s'])} here")
     write_hashes(man['units'], [text_hash(text_of(u)) for u in src['units']])
     print(f"{man['count']} hashes for {man['units']} -> {HASHES}")
+
+
+def subjects(units_path):
+    """Learn the subjects' weights and write them into the shipped manifest."""
+    import base64
+    import numpy as np
+    import onnxruntime as ort
+    from tokenizers import BertWordPieceTokenizer
+    listed = os.path.join(SEM, 'manifest.json')
+    man = json.load(open(listed, encoding='utf-8'))
+    tok = BertWordPieceTokenizer(os.path.join(SEM, 'vocab.txt'), lowercase=True, strip_accents=None, clean_text=True, handle_chinese_chars=True)
+    tok.enable_truncation(64)
+    sess = ort.InferenceSession(os.path.join(SEM, MODEL), providers=['CPUExecutionProvider'])
+    takes = {i.name for i in sess.get_inputs()}
+
+    def vectors(lines):
+        out = np.zeros((len(lines), DIM), np.float32)
+        for i, line in enumerate(lines):   # one at a time, as the app reads a search (a batch moves the int8 model's vectors)
+            ids = np.array([tok.encode(man['queryPrefix'] + NAME_RESTORED.sub('Jesus', line)).ids], np.int64)
+            feed = {'input_ids': ids, 'attention_mask': np.ones_like(ids), 'token_type_ids': np.zeros_like(ids)}
+            h = sess.run(None, {k: v for k, v in feed.items() if k in takes})[0][0, 0]
+            out[i] = h / np.linalg.norm(h)
+        return out
+
+    rows = json.load(open(os.path.join(ROOT, 'tools', 'letter-topics', 'subjects.json'), encoding='utf-8'))
+    of = {}
+    for i, s in enumerate(rows):
+        for name in [s['name'], *s['forms'], *s.get('says', [])]: of.setdefault(name.lower(), set()).add(i)
+    units = json.load(open(units_path, encoding='utf-8'))['units']
+    rng = np.random.default_rng(5)
+    texts = [u['t'] for u in units if u['s'] >= 0]
+    none = sorted({u['t'].lower() for u in units if u['s'] < 0})
+    for n, least, most in ((6000, 2, 5), (9000, 6, 14)):
+        end = len(none) + n
+        while len(none) < end:
+            words = re.sub(r"[^a-z' ]+", ' ', texts[rng.integers(len(texts))].lower().replace('\u2019', "'")).split()
+            k = int(rng.integers(least, most + 1))
+            if len(words) > k:
+                at = int(rng.integers(len(words) - k))
+                none.append(' '.join(words[at:at + k]))
+    t0 = time.time()
+    x = np.vstack([vectors(list(of)), vectors(none)])
+    y = np.zeros((len(x), len(rows) + 1), np.float32)
+    for i, which in enumerate(of.values()): y[i, list(which)] = 1 / len(which)
+    y[len(of):, -1] = 1
+    print(f'  {len(of)} names of {len(rows)} subjects, {len(none)} lines of none: {time.time() - t0:.0f}s', flush=True)
+    # a softmax regression, by Adam over all of them at once
+    x *= 4
+    p = [np.zeros((DIM, y.shape[1]), np.float32), np.zeros(y.shape[1], np.float32)]
+    m, v = [np.zeros_like(a) for a in p], [np.zeros_like(a) for a in p]
+    steps = 900
+    for t in range(1, steps + 1):
+        z = x @ p[0] + p[1]
+        z = np.exp(z - z.max(1, keepdims=True))
+        off = (z / z.sum(1, keepdims=True) - y) / len(x)
+        for i, g in enumerate((x.T @ off + 2e-5 * p[0], off.sum(0))):
+            m[i] = .9 * m[i] + .1 * g
+            v[i] = .999 * v[i] + .001 * g * g
+            p[i] -= (.05 if t < steps * .7 else .025) * (m[i] / (1 - .9 ** t)) / (np.sqrt(v[i] / (1 - .999 ** t)) + 1e-8)
+    by = np.abs(p[0]).max(0) / 127
+    man['subjects'] = {
+        'names': [s['name'] for s in rows],
+        'rows': base64.b64encode(np.round(p[0] / by).astype(np.int8).T.tobytes()).decode(),
+        'by': [float(f'{a:.5g}') for a in by * 4],
+        'plus': [float(f'{a:.4g}') for a in p[1]],
+    }
+    with open(listed, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(man, f, separators=(',', ':'))
+        f.write('\n')
+    print(f"{len(rows)} subjects -> {listed}, {time.time() - t0:.0f}s")
 
 
 def main(units_path, fresh=False):
@@ -189,7 +269,10 @@ def main(units_path, fresh=False):
     with open(os.path.join(OUT, units_file), 'wb') as f: f.write(blob)
     # every translation's words are named beside these (tools/build-wordings.mjs)
     listed = os.path.join(OUT, 'manifest.json')
-    wordings = json.load(open(listed, encoding='utf-8')).get('wordings') if os.path.exists(listed) else None
+    before = json.load(open(listed, encoding='utf-8')) if os.path.exists(listed) else {}
+    wordings = before.get('wordings')
+    # the subjects' weights are for the model that learned them (--subjects)
+    learned = before.get('subjects') if before.get('modelSha256') == model_sha else None
     man = {
         'version': 1,
         'model': MODEL, 'modelSha256': model_sha,
@@ -200,6 +283,7 @@ def main(units_path, fresh=False):
         # what the PWA keeps offline (sw-register.js warmMeaningSearch), relative to semantic/
         'files': ['vocab.txt', MODEL, units_file] + [ORT + f for f in ('ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm')],
         **({'wordings': wordings} if wordings else {}),
+        **({'subjects': learned} if learned else {}),
         'fingerprint': src['fingerprint'],
         'keys': src['keys'],
     }
@@ -213,6 +297,7 @@ def main(units_path, fresh=False):
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if len(args) != 1:
-        sys.exit('usage: python tools/build-semantic.py [--fresh | --hashes-only] <units.json from tools/semantic-units.mjs>')
+        sys.exit('usage: python tools/build-semantic.py [--fresh | --hashes-only | --subjects] <units.json from tools/semantic-units.mjs>')
     if '--hashes-only' in sys.argv: hashes_only(args[0])
+    elif '--subjects' in sys.argv: subjects(args[0])
     else: main(args[0], fresh='--fresh' in sys.argv)

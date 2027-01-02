@@ -60,13 +60,14 @@ const NEAREST_WASM = 'AGFzbQEAAAABBwFgA39/fwACCAEBZQFtAgABAwIBAAcFAQFmAAAKfwF9Ag
 /** @type {'worker'|'page'} */ let where = 'page';
 /** The worker could not hold it: this thread does, for the session. */
 let pageOnly = false;
-let workerUnits = 0;
+/** What the pack is, as the thread that holds it says: its passages, and the subjects' weights (subjectIn). @type {{ units: number, subjects?: any }} */
+let pack = { units: 0 };
 /** The worker that holds the model; a worker started after it failed (worker-client.js) does not. @type {any} */
 let onWorker = null;
 /** The model runs one query at a time (nearest): the queue's tail. */
 let inferChain = Promise.resolve();
 
-export function semanticStatus() { return { status, failure, units: man ? man.count : workerUnits, where }; }
+export function semanticStatus() { return { status, failure, ...pack, where }; }
 
 /* A failed start (a dropped download, a refused store) is tried again by the next one (an index build, a search past the wait),
 after a wait that doubles from 30 s up to 10 min. A runtime that cannot make a session of files that all arrived is not asked
@@ -116,7 +117,7 @@ export function startSemantic() {
     where = 'worker';
     onWorker = w;
     failure = null;
-    workerUnits = r.units || 0;
+    pack = { units: r.units || 0, subjects: r.subjects };
     status = 'ready';
     return true;
   }).catch(() => toPage()));
@@ -144,7 +145,7 @@ export function loadSemantic() {
       const [unitsOk, modelOk] = await Promise.all([sha256(unitsBuf, man.unitsSha256), sha256(modelBuf, man.modelSha256)]);
       if (!unitsOk || !modelOk) {
         await forget([!unitsOk && man.units, !modelOk && man.model]);
-        throw new Error('semantic: stored files do not match the manifest');
+        throw new Error('semantic: files differ');
       }
       const n = man.count;
       const d = man.dim;
@@ -174,6 +175,7 @@ export function loadSemantic() {
       await io.load(ortDir + 'ort-wasm-simd-threaded.mjs');
       arrived = true;
       session = await ort.InferenceSession.create(new Uint8Array(modelBuf), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+      pack = { units: n, subjects: man.subjects };
       status = 'ready';
       retryMs = 0;
       pruneStored();
@@ -358,7 +360,7 @@ function nearest(/** @type {string} */ query, /** @type {number} */ limit) {
       while (i > 0 && best[top[i - 1]] < s) { top[i] = top[i - 1]; i--; }
       top[i] = k;
     }
-    return { top, best, bestUnit, scores };
+    return { top, best, bestUnit, scores, q };
   };
   const next = inferChain.then(run, run);
   inferChain = next.then(() => {}, () => {});
@@ -368,16 +370,33 @@ function nearest(/** @type {string} */ query, /** @type {number} */ limit) {
 /** The model is loaded here, on this thread (its session comes last, after the passages). */
 const loadedHere = () => status === 'ready' && !!session;
 
+/* WHAT A SEARCH SPEAKS OF, by its meaning: "my roommate steals from me" is of stealing, and no list has the sentence. Each subject of
+the letters (tools/letter-topics) has a row of weights, learned from the names readers type for it (build-semantic.py --subjects),
+and one more row stands for none of them, learned from lines of the texts. The worker gives them with its start, and each search's
+vector with its answer; the sum is done here. */
+/** @type {Int8Array|null} */ let rows = null;
+/** The least a subject weighs of it, and the most that none may. */
+const OF_IT = 0.5, OF_NONE = 0.04;
+/** The subject's name, '' where the model is not sure of one. @param {Float32Array|undefined} q @returns {string} */
+function subjectIn(q) {
+  const s = pack.subjects;
+  if (!s || !q) return '';
+  const W = rows = rows || Int8Array.from(atob(s.rows), (c) => c.charCodeAt(0));
+  const z = s.by.map((/** @type {number} */ by, /** @type {number} */ k) => q.reduce((a, x, i) => a + W[k * q.length + i] * x, 0) * by + s.plus[k]);
+  const most = Math.max(...z), all = z.reduce((/** @type {number} */ a, /** @type {number} */ x) => a + Math.exp(x - most), 0);
+  return 1 / all >= OF_IT && Math.exp(z[z.length - 1] - most) / all <= OF_NONE ? s.names[z.indexOf(most)] : '';
+}
+
 /**
- * The documents whose passages mean most nearly what the query says, best first.
+ * The documents whose passages mean most nearly what the query says, best first, with the subject it speaks of (`speaksOf`).
  * `idOfKey` maps a unitKey to the engine's document id. Null while the model is not ready.
- * @returns {Promise<Array<{id: string, score: number, start: number, passages: () => Array<[number, number]>}>|null>}
+ * @returns {Promise<(Array<{id: string, score: number, start: number, passages: () => Array<[number, number]>}> & { speaksOf?: string })|null>}
  */
 export async function semanticDocs(/** @type {string} */ query, /** @type {(key: string) => string|undefined} */ idOfKey, limit = 60) {
-  const named = (/** @type {Awaited<ReturnType<typeof semanticKeys>>} */ docs) => docs && docs.flatMap(({ key, score, start, passages }) => {
+  const named = (/** @type {Awaited<ReturnType<typeof semanticKeys>>} */ r) => r && r.docs && Object.assign(r.docs.flatMap(({ key, score, start, passages }) => {
     const id = idOfKey(key);
     return id == null ? [] : [{ id, score, start, passages: () => passages }];
-  });
+  }), { speaksOf: subjectIn(r.q) });
   if (where === 'worker') {
     const w = io.worker();
     /** @type {any} */ let r = null;
@@ -391,7 +410,7 @@ export async function semanticDocs(/** @type {string} */ query, /** @type {(key:
       void toPage(); // this thread loads the model, behind this search
       return null;
     }
-    return named(r.docs);
+    return named(r);
   }
   if (status === 'failed' && !tooSoon()) void startSemantic(); // behind this search, never in its way
   return named(await semanticKeys(query, limit).catch(() => null));
@@ -399,15 +418,15 @@ export async function semanticDocs(/** @type {string} */ query, /** @type {(key:
 
 /**
  * The documents as this thread's model has them: by unitKey, each with its passages (the search worker answers so: a
- * function does not cross to the page). Null while the model is not ready.
- * @returns {Promise<Array<{key: string, score: number, start: number, passages: Array<[number, number]>}>|null>}
+ * function does not cross to the page), and the query's vector. Null while the model is not ready.
+ * @returns {Promise<{docs: Array<{key: string, score: number, start: number, passages: Array<[number, number]>}>, q: Float32Array}|null>}
  */
 export async function semanticKeys(/** @type {string} */ query, limit = 60) {
   if (status === 'failed' && !tooSoon()) void loadSemantic();
   if (!loadedHere()) return null;
   const r = await nearest(query, limit);
   if (!r) return null;
-  const { top, best, bestUnit, scores } = r;
+  const { top, best, bestUnit, scores, q } = r;
   const n = man.count;
   const keyOf = /** @type {Uint32Array} */ (KEY);
   const startOf = /** @type {Int32Array} */ (START);
@@ -416,10 +435,10 @@ export async function semanticKeys(/** @type {string} */ query, limit = 60) {
     const list = passagesOf.get(keyOf[u]);
     if (list && startOf[u] >= 0) list.push([startOf[u], scores[u]]);
   }
-  return top.map((k) => ({
+  return { q, docs: top.map((k) => ({
     key: man.keys[k], score: best[k], start: startOf[bestUnit[k]],
     passages: /** @type {Array<[number, number]>} */ (passagesOf.get(k)).sort((a, b) => a[0] - b[0]),
-  }));
+  })) };
 }
 
 /** The unitKey of an engine document: what the pack names documents by (tools/search-bench/corpus.mjs unitKey). */
@@ -434,6 +453,6 @@ export function docUnitKey(/** @type {any} */ doc) {
 export function resetSemantic() {
   status = 'off'; starting = null; session = null; ort = null; vocab = null; man = null;
   sumsOf = null; SCALE = null; KEY = null; START = null; failure = null; retryMs = 0; retryAt = 0;
-  where = 'page'; pageOnly = false; workerUnits = 0; onWorker = null; readyWaits = [];
+  where = 'page'; pageOnly = false; pack = { units: 0 }; rows = null; onWorker = null; readyWaits = [];
   inferChain = Promise.resolve();
 }

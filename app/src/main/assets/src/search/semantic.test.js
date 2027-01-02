@@ -77,11 +77,26 @@ describe('once it is in', () => {
     const starting = [startSemantic(), startSemantic()];
     expect(await found()).toBeNull();
     expect([await Promise.all(starting), t.asked.filter((f) => f === 'manifest.json')]).toEqual([[true, true], ['manifest.json']]);   // (one load)
-    expect(await found('rain')).toMatchObject([{ id: 'v1/letter', start: 42 }, { id: 'bible/joel:2:27' }]);
-    expect(await found('sheep')).toMatchObject([{ id: 'bible/joel:2:27', start: 0 }, { id: 'v1/letter' }]);
+    expect([...await found('rain')]).toMatchObject([{ id: 'v1/letter', start: 42 }, { id: 'bible/joel:2:27' }]);
+    expect([...await found('sheep')]).toMatchObject([{ id: 'bible/joel:2:27', start: 0 }, { id: 'v1/letter' }]);
     expect(ids(await semanticDocs('rain', (k) => (k === 'v1/letter' ? undefined : k)))).toEqual(['bible/joel:2:27']);   // (a text this index has not)
   });
 
+  it('each with the subject it speaks of, where one is sure, from the worker as from the page', async () => {
+    // "sheep" is the flock, "house" hardly so, and "rain" is a line of a text
+    const subjects = { names: ['the flock'], rows: Buffer.from(Int8Array.from([100, 5, -100, 0, 0, 0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0]).buffer).toString('base64'), by: [0.1, 0.1], plus: [0, 0] };
+    const server = small('a'), man = JSON.parse(String(server['manifest.json']));
+    phone({ ...server, 'manifest.json': Buffer.from(JSON.stringify({ ...man, subjects })) });
+    await startSemantic();
+    const of = async () => [(await found('sheep')).speaksOf, (await found('house')).speaksOf, (await found('rain')).speaksOf];
+    expect(await of()).toEqual(['the flock', '', '']);
+    resetSemantic();
+    const at = { sheep: 0, house: 1, rain: 2 }, q = (/** @type {number} */ i) => Float32Array.from({ length: 8 }, (_, k) => +(k === i));
+    const worker = { request: async (op, m) => (op === 'meaning-start' ? { ok: true, units: 3, subjects } : { docs: [], q: q(at[m.query]) }) };
+    configureSemantic({ worker: () => worker });
+    await startSemantic();
+    expect([semanticStatus().where, await of()]).toEqual(['worker', ['the flock', '', '']]);
+  });
   it('searches that overlap are answered in turn, each with its own', async () => {
     phone();
     await startSemantic();

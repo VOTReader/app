@@ -139,7 +139,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const wantSongs = isDone && tab === 'all';
   // A line no text says may be a song's: what the songs sing is asked for then, and a song that sings it stands first, unless the
   // list was there before the songs' words were: it does not move under a thumb.
-  const unsaid = wantSongs && !!state.parsed && state.parsed.kind === 'text' && !state.asked && qTrim.split(/\s+/).length > 2 && !state.results.some((/** @type {any} */ e) => e.says);
+  const unsaid = wantSongs && !!state.parsed && state.parsed.kind === 'text' && !(state.asked && !state.asked.heard) && qTrim.split(/\s+/).length > 2 && !state.results.some((/** @type {any} */ e) => e.says);
   const inSongs = songCatalog && songCatalog.loaded;
   React.useEffect(() => {
     if (wantSongs && songCatalog && !songCatalog.loaded && !songCatalog.error) void songCatalog.load();

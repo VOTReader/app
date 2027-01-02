@@ -4,6 +4,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import SHIPPED from '../../search-worth.json';
 import { library, refs } from './small-library.fixture.js';
+import { standInModel } from './stand-in-model.fixture.js';
+import { configureSemantic, resetSemantic, startSemantic } from './semantic.js';
+import { searchWorker } from './worker-client.js';
 import { VotSearchMini as E } from './engine.js';
 import { pageOrder, pageSides } from './page-order.js';
 import { toldAgain } from './stage-passage.js';
@@ -114,6 +117,27 @@ describe('a subject', () => {
     expect((await E.search("I'm in the dark", { asTyped: true })).asked).toBeUndefined();
     for (const q of ['i was in the dark when i was only ten years old', 'when i was only ten years old i was in the dark']) { const s = await E.search(q); expect([s.asked, refs(s)[0]]).toEqual([expect.objectContaining({ topic: 'lanterns', from: q }), LIGHT]); }
     expect((await texts('i have lost my lantern'))[0]).toBe('Nehemiah 1:5');   // (a verse that says just that)
+  });
+  it('is heard in a line that no text says and no list has, and stands above what its words find; a line that one passage means is that passage', async () => {
+    /** @type {Record<string, number>} */ let means = { oil: 1, watch: 1, bride: 1 };   // (none of them most of it)
+    standInModel(['v1/oil', 'v1/the-night-watch', 'v1/bride-and-groom'], [[0, 'oil'], [1, 'watch'], [2, 'bride']], () => means, undefined, 'lanterns');
+    try {
+      await startSemantic();
+      const r = await E.search('nobody here owns any brass'), found = refs(r);
+      expect([r.asked && r.asked.topic, found.slice(0, 4), found.includes('Nehemiah 1:1')]).toEqual(['lanterns', [LIGHT, OIL, 'Nehemiah 1:4', 'Nehemiah 1:2'], true]);
+      means = { bride: 1 };
+      expect((await E.search('nobody here owns any brass')).asked).toBeUndefined();
+    } finally { resetSemantic(); configureSemantic({ worker: () => searchWorker() }); }
+  });
+  it('...but a verse he tells in his own words comes before them, and after a letter when he speaks of himself', async () => {
+    standInModel(['v1/oil', 'v1/the-night-watch', 'bible/nehemiah:1:1'], [[0, 'oil'], [1, 'watch'], [2, 'brass']], () => ({ brass: 0.68, oil: 0.52, watch: 0.52 }), undefined, 'lanterns');
+    try {
+      await startSemantic();
+      for (const [q, first] of /** @type {[string, string[]][]} */ ([['nobody here owns any brass', ['Nehemiah 1:1', LIGHT]], ['i never owned any brass', [LIGHT, 'Nehemiah 1:1']]])) {
+        const r = await E.search(q);
+        expect([q, r.asked && r.asked.topic, refs(r).slice(0, 2)]).toEqual([q, 'lanterns', first]);
+      }
+    } finally { resetSemantic(); configureSemantic({ worker: () => searchWorker() }); }
   });
 });
 
