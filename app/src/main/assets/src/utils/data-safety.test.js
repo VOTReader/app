@@ -834,6 +834,25 @@ describe('damage, copies, restore', () => {
         expect({ theme, tabs, settings }, 'his own, not what a new database begins with').toEqual({ theme: SNAP_STATE.theme, tabs: SNAP_STATE.tabs, settings: SNAP_STATE.settings });
       });
 
+      it('a reading plan alone is a library too: it has its copy, and comes back where the database is new', async () => {
+        const sink = memorySink(), plans = [{ id: 'p1', name: 'John', tracks: [], ticks: {} }];
+        await snapshotYesterday(sink, { 'vot-reading-plans': plans });
+        await wipe();
+        await IDBAdapter.put('meta', 'new', 1);
+        expect(await DataSafety.run({ sink, reload: vi.fn() })).toBe('restored');
+        expect(await IDBAdapter.get('vot-reading-plans', 'v')).toMatchObject(plans);
+      });
+
+      it('where the database is new, a library that has more than its copy is whole', async () => {
+        const sink = memorySink(), marks = (/** @type {number} */ n) => ({ 'vot-annotations': Object.fromEntries(Array.from({ length: n }, (_, i) => ['k' + i, [{ id: 'a' + i, start: 0, end: 2, text: 'x' }]])) });
+        await snapshotYesterday(sink, marks(9));
+        await seed(marks(12));
+        await IDBAdapter.put('meta', 'new', 1);
+        expect(await DataSafety.run({ sink, reload: vi.fn() })).toBe('snapshotted');
+        expect(StorageHealth.getReport().dataMissing).toBeNull();
+        expect(await IDBAdapter.get('meta', 'new')).toBeUndefined();
+      });
+
       it('a restore of its own that comes to no end is no secret', async () => {
         const sink = memorySink(), read = sink.read.bind(sink), timer = vi.spyOn(globalThis, 'setTimeout');
         await snapshotYesterday(sink);

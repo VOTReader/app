@@ -661,6 +661,13 @@ describe('backup and import', () => {
     }
     const blobOf = (u8) => new Blob([u8]);
 
+    it('photos another tab swept before they were put in place are told, not counted as restored', async () => {
+      const mediaStore = Object.assign(destMedia(), { commitImportReplace: async () => ({ mode: 'merge', landed: 0 }) }), photo = { type: 'image', mime: 'image/png', size: 3 };
+      async function* frames() { yield { id: 'm1', meta: photo, blob: new Uint8Array([1, 2, 3]) }; }
+      const res = await applyV3(manifest({}, [{ id: 'm1', ...photo }]), frames(), { storesMap: {}, flagMap: {}, mediaStore, validateStorePayload: okValidate });
+      expect(res).toMatchObject({ mediaFailed: 1, countMismatches: ['media 0/1'] });
+    });
+
     it('FULL PIPELINE: buildV3Manifest → writeContainer → readContainer → applyV3 (byte-exact)', async () => {
       const img = new Uint8Array([9, 8, 7, 255, 0, 128]);
       const aud = new TextEncoder().encode('voice-memo');
