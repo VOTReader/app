@@ -122,7 +122,7 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
     const E = pickEngine();
     if (!E) {
       // Wave-0: was "…Check browser console." — dev-speak facing the user.
-      setBuildInfo({ ready: false, building: false, progress: null, error: "Search couldn’t start. Close the app and open it again. Nothing of yours is lost." });
+      setBuildInfo({ ready: false, building: false, progress: null, error: "Search couldn’t start. Close the app and open it again." });
       return undefined;
     }
     if (engineReady(E, translation)) {setBuildInfo((b) => (b.ready && !b.building && !b.progress && !b.error ? b : { ready: true, building: false, progress: null }));return undefined;}

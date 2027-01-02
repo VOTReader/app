@@ -1497,7 +1497,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // and closing it on purpose is not an error.
     shareText(text).then((outcome) => {
       if (outcome === 'failed') { setCopyFallback({ text, verb: 'share' }); return; }
-      if (outcome === 'copied-instead') confirmCopied('Copied. Paste it where you want to share it.');
+      if (outcome === 'copied-instead') confirmCopied('Copied');
     });
   }, [selInfo, confirmCopied, closeSheet]);
 

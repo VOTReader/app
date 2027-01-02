@@ -35,9 +35,9 @@ export function shareNote(note, segs) {
   return shareText(textFor(which)).then((outcome) => {
     if (other && outcome !== 'failed') {
       offerOtherLink(which, outcome, () => shareText(textFor(other)).then((again) => {
-        if (again === 'copied-instead') say('Copied with the ' + LINK_NAME[other] + ' link. Paste it where you want to share it.');
+        if (again === 'copied-instead') say('Copied with the ' + LINK_NAME[other] + ' link');
       }));
-    } else if (outcome === 'copied-instead') say('Copied instead. Paste the note where you want to share it.');
+    } else if (outcome === 'copied-instead') say('Copied');
     else if (outcome === 'failed') say('Couldn’t share or copy. Select the note’s text to copy it by hand.', { durationMs: 6000, ariaLive: 'assertive' });
   });
 }

@@ -135,7 +135,7 @@ export function MoreMenuBtn() {
     close(true);
     if (!text) return;
     shareText(text).then((outcome) => {
-      if (outcome === 'copied-instead') toast('Copied. Paste it where you want to share it.');
+      if (outcome === 'copied-instead') toast('Copied');
       else if (outcome === 'failed') setFallback(text);
     });
   };

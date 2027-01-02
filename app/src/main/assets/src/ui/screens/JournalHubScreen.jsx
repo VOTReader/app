@@ -16,7 +16,7 @@ import { clearJournalDraft } from '../../utils/journal-drafts.js';
 /** lw-data-3: say how a Copy as text or Share went (a Share the phone took is its own feedback). @param {string} r */
 function sayCopyShare(r) {
   var show = /** @type {any} */ (globalThis).showToast;
-  var text = r === 'copied' ? 'Copied' : r === 'copied-instead' ? 'Copied. Paste it where you want to share it.'
+  var text = r === 'copied' || r === 'copied-instead' ? 'Copied'
     : r === 'failed' ? 'Couldn’t copy' : r === 'share-failed' ? 'Couldn’t share' : '';
   if (text && typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: text });
 }
@@ -47,7 +47,7 @@ function photoFiles(entry) {
 const DELETE_STEPS = [
   null,
   { ask: 'This deletes the whole entry.', go: 'Continue' },
-  { ask: 'You can’t get it back.', go: 'Continue' },
+  { ask: 'Are you sure?', go: 'Continue' },
   { ask: 'Delete it now?', go: 'Delete entry' },
 ];
 
@@ -345,7 +345,6 @@ export function JournalHubScreen(props) {
     if (!allEntries.length) {
       return (
         <EmptyState icon="journal" title="No entries yet"
-          text="Write what you are learning."
           action={onCreateEntry ? { label: 'Write your first entry', icon: 'pen', onClick: function() { onCreateEntry(); } } : null} />
       );
     }

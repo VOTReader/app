@@ -599,7 +599,7 @@ function TranslationInfoDesc() {
           {all ? 'Fewer rules' : 'Three more rules'}<UiIcon name="down" size="sm" />
         </button>
       </div>
-      <p>They were made with AI and checked against the Greek, and may contain errors.</p>
+      <p>Made with AI and checked against the Greek.</p>
     </>
   );
 }
@@ -945,32 +945,21 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     ds?.status?.().then((/** @type {any} */ st) => { if (alive) setSafety(st); }, () => {});
     return () => { alive = false; };
   }, []);
-  // Whoever looks for "privacy" or "account" lands on this row, so it answers that too.
-  const priv = 'Nobody else sees your notes.', here = deviceCopy('On this phone');
+  const here = deviceCopy('On this phone');
   const protection = (() => {
     if (storageInfo.status === 'loading') return { line: 'Checking…', pill: null };
     // First of all: Safari clears a tab's data after a week away.
     if (storageInfo.safariWeek) {
-      return { line: 'Safari keeps it for 7 days after your last visit. On your ' + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen')
-        + ' it stays: back up, add VOTReader there, and restore.', pill: '7 days' };
+      return { line: 'Safari keeps it for 7 days after your last visit. On your ' + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen') + ' it stays.', pill: '7 days' };
     }
     // On the Home Screen or a Mac's Dock Safari clears nothing by itself, whatever estimate() says.
-    if (StorageHealth.getPlatform() === 'safari-pwa') {
-      return { line: priv, pill: here };
-    }
-    const may = { line: 'Back up now and then.', pill: here };
-    if (storageInfo.status === 'unavailable') return may;
-    // Chrome on Android clears a nearly full phone, whatever persisted() says. With that yes the copies are kept apart
-    // from it
-    // (snapshot-sink.js dir), else they go too.
-    if (/Android/.test(navigator.userAgent) && ['chrome', 'edge'].includes(StorageHealth.getPlatform()) && (storageInfo.persisted || !(storageInfo.persistDenied || storageInfo.persistable))) {
-      return !storageInfo.persisted || !('storageBuckets' in navigator) ? may : { line: priv, pill: here };
-    }
-    if (storageInfo.persisted) return { line: priv, pill: 'Protected' };
-    if (storageInfo.persistDenied) return { line: 'The browser said no. ' + may.line, pill: here };
-    if (storageInfo.persistable) return { line: 'Ask the browser to keep it for good.', pill: null };
-    // Nothing to press here. The pill says where the data is, not that it is safe: this row can't know of a backup.
-    return { line: priv, pill: here };
+    if (StorageHealth.getPlatform() === 'safari-pwa' || storageInfo.status === 'unavailable') return { line: null, pill: here };
+    // Chrome on Android clears a nearly full phone, whatever persisted() says: not "Protected" there.
+    const clears = /Android/.test(navigator.userAgent) && ['chrome', 'edge'].includes(StorageHealth.getPlatform());
+    if (storageInfo.persisted) return { line: null, pill: clears ? here : 'Protected' };
+    if (storageInfo.persistDenied) return { line: 'The browser said no.', pill: here };
+    if (storageInfo.persistable) return { line: 'Not on yet.', pill: null };
+    return { line: null, pill: here };
   })();
   const [installSteps, setInstallSteps] = React.useState(false);
   const showProtectButton = storageInfo.status === 'ready' && storageInfo.persistable;
@@ -1618,7 +1607,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 </>
               ) : (
                 <>
-                  <p className="ws3-backup-line">{deviceCopy('Everything you made and set here, in one file. Send yourself a copy too, in case this phone is lost.')}</p>
+                  <p className="ws3-backup-line">Everything you made and set here, in one file.</p>
                   <UiButton kind="primary" wide icon="dl" disabled={backupBusy} onClick={doBackUp}>Back up now</UiButton>
                   {canSend ? <UiButton wide icon="share" className="ws3-backup-second" disabled={backupBusy} onClick={doSend}>Send a copy</UiButton> : null}
                 </>
@@ -1643,7 +1632,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             ) : null}
             {safety && safety.copies ? (
               <SelectSheet open={copyPick} onClose={() => setCopyPick(false)} title="Restore an automatic copy" value=""
-                sub="What is in it and missing here comes back. Nothing you have now is lost."
+                sub="Brings back what is missing here."
                 options={safety.copies.map((c) => ({ id: c.name, label: new Date(c.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), desc: c.before ? 'Before a restore' : null, meta: c.size ? formatBytes(c.size) : null }))}
                 onChange={(name) => { DataSafety.restoreMissing({ pick: safety.copies.find((c) => c.name === name) }); }} />
             ) : null}
@@ -1736,7 +1725,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                     /* The file lacks part of the library. */
                     : wipeBackup === 'partial' ? deviceCopy('This phone couldn’t read all of your data, so some of it is not in that backup. Deleting everything would lose it.')
                     /* lw-data-18: a browser download: nothing here can tell whether it finished. */
-                    : wipeBackup === 'download' ? 'The backup is on its way to your downloads. Check that the file is there before you delete anything.'
+                    : wipeBackup === 'download' ? 'Check your downloads for the backup.'
                     : 'No backup was made.'}
                 </p>
               ) : null}

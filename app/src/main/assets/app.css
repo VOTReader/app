@@ -4935,7 +4935,6 @@
     .jrn-tag { color: var(--accent); font-style: italic; font-family: var(--font-serif); font-size: var(--ts-value); }
     .jrn-empty { padding: 60px 30px; text-align: center; }
     .jrn-empty-title { font-family: var(--font-serif); color: var(--text-1); font-size: var(--ts-sheet); margin-bottom: 12px; }
-    .jrn-empty-hint { font-family: var(--font-ui); color: var(--text-2); font-size: var(--ts-value); line-height: 1.5; max-width: 320px; margin: 0 auto; }
     /* The delete sheet: a three-part step bar, the entry, the step's sentence. */
     .jrn-del-steps { display: flex; gap: 6px; margin: 2px 0 14px; }
     .jrn-del-steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--surface-3); }

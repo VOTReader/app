@@ -680,7 +680,6 @@ export function JournalViewerScreen(props) {
       <ScreenLayout utility={utilityBar(false)}>
         <div className="jrn-empty">
           <div className="jrn-empty-title">This entry is gone</div>
-          <div className="jrn-empty-hint">It may have been deleted. Your other entries are in the Journal.</div>
         </div>
       </ScreenLayout>
     );

@@ -3,12 +3,14 @@
 What VOTReader itself says: labels, questions, errors, empty pages. The Letters and Scripture are never touched. Settled in the
 wording round of 2026-12-22; a new string keeps to this list. A string can be pinned by a test far from its file: search `src/**/*.test.*`
 and `tools/` for the old words before changing one.
-The app says little of itself (Corbin, 2026-12-23: "only tight explanations"). A name says what a thing does. A line stands under it only where a reader would
-otherwise be wrong or miss something, and it is one short line; a poor name is mended, not explained. A warning before something is lost stays whole.
+The app says little of itself (Corbin, 2026-12-23: "only tight explanations"; 2027-01-01: "don't add
+prose to VOTReader, if you do, keep it very very tight"). A name says what a thing does. A line stands under it only where a reader would
+otherwise be wrong or miss something, and it is one short line; a poor name is mended, not explained.
+Nothing is said to calm, to warn or to urge ("what you saved is safe", "back up now and then"): a question names what goes, an error what happened, and the button does the rest.
 A sentence of ours has 15 words at most, and a text 35.
 Voice: plain, short, warm without chatter. Sentence case. Curly quotes ’ “ ”, one … character. No "please", no "sorry", no exclamation marks.
 American spelling, "A, B and C". A sentence ends with a period; a button, label or two-word toast does not.
-"Couldn’t", never "Could not", "Failed", "Unable", "Error:". An error says what happened, then what to do. An empty page says how to fill it.
+"Couldn’t", never "Could not", "Failed", "Unable", "Error:". An error says what happened, then what to do. An empty page says how to fill it, unless its button does.
 A place in Settings is written "in Settings, under Your data" (no arrows). "Tap", and "press and hold" (not click, press, long-press, hold down); at a computer, where nothing answers a hold, what the mouse does instead: byHand() (utils/device-word.js).
 
 ## Places

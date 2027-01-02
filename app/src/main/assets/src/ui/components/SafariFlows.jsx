@@ -39,7 +39,7 @@ export function Safari7DayModal() {
       <div className="sh-modal" ref={trapRef} role="dialog" aria-modal="true" aria-label="Keep what you save here">
         <h3 className="ui-sheet-title sh-modal-title">Keep what you save here</h3>
         <p className="ui-sheet-body sh-modal-text">
-          {"Safari keeps it for 7 days after your last visit. Add VOTReader to your " + (flow === 'mac-safari' ? 'Dock' : 'Home Screen') + " and open it there, and it stays."}
+          {"Safari keeps it for 7 days after your last visit. On your " + (flow === 'mac-safari' ? 'Dock' : 'Home Screen') + " it stays."}
         </p>
         <div className="sh-modal-actions">
           {flow ? (

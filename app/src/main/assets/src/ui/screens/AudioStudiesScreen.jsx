@@ -123,7 +123,7 @@ export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onSea
         ) : null}
         {!studies.length ? (
           studiesFailed ? (
-            <EmptyState icon="info" title="Couldn’t load the studies" text="They come with the app. Try again."
+            <EmptyState icon="info" title="Couldn’t load the studies"
               action={{ label: 'Try again', onClick: retry }} />
           ) : <p className="listen-saved-note">Loading the studies…</p>
         ) : null}

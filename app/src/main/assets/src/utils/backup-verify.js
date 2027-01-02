@@ -366,11 +366,11 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
     level = 'warn';
   } else if (integrity === 'mismatch') {
     // id-datasafe 157: plain words for a failed checksum (the file still imports).
-    tail = 'This file may be damaged. It can still be restored, but make a new backup as soon as you can.';
+    tail = 'This file may be damaged. It can still be restored. Make a new backup.';
     level = 'warn';
   } else if (integrity === 'malformed' || integrity === 'trailing') {
     // The structure read well, the trailer did not. Only for the two values that mean it.
-    tail = 'This file may have been cut short or changed. Make a new backup to be safe.';
+    tail = 'This file may have been cut short or changed. Make a new backup.';
     level = 'warn';
   } else {
     // Anything unknown, as v3ImportVerify's `error:<reason>` when the check itself failed: that says nothing about the

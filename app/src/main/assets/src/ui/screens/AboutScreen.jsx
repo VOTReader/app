@@ -100,7 +100,6 @@ function CreditsBody({ makers }) {
       <SectionLabel>Privacy</SectionLabel>
       <div className="ui-card ws3-credit">
         <p className="ws3-credit-title">{deviceCopy('No account. What you write stays on this phone and in your own backups.')}</p>
-        <p className="ws3-credit-text">Recordings and the Garden’s pictures come from the internet, unless you download them.</p>
         <p className="ws3-credit-text"><Out href="https://votreader.github.io/app/privacy.html">Privacy policy</Out></p>
       </div>
       <SectionLabel>The Volumes of Truth</SectionLabel>
@@ -162,7 +161,7 @@ function AboutHome({ onBack, onYourData, able }) {
               <SourceRow />
               <LinkRow href="https://drive.google.com/drive/folders/1AHCUx6sl5yPGGXHFE0k73JRCk7Ph3D9s" title="Pictures and films to share" meta="Google Drive" />
               {typeof onYourData === 'function' ? (
-                <ListRow noLead title={deviceCopy('Your notes stay on this phone')} meta="Back them up in Your data" onClick={onYourData} />
+                <ListRow noLead title="Your data" meta="Backup and restore" onClick={onYourData} />
               ) : null}
             </div>
             <SectionLabel>This app</SectionLabel>

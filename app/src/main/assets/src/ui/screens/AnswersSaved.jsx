@@ -117,7 +117,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
           { id: 'remove', icon: 'trash', label: 'Remove', danger: true, onSelect: () => { const m = menu; setMenu(null); setToRemove(m.it); } },
         ] : []} />
       <ActionSheet open={!!toRemove} onClose={closeRemove} title="Remove this highlight?"
-        sub={toRemove && toRemove.note ? 'Its note is deleted too. The words stay in the answer.' : 'The words stay in the answer.'}
+        sub={toRemove && toRemove.note ? 'Its note is deleted too.' : ''}
         confirm={{ label: 'Remove', danger: true, onConfirm: () => remove(toRemove) }} />
     </ScreenLayout>
   );

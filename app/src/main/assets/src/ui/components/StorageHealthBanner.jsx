@@ -79,8 +79,8 @@ export function StorageHealthBanner() {
         id: 'newer-version',
         style: 'danger',
         text: android
-          ? "A newer version of VOTReader saved your data, so this one can’t open it. Nothing is lost: install the latest version. Until then, changes you make here aren’t saved."
-          : "A newer version of VOTReader saved your data, so this one can’t open it. Nothing is lost: reload to get the latest version. Until then, changes you make here aren’t saved.",
+          ? "A newer version of VOTReader saved your data, so this one can’t open it. Install the latest version. Until then, changes you make here aren’t saved."
+          : "A newer version of VOTReader saved your data, so this one can’t open it. Reload to get the latest version. Until then, changes you make here aren’t saved.",
         dismissable: false,
         buttons: android ? [] : [{ label: 'Reload', primary: true, onClick: () => { try { window.location.reload(); } catch (_e) { /* nothing more to do */ } } }],
       };
@@ -166,7 +166,7 @@ export function StorageHealthBanner() {
         style: 'danger',
         tone: 'warn',
         title: 'Storage is almost full',
-        text: `${remainText} left. New changes may not be saved. Back up now so nothing is lost.`,
+        text: `${remainText} left. New changes may not be saved.`,
         dismissable: false,
         buttons: [{ label: 'Back up now', primary: true, onClick: _goExport }, ..._makeRoom()],
       };

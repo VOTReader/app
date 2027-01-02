@@ -72,7 +72,7 @@ export function WriteScreen({ onBack, backLabel, origin, settings }) {
           <div className="ui-empty" role="status">
             <span className="ui-empty-icon" aria-hidden="true"><UiIcon name={sent.state === 'sent' ? 'check' : 'mail'} /></span>
             <h2 className="ui-empty-title">{sent.state === 'sent' ? 'Sent' : sent.trying ? 'Sending…' : 'Kept'}</h2>
-            <p className="ui-empty-text">{sent.state === 'sent' ? 'No one can see who wrote it, so no answer comes.' : sent.trying ? 'You can leave this page. It still goes.' : how(sent.state)}</p>
+            {sent.state === 'sent' ? null : <p className="ui-empty-text">{sent.trying ? 'You can leave this page. It still goes.' : how(sent.state)}</p>}
             <div className="wm-acts">
               <UiButton onClick={() => setSent(null)}>Write another</UiButton>
               <UiButton kind="primary" onClick={onBack}>Done</UiButton>

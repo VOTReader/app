@@ -227,7 +227,7 @@ const OTHER_LINK_TOAST = 'vot-toast-share-link';
     @param {'app' | 'site'} which @param {string} outcome @param {() => void} useOther */
 export function offerOtherLink(which, outcome, useOther) {
   if (typeof showToast !== 'function' || outcome === 'shared') return;
-  const sent = outcome === 'copied-instead' ? 'Copied with the ' + LINK_NAME[which] + ' link. Paste it where you want to share it.'
+  const sent = outcome === 'copied-instead' ? 'Copied with the ' + LINK_NAME[which] + ' link.'
     : 'Not shared. Share sends the ' + LINK_NAME[which] + ' link.';
   showToast({
     id: OTHER_LINK_TOAST, className: 'vot-toast vot-toast-action', durationMs: 8000,
@@ -241,7 +241,7 @@ export function offerOtherLink(which, outcome, useOther) {
 /** Share `text`, and say what became of it where the phone's own sheet did not. @param {string} text @returns {Promise<ShareOutcome>} */
 export function shareAndSay(text) {
   return shareText(text).then((r) => {
-    const said = r === 'copied-instead' ? 'Copied. Paste it where you want to share it.' : r === 'failed' ? 'Couldn’t share' : '';
+    const said = r === 'copied-instead' ? 'Copied' : r === 'failed' ? 'Couldn’t share' : '';
     if (said && typeof showToast === 'function') showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: said });
     return r;
   });

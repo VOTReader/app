@@ -219,12 +219,12 @@ function _register() {
     } else if (d && d.type === 'INSTALL_REFUSED') {
       DiagnosticLog.error('sw', 'install refused: ' + (d.message || ('integrity check failed for ' + d.url))
         + (d.expected ? (' (expected ' + d.expected + ', got ' + d.actual + ')') : ''));
-      // Nobody's update failed on a first visit (12-23): there is no app here yet that "works as before".
+      // Nobody's update failed on a first visit (12-23): there is no app here yet.
       if (!navigator.serviceWorker.controller) return;
       showToast({
         id: 'vot-toast-sw-refused',
         className: 'vot-toast',
-        text: 'An update didn’t install. The app works as before and will try again.',
+        text: 'An update didn’t install. The app will try again.',
         ariaLive: 'assertive',
         durationMs: 6000,
       });
