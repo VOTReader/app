@@ -3313,8 +3313,8 @@ async function searchTopic(query, options) {
 }
 
 /** A line no text says and no list has ("my roommate steals from me"): the letters and verses of the subject it speaks of (semantic.js
- *  subjectIn), then what its words found. A text they found with the subject for its title stays first ("what if i doubt god"). A word
- *  alone and a subject's own name have a page already ("dementia").
+ *  subjectIn), then what its words found. A text they found with the subject for its title, or a word of the line, stays first ("what if i
+ *  doubt god", "Regarding Demons"). A word alone and a subject's own name have a page already ("dementia").
  *  @param {string} query @param {any} r  the line as searched @param {any} options @returns {Promise<any>} */
 async function ofItsSubject(query, r, options) {
   const o = options || {}, free = r.speaksOf && !r.asked && !r.unquoted && !o.asTyped && !o.scope && /\S\s+\S/.test(query) && !subjectOf(query);
@@ -3322,8 +3322,8 @@ async function ofItsSubject(query, r, options) {
   const voted = topicVerses(query);   // (verses readers chose for the very words: "alcohol consumption")
   const own = row && (await ownWords(query, expandContractions(query), row, options, voted.length > 2 ? voted : []));
   if (!own || !own.results.length) return r;
-  /** @type {Map<string, any>} */ const all = new Map(), { titled } = titles(row.name, row);
-  const first = r.results.filter((/** @type {any} */ e) => sideOf(e.doc) === 'volumes').slice(0, 3).filter(titled);
+  /** @type {Map<string, any>} */ const all = new Map(), { titled, wordOf } = titles(row.name, row);
+  const first = r.results.filter((/** @type {any} */ e) => sideOf(e.doc) === 'volumes').slice(0, 3).filter((/** @type {any} */ e) => titled(e) || wordOf(e, query));
   const order = [...first, ...own.results, ...r.results], told = r.results.find((/** @type {any} */ e) => e.doc.kind === 'verse');
   // (a verse told in his own words, the first by its words and by its meaning too, comes before the subject's: "god puts lonely people in families")
   if (told && (r.meant || []).some((/** @type {any} */ m) => [-1, 0, 1].some((n) => docKey({ ...m, verseNum: m.verseNum + n }) === docKey(told.doc)))) order.splice(ofSelf(query) && sideOf(order[0].doc) === 'volumes' ? 1 : 0, 0, told);
@@ -3351,12 +3351,14 @@ async function ownWords(query, plain, row, options, first = []) {
 }
 
 /** The texts titled with a subject's words, and those titled so: by a topic's words anywhere in the title ("war": "Spoils of War"), for a
- *  feeling by the word alone ("The Fear of The Lord" is another). @param {string} topic @param {import('./worth.js').Subject} row */
+ *  feeling by the word alone ("The Fear of The Lord" is another); `wordOf`: titled with one word, and the line has it.
+ *  @param {string} topic @param {import('./worth.js').Subject} row */
 function titles(topic, row) {
   const read = (/** @type {string} */ s) => kjvEncode(s.replace(/^(?:god speaks )?(?:regarding|about) |:.*/gi, '')).filter((w) => !isStopTerm(w)).map(lemma);
   const asked = read(topic);
   const inTitle = (/** @type {any} */ e) => { const t = read(e.doc.title); return asked.every((w) => t.includes(w)); };
-  return { inTitle, titled: (/** @type {any} */ e) => inTitle(e) && (row.topic || read(e.doc.title).length === asked.length) };
+  const wordOf = (/** @type {any} */ e, /** @type {string} */ line) => { const t = read(e.doc.title); return t.length === 1 && read(line).includes(t[0]); };
+  return { inTitle, titled: (/** @type {any} */ e) => inTitle(e) && (row.topic || read(e.doc.title).length === asked.length), wordOf };
 }
 
 /**

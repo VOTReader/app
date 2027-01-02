@@ -377,6 +377,8 @@ vector with its answer; the sum is done here. */
 /** @type {Int8Array|null} */ let rows = null;
 /** The least a subject weighs of it, and the most that none may. */
 const OF_IT = 0.5, OF_NONE = 0.04;
+/** What violence is told with is heard before it ("my husband drinks and beats me"): abuse that weighs this much is what the line is of. */
+const TOLD_WITH = /^(?:drinking|addiction|anger|marriage trouble)$/, ABUSED = 0.06;
 /** The subject's name, '' where the model is not sure of one. @param {Float32Array|undefined} q @returns {string} */
 function subjectIn(q) {
   const s = pack.subjects;
@@ -384,7 +386,9 @@ function subjectIn(q) {
   const W = rows = rows || Int8Array.from(atob(s.rows), (c) => c.charCodeAt(0));
   const z = s.by.map((/** @type {number} */ by, /** @type {number} */ k) => q.reduce((a, x, i) => a + W[k * q.length + i] * x, 0) * by + s.plus[k]);
   const most = Math.max(...z), all = z.reduce((/** @type {number} */ a, /** @type {number} */ x) => a + Math.exp(x - most), 0);
-  return 1 / all >= OF_IT && Math.exp(z[z.length - 1] - most) / all <= OF_NONE ? s.names[z.indexOf(most)] : '';
+  const part = (/** @type {number} */ k) => Math.exp(z[k] - most) / all, name = s.names[z.indexOf(most)];
+  if (1 / all < OF_IT || part(z.length - 1) > OF_NONE) return '';
+  return TOLD_WITH.test(name) && part(s.names.indexOf('abuse')) >= ABUSED ? 'abuse' : name;
 }
 
 /**

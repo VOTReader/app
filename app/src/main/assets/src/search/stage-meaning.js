@@ -25,6 +25,9 @@ const PASSAGE_HELD = 0.9;
 /** From here on one passage says a line in other words (the model's cosine: what readers say of themselves is hardly ever 0.71 near to
  *  any, half the lines remembered are 0.75 near to their own). */
 const ONE_PASSAGE = 0.72;
+/** A text the line was laid along (stage-align.js) says it when a passage holds this much of it: "can worrying add one hour to your life"
+ *  0.66, "my dad drinks too much" 0.41. */
+const LAID = 0.5;
 /** ...and from this on a passage may be what he tells in his own words (engine.js ofItsSubject). */
 const RETOLD = 0.65;
 /** How much a place lower in the engine's order costs, against the passage share (0..1). */
@@ -290,7 +293,7 @@ export async function meaningFuse(ctx) {
     if (index() === inUse && twinRead() !== twinInUse) return rerun();
     if (index() !== inUse) found = null;
     // what a line speaks of that no text says, in its words or in others
-    if (found && found.length && found[0].score < ONE_PASSAGE && !(fused && held >= PASSAGE_HELD) && !alignHeld.size && !out.slice(0, 3).some(says)) {
+    if (found && found.length && found[0].score < ONE_PASSAGE && !(fused && held >= PASSAGE_HELD) && !(alignHeld.size && held >= LAID) && !out.slice(0, 3).some(says)) {
       ctx.speaksOf = found.speaksOf;
       ctx.meant = found.slice(0, 3).filter((/** @type {any} */ s) => s.score >= RETOLD).map((/** @type {any} */ s) => index().getStoredFields(s.id));
     }

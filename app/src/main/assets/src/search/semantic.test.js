@@ -97,6 +97,15 @@ describe('once it is in', () => {
     await startSemantic();
     expect([semanticStatus().where, await of()]).toEqual(['worker', ['the flock', '', '']]);
   });
+  it('...and what violence is told with is not what the line is of ("my husband drinks and beats me")', async () => {
+    // "sheep" is drinking with abuse in it, "house" drinking, "rain" the flock with abuse in it
+    const rows = [[100, 100, 0], [80, 60, 80], [0, 0, 100], [0, 0, 0]].flatMap((r) => [...r, 0, 0, 0, 0, 0]);
+    const subjects = { names: ['drinking', 'abuse', 'the flock'], rows: Buffer.from(Int8Array.from(rows).buffer).toString('base64'), by: [0.1, 0.1, 0.1, 0.1], plus: [0, 0, 0, 0] };
+    const server = small('a'), man = JSON.parse(String(server['manifest.json']));
+    phone({ ...server, 'manifest.json': Buffer.from(JSON.stringify({ ...man, subjects })) });
+    await startSemantic();
+    expect([(await found('sheep')).speaksOf, (await found('house')).speaksOf, (await found('rain')).speaksOf]).toEqual(['abuse', 'drinking', 'the flock']);
+  });
   it('searches that overlap are answered in turn, each with its own', async () => {
     phone();
     await startSemantic();

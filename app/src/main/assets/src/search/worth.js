@@ -117,9 +117,14 @@ export function subjectOf(topic) {
   const of = ofSelf(topic) ? 'I ' : '', said = subjectKey(topic).split(' '), all = said.length;
   let row = SUBJECTS.get(of + said.join(' '));
   if (!row && !of && isOf(topic) !== topic) row = SUBJECTS.get(subjectKey(isOf(topic)));
-  // a sentence on the list with a few words more at one end ("my husband left me and i am so tired")
-  for (let n = all - 1; of && !row && n > 2 && n > all - 4; n--) row = SUBJECTS.get(of + said.slice(0, n).join(' ')) || SUBJECTS.get(of + said.slice(-n).join(' '));
-  return row;
+  // a sentence on the list with a few words more at one end ("my husband left me and i am so tired"); one that wants to die goes before
+  // any other, however long the line ("i am so in debt i want to die")
+  /** @type {Subject|undefined} */ let near;
+  for (let n = all - 1; of && !row && n > 2; n--) for (const end of [said.slice(0, n), said.slice(-n)]) {
+    const r = SUBJECTS.get(of + end.join(' '));
+    if (r && r.name === 'hope') row = r; else if (n > all - 4) near = near || r;
+  }
+  return row || near;
 }
 
 /** The subject of a sentence on the list: one about oneself, or, whole, one that names nobody ("life is not worth living"). @param {string} q @returns {Subject|undefined} */
