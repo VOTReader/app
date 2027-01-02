@@ -1057,6 +1057,7 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-safari-7day',              // utils/storage-health.js: the reader's answer to "Keep what you save here"
   'vot-weekly-copy-fail',         // utils/data-safety.js WEEKLY_FAIL_KEY: the weekly copy's last failure
   'vot-scrollheal-1',             // use-saved-state: the one-time scroll heal ran (again = every saved place cleared)
+  'vot-at',                       // use-page-address.js: the address he left, for index.html's head
   'vot-sw-spot',                  // ScriptureWebScreen: where the web was left (the Scripture Web lane's key)
   'vot-auto-downloads',           // utils/auto-download.js (the offline downloads lane's keys)
   'vot-auto-gone',

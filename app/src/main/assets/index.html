@@ -78,11 +78,14 @@
 (function () {
   /* The page's own address (src/utils/page-names.js). Opened: __votAsk asks the app for that page. Loaded again (its
      history entry has a state): back to where the reader was, and __votPage is the page the app holds its own to
-     (src/hooks/use-page-address.js). The same link tapped again comes as a "replace" with the state still there. */
+     (src/hooks/use-page-address.js). The same link tapped again comes as a "replace" with the state still there.
+     Safari, once it was ended, brings its tabs back without their states: there the address he left (vot-at) says it. */
   try {
     var nav = window.navigation, how = nav && nav.activation, name = /[^\/]*$/.exec(location.pathname)[0], ask = /[?&](p|songs|garden|plan|page)=/.test(location.search);
     if (!/^[\w%:,'-]+$/.test(name)) name = '';
-    if (history.state && !(how && how.navigationType === 'replace')) {
+    var again = !!history.state && !(how && how.navigationType === 'replace');
+    try { again = again || (/AppleWebKit\/(?!537)/.test(navigator.userAgent) && !!name && localStorage.getItem('vot-at') === name + location.search + location.hash); } catch (e) { /* no storage */ }
+    if (again) {
       if (name) window.__votPage = name + location.hash;
       if (ask) history.replaceState(history.state, '', location.pathname);
     } else if (name && !ask) window.__votAsk = '?page=' + name + location.hash;

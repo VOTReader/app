@@ -134,6 +134,20 @@ describe('utils/opening.js: the app\'s side', () => {
     }
   });
 
+  // Corbin 2027-01-01. Safari forgets an entry's state once it was ended: his own tab came back as somebody's link, a gold line beside the verse he had been near.
+  it('a tab Safari gives back without its state is the page he left, and no link; another address is one', () => {
+    const ua = vi.spyOn(navigator, 'userAgent', 'get'), safari = 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/26.5 Safari/604.1', chrome = 'Mozilla/5.0 AppleWebKit/537.36 Chrome/159 Safari/537.36';
+    localStorage.setItem('vot-at', 'john-3#15');
+    try {
+      for (const [agent, at, page, ask] of [[safari, 'john-3#15', 'john-3#15', undefined], [safari, 'john-3#16', undefined, '?page=john-3#16'], [chrome, 'john-3#15', undefined, '?page=john-3#15']]) {
+        ua.mockReturnValue(agent); delete window.__votPage; delete window.__votAsk;
+        window.history.replaceState(null, '', '/app/' + at);
+        new Function(HEAD)();
+        expect([window.__votPage, window.__votAsk], agent.slice(12, 30) + at).toEqual([page, ask]);
+      }
+    } finally { ua.mockRestore(); localStorage.removeItem('vot-at'); delete window.__votPage; delete window.__votAsk; }
+  });
+
   // 12-27: it came with the state of the page it replaces, so it was taken for a reload: he stood where he had read to, not at the link's words.
   it('the same link tapped again while he is still on its page opens its words; a reload and a tab brought back do not', () => {
     for (const [type, search] of [['replace', '?p=bible%3Ajohn%3A3%3A16'], ['reload', ''], ['traverse', '']]) {

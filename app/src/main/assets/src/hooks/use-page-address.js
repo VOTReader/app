@@ -16,7 +16,9 @@
    more than the page's name does.
 
    A page loaded again is the page its address names. The app comes back to where he was last, in whichever window of the browser that
-   was; index.html's head says what this one's address was (__votPage), and where the two differ the address is right. */
+   was; index.html's head says what this one's address was (__votPage), and where the two differ the address is right.
+   It knows one by the state of its entry. Safari, once it was ended, gives its tabs back without one, and every return to a page
+   was the opening of a link, the gold line beside a verse nobody had sent him: there it knows the address he left (vot-at). */
 
 import { askOfPage, pageKeyBase, pageName, placeOfKeyIn } from '../utils/page-names.js';
 import { askForPage, askedFor, whenOpened } from '../utils/opening.js';
@@ -70,9 +72,11 @@ function whenJudged(win, fn) {
 /** @param {any} win @param {string} name @param {string} [at] left out: a place that stands there stays */
 function put(win, name, at) {
   const { pathname, search, hash } = win.location, page = folder(win) + name;
-  if (pathname + search === page && win.history.state && (at === undefined || hash === (at && '#' + at))) return;   // (its entry marked, or a reload asks for it again)
   // Safari takes a hundred in half a minute; one it refuses is written with the next page.
-  try { win.history.replaceState(win.history.state || { n: 0 }, '', page + (at === undefined && pathname + search === page ? hash : at ? '#' + at : '')); } catch (_e) { /* a page that may not rewrite its address */ }
+  if (pathname + search !== page || !win.history.state || (at !== undefined && hash !== (at && '#' + at))) {   // (its entry marked, or a reload asks for it again)
+    try { win.history.replaceState(win.history.state || { n: 0 }, '', page + (at === undefined && pathname + search === page ? hash : at ? '#' + at : '')); } catch (_e) { /* a page that may not rewrite its address */ }
+  }
+  try { win.localStorage.setItem('vot-at', win.location.pathname.slice(folder(win).length) + win.location.search + win.location.hash); } catch (_e) { /* no storage */ }
 }
 
 /** @param {any} win @returns {Element | null} */
