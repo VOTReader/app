@@ -7744,7 +7744,9 @@ body.light .install-ask-go { color: #fff; }
         --gold: #5c3f0a; --gold-bright: #5c3f0a; --gold-dim: #5c3f0a; --gold-border: #bbb; --accent: #5c3f0a; --label: #5c3f0a; --tap-ref: #5c3f0a; --tap-ref-sub: transparent;
         --line: #bbb; --hairline: #ccc; --border: #ccc; --door: #000;
       }
-      .prophecy-card { --pc-ink: #5c3f0a !important; --pc-sub: #5c3f0a !important; }
+      /* Apple prints black what is see-through in a gradient: whole cards, and a box round the dot between two facts. */
+      .prophecy-card { --pc-ink: #5c3f0a !important; --pc-sub: #5c3f0a !important; background: none; }
+      .ui-dot { background-image: radial-gradient(circle at 50% 52%, currentColor .055em, var(--bg) .09em); }
       html { font-size: 10.5pt; }
       html, body, #root, .screen-layout, .pager-viewport, .pager-strip, .pager-page.is-active, .page-col, .screen-scroll {
         position: static !important; display: block !important; width: auto !important; height: auto !important; min-height: 0 !important; max-width: none !important;
