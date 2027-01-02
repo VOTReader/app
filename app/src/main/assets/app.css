@@ -764,7 +764,7 @@
       }
       html.kb-up .screen-layout { height: calc(100dvh - var(--kb-page, 0px)); }   /* writing in the page: it ends at the keyboard (use-keyboard-inset.js) */
       .screen-scroll {
-        flex: 1 1 0%; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+        flex: 1 1 0%; overflow-y: auto; overflow-x: hidden;   /* never -webkit-overflow-scrolling: touch: an iPhone then lays every sheet in here under the bars */
         overscroll-behavior: contain;
         scrollbar-width: thin; scrollbar-color: var(--gold-border) transparent;
       }
@@ -4384,7 +4384,6 @@
     .navpick-body {
       flex: 1; overflow-y: auto; margin-top: 10px;
       padding: 0 0 20px;
-      -webkit-overflow-scrolling: touch;
     }
     .navpick-section-label {
       font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; line-height: var(--lh-label); letter-spacing: var(--track-label); text-transform: uppercase;
@@ -4509,7 +4508,6 @@
     .picker-body {
       flex: 1; overflow-y: auto;
       padding: 18px var(--gutter) 60px;
-      -webkit-overflow-scrolling: touch;
     }
     .picker-empty {
       text-align: center; padding: 48px 24px;
@@ -5973,7 +5971,7 @@
 
     /* ── THE SCRIPTURE WEB READ AS A LIST (WebFallbackList.jsx): for a device that cannot draw the web ── */
     .sw-fallback-list {
-      position: absolute; inset: 0; z-index: 5; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      position: absolute; inset: 0; z-index: 5; overflow-y: auto;
       background: var(--bg); color: var(--cream-dim); font-family: var(--font-ui);
       padding: 0 16px calc(24px + var(--dock-sys)); text-align: left;
     }
