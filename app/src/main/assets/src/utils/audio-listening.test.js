@@ -1723,6 +1723,14 @@ describe('a signal that goes', () => {
       fails();
       await vi.advanceTimersByTimeAsync(0);
       expect(st()).toMatchObject({ status: 'paused', waiting: false, failed: 'load' });
+      // Safari calls it no failure: it stalls, and nothing more comes
+      for (const [id, title, is] of [['letter-c', 'Letter C', { status: 'paused', failed: 'load' }], ['letter-a', 'Letter A', { status: 'loading', failed: null }]]) {
+        AudioPlayer.stop();
+        AudioPlayer.playLetter({ volKey: 'vol1', letter: { id, title } });
+        main().dispatchEvent(new Event('stalled'));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(st(), /** @type {string} */ (title)).toMatchObject(is);
+      }
       vi.unstubAllGlobals();
     });
 

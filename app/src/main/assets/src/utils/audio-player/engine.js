@@ -270,6 +270,7 @@ function _listen(el) {
     } finally { _setFinishedUrl(null); }
   });
   on('error', _onError);
+  on('stalled', _askIfGone);   // all that Safari says of a recording that is not there
 }
 
 /* ── the native player's seam (m3) ─────────────────────────────────────── */
@@ -440,11 +441,11 @@ function _waitOn() {
 let _there = '';
 /** Online, and still it does not load: the line, or is the recording gone? An <audio> does not say; the relay does. */
 function _askIfGone() {
-  const track = _state.queue[_state.qi];
-  if (_native || _offline() || !_streamed(track) || track.url === _there) return;
+  const track = _state.queue[_state.qi], loads = () => _state.status === 'loading' && _state.queue[_state.qi] === track;
+  if (_native || _offline() || !loads() || !_streamed(track) || track.url === _there) return;
   void OfflineAudio.isGone(track.url).then((gone) => {
     if (gone === false) _there = track.url;
-    if (gone && _state.waiting && _state.queue[_state.qi] === track) _passGone();
+    if (gone && loads()) _passGone();
   });
 }
 
