@@ -24,7 +24,7 @@ beforeEach(() => {
   BookmarkStore._resetForTests({ forceLoaded: true });
   opened = vi.fn(); window.__openBookmarkPopover = vi.fn();
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); modalRegistry._reset(); delete window.__openBookmarkPopover; for (const k of Object.keys(G)) delete globalThis[k]; });
+afterEach(() => { cleanup(); vi.useRealTimers(); modalRegistry._reset(); delete window.__openBookmarkPopover; for (const k of [...Object.keys(G), 'StorageHealth']) delete globalThis[k]; });
 
 const seed = (...recs) => act(() => BookmarkStore.replaceAll(recs.map((r, i) => ({ id: 'b' + i, label: '', created: i + 1, updated: i + 1, ...r }))));
 const names = () => BookmarkStore.records().map((b) => b.label);
@@ -47,6 +47,18 @@ describe('the ribbon of a page', () => {
     tap(RIBBON);
     expect(window.__openBookmarkPopover).toHaveBeenCalledWith('b0');
     expect(BookmarkStore.count()).toBe(1);
+  });
+
+  it('the first one in a Safari tab is kept while Safari’s question stands, and its words come with the answer', () => {
+    let answer;
+    globalThis.StorageHealth = { checkFirstDataCreation: (then) => { answer = then; return { shouldBlock: true }; } };
+    ribbon();
+    tap(RIBBON);
+    expect(names()).toEqual([PAGE.label]);
+    expect(document.querySelector('.vot-toast')).toBe(null);
+    act(() => answer());
+    tap(UNDO);
+    expect(names()).toEqual([]);
   });
 
   it('a bookmark in chapter 10 is not chapter 1’s', () => {

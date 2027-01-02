@@ -7,6 +7,16 @@ import { countMarks } from './mark-kinds.js';
 /** The two lines with an Undo about a mark: one was made, one was taken off. */
 const MARK_TOASTS = ['vot-toast-mark-added', 'vot-toast-mark-removed'];
 
+/**
+ * What is said of a thing just made. The first one in a Safari tab brings up Safari's question ("Keep what you save here",
+ * storage-health.js): it is made by then, as Safari may be closed while the question stands, and the words come with the answer.
+ * @param {() => void} say
+ */
+export function sayMade(say) {
+  const health = /** @type {any} */ (globalThis).StorageHealth;
+  if (!health || !health.checkFirstDataCreation(say).shouldBlock) say();
+}
+
 /** Other words are chosen now. */
 export function hideMarkToasts() { MARK_TOASTS.forEach((id) => hideToast(id)); }
 
@@ -107,13 +117,13 @@ export function changeMarks(keys, text, change) {
   const lost = was.filter(({ h }) => { const is = now.get(h.id); return !is || is.color !== h.color || is.kind !== h.kind; });
   if (!added && !lost.length) return;
   const first = !lost.length && countMarks(ann.all()) === 1;
-  showUndoToast(MARK_TOASTS[0], text + (first ? '. In Yours, under Highlights.' : ''), () => {
+  sayMade(() => showUndoToast(MARK_TOASTS[0], text + (first ? '. In Yours, under Highlights.' : ''), () => {
     if (added) ann.removeGroup(added);
     for (const { key, h, tint } of lost) {
       if (now.has(h.id)) ann.update(key, h.id, { color: h.color, kind: h.kind }); else ann.add(key, h);
       if (tint) notes.update(h.groupId, { color: tint });
     }
-  });
+  }));
 }
 
 /** A new note is saved, and where it is found again: its sheet closes, and in the text only a small sign is left. */

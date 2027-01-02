@@ -30,7 +30,7 @@ describe('Undo', () => {
     };
     G.NoteStore = { get: (gid) => (gid === 'g' ? { groupId: 'g', body: 'my words' } : null), restore: vi.fn() };
   });
-  afterEach(() => { _resetToasts(); delete G.AnnotationStore; delete G.NoteStore; delete G.LinkStore; });
+  afterEach(() => { _resetToasts(); delete G.AnnotationStore; delete G.NoteStore; delete G.LinkStore; delete G.StorageHealth; });
 
   const undo = (id) => /** @type {HTMLButtonElement} */ (document.getElementById(id).querySelector('.vot-undo-btn'));
 
@@ -82,6 +82,15 @@ describe('Undo', () => {
         expect(data.k1.map((h) => [h.id, h.color])).toEqual([['u', 'green'], ['a', 'yellow']]);
         expect(data.k2.map((h) => h.id)).toEqual(['b']);
         expect(G.AnnotationStore.update).not.toHaveBeenCalled();
+      });
+      it('the first one in a Safari tab stands while Safari’s question does, and its words come with the answer', () => {
+        let answer;
+        G.StorageHealth = { checkFirstDataCreation: (then) => { answer = then; return { shouldBlock: true }; } };
+        changeMarks(['k3'], 'Underlined', () => { G.AnnotationStore.add('k3', more('n', 'new', 'blue')); return 'new'; });
+        expect(data.k3.map((h) => h.id)).toEqual(['n']);
+        expect(said()).toBe(null);
+        answer();
+        expect(said().textContent).toBe('UnderlinedUndo');
       });
       it('a mark colored in place, and the note on it, have their own color again', () => {
         G.NoteStore.get = (gid) => (gid === 'g' ? { groupId: 'g', body: 'my words', color: 'yellow' } : null);

@@ -4,6 +4,7 @@
 
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { showUndoToast } from '../../utils/toast.js';
+import { sayMade } from '../../utils/annotation-undo.js';
 import { page as twinPage } from '../../utils/twin-letters.js';
 import { IconFrame } from './UiIcon.jsx';
 
@@ -26,16 +27,11 @@ export function useChapterBookmark(chapterBookmark) {
   if (!hlKey || typeof BookmarkStore === 'undefined') return null;
   const twin = twinPage(hlKey), bkm = BookmarkStore.ofPage(hlKey) || (twin && BookmarkStore.ofPage(twin));
 
-  // The gesture itself; Safari's gate runs it again once its warning is answered (fix list #1).
-  const create = () => {
-    const id = (typeof bkmId === 'function') ? bkmId() : ('bkm_' + Date.now());
-    BookmarkStore.add({ id, hlKey, label: chapterBookmark.label || 'Bookmark', thought: '', created: Date.now(), updated: Date.now() });
-    showUndoToast('vot-toast-bookmark-added', 'Bookmarked. In Yours, under Bookmarks.', () => BookmarkStore.remove(id, true));
-  };
   const press = () => {
     if (bkm) { if (window.__openBookmarkPopover) window.__openBookmarkPopover(bkm.id); return; }
-    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(create).shouldBlock) return;
-    create();
+    const id = (typeof bkmId === 'function') ? bkmId() : ('bkm_' + Date.now());
+    BookmarkStore.add({ id, hlKey, label: chapterBookmark.label || 'Bookmark', thought: '', created: Date.now(), updated: Date.now() });
+    sayMade(() => showUndoToast('vot-toast-bookmark-added', 'Bookmarked. In Yours, under Bookmarks.', () => BookmarkStore.remove(id, true)));
   };
   return { isBookmarked: !!bkm, press };
 }
