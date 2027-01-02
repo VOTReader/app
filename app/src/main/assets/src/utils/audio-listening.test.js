@@ -6,6 +6,7 @@ import { SONG_FIXTURE } from './song-catalog.fixture.js';
 import { AUDIO_RESUME_REWIND_SEC } from './audio-track.js';
 import { normalizeAudioLibrary } from '../stores/audio-library-store.js';
 import { normalizeAudioPositions } from '../stores/audio-positions-store.js';
+Object.defineProperty(window.navigator, 'vendor', { configurable: true, value: 'Google Inc.' });   // jsdom calls itself Apple's
 
 globalThis.fetch = async () => { throw new TypeError('no network'); };   // nobody here asks the relay
 

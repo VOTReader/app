@@ -49,6 +49,7 @@ import {
   _syncMediaSessionPosition,
   _syncMediaSessionState,
 } from './media-session.js';
+import { newAudio } from './new-audio.js';
 import { _downloadedReading, _offlineNotice, _songKept, _srcFor, _unreachable } from './offline.js';
 import {
   _finishedUrl,
@@ -163,7 +164,7 @@ function _ensureEl() {
   _setNative(nativeAudioAvailable());
   const el = _native
     ? /** @type {HTMLAudioElement} */ (/** @type {unknown} */ (new NativeAudio({ meta: _nativeMeta, upcoming: _nativeUpcoming })))
-    : new Audio();
+    : newAudio();
   _installMediaArbiter();
   el.preload = 'none';
   // No crossOrigin, on purpose: the host promises no Access-Control-Allow-Origin.

@@ -12,6 +12,7 @@ import {
   _setAhead,
   _state,
 } from './core.js';
+import { newAudio } from './new-audio.js';
 import { _songKept } from './offline.js';
 import { OfflineAudio } from '../offline-audio.js';
 
@@ -166,7 +167,7 @@ export function _readySpare() {
   if (!_needsTap() || _native || _ahead) return;
   const act = /** @type {any} */ (navigator).userActivation;
   if (!act || !act.isActive) return;
-  if (!_warmEl) _hire(new Audio());
+  if (!_warmEl) _hire(newAudio());
   const el = /** @type {HTMLAudioElement} */ (_warmEl);
   if (_tapped.has(el)) return;
   _tapped.add(el);
@@ -187,7 +188,7 @@ export function _maybePrefetchNext() {
   if (_ahead && targets.includes(_ahead.url)) return;   // still coming up: held until its turn
   const url = targets.find((u) => Date.now() >= (_warmFailedUntil.get(u) || 0));
   if (!url) { if (_ahead) _stopWarming(); return; }
-  if (!_warmEl) _hire(new Audio());
+  if (!_warmEl) _hire(newAudio());
   const el = /** @type {HTMLAudioElement} */ (_warmEl);
   _setAhead({ el, url });
   el.src = url;

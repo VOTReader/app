@@ -10,6 +10,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { _resetCoverArt } from './audio-player/cover-art.js';
+const vendor = (value) => Object.defineProperty(window.navigator, 'vendor', { configurable: true, value });
+vendor('Google Inc.');   // jsdom calls itself Apple's
 
 globalThis.fetch = async () => { throw new TypeError('no network'); };   // nobody here asks the relay
 
@@ -828,11 +830,6 @@ describe('audio-player — gentle queue prefetch', () => {
     return main;
   }
 
-  /** Chrome: a second element may sound without a tap of its own (jsdom calls itself Apple's). */
-  const inChrome = () => Object.defineProperty(window.navigator, 'vendor', { configurable: true, value: 'Google Inc.' });
-  beforeEach(inChrome);
-  afterEach(() => { delete window.navigator.vendor; delete window.navigator.userActivation; });
-
   /** The next recording has come in whole. */
   function loaded(warm) {
     warm.duration = 60;
@@ -1026,6 +1023,33 @@ describe('audio-player — load errors', () => {
     expect(el().currentTime).toBe(0);              // src assignment reset it…
     el().dispatchEvent(new Event('loadedmetadata'));
     expect(el().currentTime).toBe(12.4);           // …and metadata restores it
+  });
+});
+
+/* Asked by `src`, Safari fetches the whole of a recording GitHub calls application/octet-stream and refuses it. */
+describe('audio-player — in Safari', () => {
+  beforeEach(() => { vendor('Apple Computer, Inc.'); FakeAudio.prototype.appendChild = function (s) { this.source = s; }; });
+  afterEach(() => { vendor('Google Inc.'); delete FakeAudio.prototype.appendChild; });
+
+  it('a recording is asked for with its type; if it does not come, plainly and played on; then the player waits', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    const main = FakeAudio.sounding;
+    expect([main.source.type, main.source.src, main.src, main.srcHistory]).toEqual(['audio/mpeg', URL_OF('idC'), URL_OF('idC'), []]);
+    main.played = false;
+    main.source.dispatchEvent(new Event('error'));
+    expect([main.srcHistory, main.played]).toEqual([[URL_OF('idC')], true]);
+    main.error = { code: 4 };
+    main.dispatchEvent(new Event('error'));
+    expect(AudioPlayer.getState()).toMatchObject({ status: 'loading', waiting: true });
+    AudioPlayer.stop();
+  });
+
+  it('a recording that is put away is not asked for again', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    const main = FakeAudio.sounding;
+    AudioPlayer.stop();
+    main.source.dispatchEvent(new Event('error'));
+    expect([main.src, main.srcHistory.includes(URL_OF('idC'))]).toEqual(['', false]);
   });
 });
 

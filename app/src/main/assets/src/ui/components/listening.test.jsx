@@ -11,6 +11,7 @@ import { SongKeep } from '../../utils/song-keep.js';
 import { _resetSongVotesForTests } from '../../utils/song-votes.js';
 import { _resetToasts } from '../../utils/toast.js';
 import { tap, memoryDisk } from '../test-utils.js';
+Object.defineProperty(window.navigator, 'vendor', { configurable: true, value: 'Google Inc.' });   // jsdom calls itself Apple's
 
 const CLOSE = /^stop and close/i, UNDO = /^undo$/i, OPEN = /listening controls/i, UP_NEXT = /^up next/i, CLEAR = /^clear up next/i, ALL_GONE = /remove all/i;
 const LETTERS = ['a-word', 'wide-path', 'seventh-day', 'grafted-in'].map((id) => ({ id, title: id }));

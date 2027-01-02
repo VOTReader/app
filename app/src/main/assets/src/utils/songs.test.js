@@ -13,6 +13,7 @@ import { letterLines, songWords, sameLine, sungLine } from './song-words.js';
 import { SONG_VOTE_KEYS, loadSongVotes, voteOf, setSongVote, voteToSend, downVotedIds, flushSongVotes, pendingSongVotes, _resetSongVotesForTests } from './song-votes.js';
 import { mergeVotesMaps } from './song-votes-backup.js';
 import { decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, SONGS_SCREEN } from './songs-route.js';
+Object.defineProperty(window.navigator, 'vendor', { configurable: true, value: 'Google Inc.' });   // jsdom calls itself Apple's
 
 describe('playing songs', () => {
   class FakeAudio extends EventTarget {
