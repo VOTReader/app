@@ -192,6 +192,10 @@ describe('its date', () => {
     const day = (value) => fireEvent.change(page.container.querySelector('input[type="date"]'), { target: { value } });
     day('0002-03-09');   // a year half typed
     expect(JournalStore.get('j1').created).toBe(YEAR_AGO);
+    // an iPhone's wheels tell each year they stop at, and go on into days to come: the entry keeps the day it had
+    fireEvent.focus(page.container.querySelector('input[type="date"]'));
+    for (const y of ['2023', '2024', '2999']) day(y + '-03-09');
+    expect(JournalStore.get('j1').created).toBe(YEAR_AGO);
     day('2024-03-09');
     type('more words'); await leave();
     const { created, updated } = JournalStore.get('j1');
