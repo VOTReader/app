@@ -105,6 +105,8 @@ let _stallTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 const STALL_MS = 20000;
 /** Where the element last stood still, waiting for data or on its way to another place (seconds). */
 let _dryAt = 0;
+/** An element's length in seconds, 0 while it is not known (Safari says Infinity). @param {HTMLAudioElement} el */
+const lengthOf = (el) => (Number.isFinite(el.duration) ? el.duration : 0);
 /** When the element last got data (its 'progress'), epoch ms. */
 let _lastData = 0;
 /** Letter key whose first track is pre-warmed in the idle element (prewarm). */
@@ -205,8 +207,8 @@ function _listen(el) {
   });
   on('durationchange', () => {
     if (_state.status === 'idle') return;   // prewarm fetch — nothing to show
-    if (_state.waiting && !(el.duration > 0)) return;   // a try's src swap: the bar keeps the length it had
-    _state.duration = el.duration || 0;
+    if (_state.waiting && !lengthOf(el)) return;   // a try's src swap: the bar keeps the length it had
+    _state.duration = lengthOf(el);
     _syncMediaSessionPosition();
     _notify();
   });
@@ -220,7 +222,7 @@ function _listen(el) {
     _state.time = el.currentTime || 0;
     // A clock that goes on is a sound that plays: after a jump, WebKit can say that it waits and nothing more.
     if (_state.status === 'loading' && !el.paused && !el.seeking && _state.time > _dryAt + 0.4) el.dispatchEvent(new Event('playing'));
-    if (el.duration) _state.duration = el.duration;
+    if (lengthOf(el)) _state.duration = lengthOf(el);
     // The place to come back to follows the recording that sounded (its queue too: an edit or an extension
     // replaces the array under it).
     const cur = _state.queue[_state.qi];
@@ -649,7 +651,7 @@ export function _start(placeOf) {
     el = ahead;
   }
   if (src === track.url) SongKeep.releaseObjectUrl();
-  _state.duration = el.src === src ? (el.duration || 0) : 0;
+  _state.duration = el.src === src ? lengthOf(el) : 0;
   _lastTick = -1;
   // A start that never gets to sound is tried again from the place it was headed for.
   _errorTime = placeOf ? Number(placeOf(track)) || 0 : 0;

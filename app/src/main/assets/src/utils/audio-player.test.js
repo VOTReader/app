@@ -248,6 +248,14 @@ describe('audio-player — next / prev / seek / stop', () => {
     expect(AudioPlayer.getState().time).toBe(12.5);
   });
 
+  // Safari says Infinity of a recording that has not come: the bar read "Infinity min left".
+  it('a length that is not known yet is none', () => {
+    AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+    el().duration = Infinity;
+    for (const n of ['durationchange', 'timeupdate']) el().dispatchEvent(new Event(n));
+    expect(AudioPlayer.getState().duration).toBe(0);
+  });
+
   it('toggle pauses a playing track and resumes a paused one; no-ops when idle', () => {
     AudioPlayer.toggle(); // idle — must not throw or build an element
     expect(el()).toBe(null);
