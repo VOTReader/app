@@ -449,10 +449,17 @@ export function useWebRenderer({
       if (entries) drawRef.current(); else schedule();
     };
     resize();
+    /** @type {MediaQueryList|null} */ let sharpness = null;
+    const sharper = () => {
+      if (sharpness) sharpness.removeEventListener('change', sharper);
+      sharpness = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      sharpness.addEventListener('change', sharper);
+      resize([]);
+    };
     const ro = (typeof ResizeObserver !== 'undefined') ? new ResizeObserver(resize) : null;
     if (ro) {
-      // a dpr change resizes the backing too
-      try { ro.observe(glc, { box: 'device-pixel-content-box' }); } catch (_e) { ro.observe(glc); }
+      // a dpr change resizes the backing too; Safari has no such box, and a window moved to a sharper screen keeps its size there
+      try { ro.observe(glc, { box: 'device-pixel-content-box' }); } catch (_e) { ro.observe(glc); sharper(); }
     }
     // without an observer the window's resize event stands in (an Event, not entries: schedule the frame)
     const onWindowResize = () => resize();
@@ -465,6 +472,7 @@ export function useWebRenderer({
       disposed = true;
       if (lossTimer) window.clearTimeout(lossTimer);
       if (ro) ro.disconnect(); else window.removeEventListener('resize', onWindowResize);
+      if (sharpness) sharpness.removeEventListener('change', sharper);
       glc.removeEventListener('webglcontextrestored', onRestored);
       document.removeEventListener('visibilitychange', waitForRestore);
       // null after a restore that could not rebuild
