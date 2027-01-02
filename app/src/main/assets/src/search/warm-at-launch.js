@@ -5,12 +5,13 @@
    joins it and takes it to full speed. Reference jumps never wait for it.
    Opened by a link somebody sent, it waits until that link's words are on the page (utils/opening.js). On a very first visit it waits
    until the letters are here, or will not come: on a slow line the first letter took 25 s beside it, and 6 s without. It asks again as
-   it starts, and before each file it loads (engine.js loadCorpora), for a recording he asked for.
+   it starts, and before each file it loads (engine.js loadCorpora), for a recording he asked for. In a tab in the back it waits
+   until he looks.
    Where the phone has little memory it is built when Search opens: the index holds 80 MB, and Android ends the pages that hold most
    first, so he came back to an app that began anew.
    A failed build says nothing here: Search builds again, and reports, when it opens. */
 import { onIdle } from '../utils/on-idle.js';
-import { whenLineFree } from '../utils/opening.js';
+import { whenLineFree, whenSeen } from '../utils/opening.js';
 
 /** The pause after the first paint before the idle wait starts. */
 export const WARM_DELAY_MS = 3000;
@@ -44,7 +45,7 @@ export function warmSearchAtLaunch(deps) {
   };
   const afterPaint = () => {
     if (cancelled) return;
-    timer = setTimeout(() => { timer = null; if (!cancelled) cancelIdle = onIdle(() => whenLineFree(start), { timeout: IDLE_TIMEOUT_MS, fallbackDelay: 2000 }); }, WARM_DELAY_MS);
+    timer = setTimeout(() => { timer = null; if (!cancelled) cancelIdle = onIdle(() => whenLineFree(() => whenSeen(start)), { timeout: IDLE_TIMEOUT_MS, fallbackDelay: 2000 }); }, WARM_DELAY_MS);
   };
   whenLineFree(() => {
     const raf = /** @type {any} */ (globalThis).requestAnimationFrame;

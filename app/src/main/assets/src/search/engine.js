@@ -48,7 +48,7 @@ import { messagesIn } from './bytes.js';
 import { escapeRe } from '../utils/escape-re.js';
 import { onIdle } from '../utils/on-idle.js';
 import { foldAccents } from '../utils/fold-accents.js';
-import { whenLineFree } from '../utils/opening.js';
+import { whenLineFree, whenSeen } from '../utils/opening.js';
 import { bulkDownloadsOk } from '../utils/download-gate.js';
 import { lemma, bestWindow } from './passage.js';
 import { configureSemantic, startSemantic, semanticStored, semanticDocs, semanticStatus, semanticReady, docUnitKey } from './semantic.js';
@@ -2339,10 +2339,10 @@ const LOADER_SIDE = /** @type {Record<string, string>} */ ({ __loadBibleCorpus: 
 
 /** Load every corpus and the edition's own text, then the word files. `all`: every corpus loaded; a failed load is in the
     signature, so the index is built again once it loads. `without`: the sides it left out. A background build takes one file
-    at a time and lets a recording the reader asked for go first. */
+    at a time, lets a recording the reader asked for go first, and rests in a tab in the back. */
 function loadCorpora(/** @type {string} */ code, background = false) {
   /** @type {Promise<any>} */ let turn = Promise.resolve();
-  const inTurn = (/** @type {() => any} */ load) => (background ? (turn = turn.then(() => new Promise((go) => whenLineFree(() => go(null)))).then(load)) : load());
+  const inTurn = (/** @type {() => any} */ load) => (background ? (turn = turn.then(() => new Promise((go) => whenLineFree(() => whenSeen(() => go(null))))).then(load)) : load());
   const w = /** @type {any} */ (globalThis);
   const call = (/** @type {any} */ fn, /** @type {any[]} */ args) => inTurn(() => Promise.resolve().then(() => fn(...args)).then((r) => r !== false, () => false));
   /** @type {Set<string>} */ const without = new Set();
@@ -2415,7 +2415,7 @@ function init(options) {
 let meaningHeld = false;
 function startMeaningWhenIdle() {
   if (typeof document === 'undefined') return;
-  const whenIdle = () => { onIdle(() => whenLineFree(() => { startSemantic(); }), { timeout: 20000, fallbackDelay: 5000 }); };
+  const whenIdle = () => { onIdle(() => whenLineFree(() => whenSeen(() => { startSemantic(); })), { timeout: 20000, fallbackDelay: 5000 }); };
   if (bulkDownloadsOk()) { whenIdle(); return; }
   meaningHeld = true;
   void semanticStored().then((kept) => { if (kept && meaningHeld) { meaningHeld = false; whenIdle(); } });

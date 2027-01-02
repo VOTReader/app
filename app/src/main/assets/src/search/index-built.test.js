@@ -154,7 +154,7 @@ describe('it is made while he reads on', () => {
   it('its files one at a time and behind what he asked for; for a search, all at once', async () => {
     const names = ['__loadBibleCorpus', '__loadMatthewCorpus', '__loadVotCorpus'], asked = /** @type {string[]} */ ([]), free = /** @type {any[]} */ ([]);
     for (const n of names) vi.stubGlobal(n, async () => { asked.push(n); });
-    vi.doMock('../utils/opening.js', () => ({ whenLineFree: (/** @type {any} */ go) => { free.push(go); } }));
+    vi.doMock('../utils/opening.js', () => ({ whenLineFree: (/** @type {any} */ go) => { free.push(go); }, whenSeen: (/** @type {any} */ go) => go() }));
     try {
       const E = await open();
       void E.init({ background: true });
@@ -204,6 +204,20 @@ describe('it is made while he reads on', () => {
       for (const go of page.after.splice(0)) go();
       await pause();
       expect(engine.init).toHaveBeenCalledTimes(1);
+    });
+
+    it('not in a tab he has put in the back, but once he looks at it again', async () => {
+      const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+      const turned = (/** @type {DocumentVisibilityState} */ to) => { seen.mockReturnValue(to); document.dispatchEvent(new Event('visibilitychange')); };
+      try {
+        launch();
+        await wait(500);
+        turned('hidden');
+        await pause();
+        expect(engine.init).not.toHaveBeenCalled();
+        turned('visible');
+        expect(engine.init).toHaveBeenCalledTimes(1);
+      } finally { seen.mockRestore(); }
     });
 
     it.each(['loaded', 'error'])('on a first visit, not before the letters are settled: %s', async (how) => {

@@ -14,6 +14,7 @@
      whenLineFree     run this when nothing he came for is still on its way: what fetches a lot behind him starts here,
                       and one that fetches many files asks again before each
      whenAway         run this once the tab is in the back (at once where it is)
+     whenSeen         run this once he looks at the tab (at once where he does)
      lineTaken        a recording he asked for is on its way
      landOpening      the app is on its way to the words: when it stands on them, bring it to the line he is reading
                       and take the page away
@@ -98,6 +99,15 @@ export function whenAway(fn, win = _win()) {
   doc.addEventListener('visibilitychange', look);
   look();
   return off;
+}
+
+/** What is made for his eyes alone, and holds much memory: a phone that runs short ends the largest pages in the back first.
+ *  @param {() => void} fn run once he looks at the tab @param {any} [win] */
+export function whenSeen(fn, win = _win()) {
+  const doc = win && win.document;
+  if (!doc || !doc.addEventListener || doc.visibilityState !== 'hidden') { fn(); return; }
+  const look = () => { if (doc.visibilityState !== 'hidden') { doc.removeEventListener('visibilitychange', look); fn(); } };
+  doc.addEventListener('visibilitychange', look);
 }
 
 /** @param {any} [win] @returns {boolean} a recording he asked for is on its way and needs the line (AudioPlayer.needsLine) */
