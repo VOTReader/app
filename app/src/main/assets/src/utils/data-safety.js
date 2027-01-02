@@ -366,7 +366,7 @@ export async function bringBack(opts) {
   if (back.concat(gone).includes('vot-journal')) _keepLostMedia();
   DiagnosticLog.warn('data-health', 'pieces gone: ' + (back.join(', ') || 'none') + ' put back from a copy, ' + (gone.join(', ') || 'none') + ' begun anew');
   const text = (back.length ? 'Your ' + storeNames(back) + ' came back from the copy saved ' + _whenSaid(at) + '. ' : '')
-    + (gone.length ? 'Your ' + storeNames(gone) + ' had to start empty. Restoring a backup brings all of it back.' : '');
+    + (gone.length ? 'Your ' + storeNames(gone) + ' had to start empty. A backup brings back what is in it.' : '');
   try { showToast({ id: 'vot-toast-restored', className: 'vot-toast', text: text.trim(), durationMs: gone.length ? 15000 : 8000 }); } catch (_e) { /* no document */ }
 }
 

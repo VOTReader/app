@@ -599,7 +599,7 @@ function TranslationInfoDesc() {
           {all ? 'Fewer rules' : 'Three more rules'}<UiIcon name="down" size="sm" />
         </button>
       </div>
-      <p>Made with AI and checked against the Greek.</p>
+      <p>Made with AI (Claude Fable 5, 2026), checked against the Greek, and may contain errors.</p>
     </>
   );
 }
