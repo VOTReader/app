@@ -180,7 +180,7 @@ describe('Keep my data', () => {
         expect(persist, p).toHaveBeenCalledTimes(1);
       }
     });
-    it('never asks in a Safari tab (the 7 days still apply) or on Firefox (a prompt)', async () => {
+    it('never asks in a Safari tab (it says no there) or on Firefox (a prompt)', async () => {
       for (const p of ['safari-tab', 'firefox']) {
         const persist = vi.fn(async () => true); storage({ persist }); on(p);
         expect(await askToKeepStorage(), p).toBeNull();

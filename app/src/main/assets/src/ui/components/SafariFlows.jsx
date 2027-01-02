@@ -1,5 +1,5 @@
 /* Safari7DayModal: in a Safari tab, at the first thing made there, until he answers: Safari clears a site's data after
-   seven days.
+   30 days without a visit (storage-health.js).
    IosPwaWelcomeCard: the Home Screen app with an empty library: how to bring it over from Safari. */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -39,7 +39,7 @@ export function Safari7DayModal() {
       <div className="sh-modal" ref={trapRef} role="dialog" aria-modal="true" aria-label="Keep what you save here">
         <h3 className="ui-sheet-title sh-modal-title">Keep what you save here</h3>
         <p className="ui-sheet-body sh-modal-text">
-          {"Safari keeps it for 7 days after your last visit. On your " + (flow === 'mac-safari' ? 'Dock' : 'Home Screen') + " it stays."}
+          {"Safari keeps it for up to 30 days after your last visit. On your " + (flow === 'mac-safari' ? 'Dock' : 'Home Screen') + " it stays."}
         </p>
         <div className="sh-modal-actions">
           {flow ? (

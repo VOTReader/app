@@ -242,6 +242,6 @@ export function persistLink(source, target) {
   if (LinkStore.all().some((l) => sameLink(l, link))) return link;
   link.id = lnkId();
   LinkStore.add(link);
-  StorageHealth.checkFirstDataCreation();   // a tab in Safari: after a week away it is gone
+  StorageHealth.checkFirstDataCreation();   // a tab in Safari: after weeks away it is gone
   return link;
 }

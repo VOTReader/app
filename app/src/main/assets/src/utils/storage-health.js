@@ -216,7 +216,7 @@ function _detectPlatform(uaOverride) {
 
   var ua = uaOverride || ((typeof navigator !== 'undefined' && navigator.userAgent) || '');
 
-  // Real Safari only: other browsers and in-app views on an iPhone carry "Safari" too, and would get its 7-day warning.
+  // Real Safari only: other browsers and in-app views on an iPhone carry "Safari" too, and would get its warning.
   // What is not sure is UNKNOWN, which says nothing.
   var NON_SAFARI = /(Chrome|Chromium|Edg|EdgiOS|CriOS|FxiOS|OPR|OPiOS|OPT|SamsungBrowser|DuckDuckGo|Ddg|YaBrowser|GSA|FBAN|FBAV|FB_IAB|Instagram|Line|MicroMessenger|HuaweiBrowser|MiuiBrowser)/i;
   var isSafari = /AppleWebKit/.test(ua) && /Safari/.test(ua) && !NON_SAFARI.test(ua);
@@ -267,8 +267,13 @@ function _persistRequiresPrompt(platform) {
 
 /**
  * Where persist() never asks, so that it may be tried unseen: Chromium, and Safari's app on the Home Screen or in the
- * Dock, whose storage WebKit then leaves out of its clearing when the phone runs full. Not a Safari tab: granted there,
- * Settings would reassure while the 7-day rule still holds. Not the phone app, where nothing is cleared.
+ * Dock, whose storage WebKit then leaves out of its clearing when the phone runs full. Not a Safari tab, where WebKit
+ * says no. Not the phone app, where nothing is cleared.
+ *
+ * SAFARI'S CLEARING (played on iOS 26.5 on 2027-01-01, and so in WebKit's ResourceLoadStatisticsStore.cpp since Safari
+ * 16): a site in a tab loses all it stored, the service worker too, after 30 days of Safari use without a tap on it; 7
+ * when he came by a marked link (?fbclid=…) from a site Safari takes for a tracker. An open tab is not spared. The app
+ * on the Home Screen or in the Dock is.
  * @param {string} platform
  * @returns {boolean}
  */
@@ -301,7 +306,7 @@ function _computeTier(quota, usage, persisted, platform, writeFailed, privateMod
   if (quota != null && quota < LOW_QUOTA_BYTES) return TIER.WARNING;
 
   if (pct != null && pct >= CAUTION_PERCENT) return TIER.CAUTION;
-  // Only where the reader can do something about it. Safari's caution is the 7-day one below.
+  // Only where the reader can do something about it. Safari's caution is the one below.
   if (persisted === false && _persistRequiresPrompt(platform) && !standalone) return TIER.CAUTION;
   if (platform === PLATFORM.SAFARI_TAB && !standalone) return TIER.CAUTION;
 
@@ -368,7 +373,7 @@ async function _assessImpl() {
   var prevTier = _report ? _report.tier : null;
 
   if (!storage || typeof storage.estimate !== 'function') {
-    // Safari 16 has no estimate(): its tab still clears what is saved after a week away.
+    // Safari 16 has no estimate(): its tab still clears what is saved after weeks away.
     var fallbackRisks = _computeRisks(platform, /** @type {any} */ (null), null, _writeFailedThisSession, false, null, _isStandalone());
     var fallback = /** @type {StorageHealthReport} */ ({
       tier: _writeFailedThisSession ? TIER.READONLY : TIER.HEALTHY,
@@ -655,7 +660,7 @@ async function _ensurePersistence() {
 }
 
 /**
- * The warning about Safari's 7 days, once a session: true when it must be shown first. `resume` (what the reader was
+ * The warning about Safari's clearing, once a session: true when it must be shown first. `resume` (what the reader was
  * doing) runs once it is answered.
  * @param {() => void} [resume]
  * @returns {{ shouldBlock: boolean, reason?: string }}
@@ -663,8 +668,8 @@ async function _ensurePersistence() {
 function _checkFirstDataCreation(resume) {
   var platform = _getPlatform();
   if (platform !== PLATFORM.SAFARI_TAB) return { shouldBlock: false };
-  // Installed (Home Screen / Add to Dock) Safari apps are exempt from the 7-day
-  // ITP sweep, so the warning would be a false alarm there.
+  // Installed (Home Screen / Add to Dock) Safari apps are spared from the
+  // clearing, so the warning would be a false alarm there.
   if (_isStandalone()) return { shouldBlock: false };
   if (_safariWarningShownThisSession) return { shouldBlock: false };
   if (_sessionDismissals.has('safari-7day')) return { shouldBlock: false };

@@ -22,7 +22,7 @@ export function toggleSavedRecording(library, track) {
   if (!library || typeof library.toggleSaved !== 'function') return false;
   const pushed = typeof library.wouldEvict === 'function' ? library.wouldEvict(track) : null;
   const saved = !!library.toggleSaved(track);
-  if (saved && typeof StorageHealth !== 'undefined') StorageHealth.checkFirstDataCreation();   // a tab in Safari: after a week away it is gone
+  if (saved && typeof StorageHealth !== 'undefined') StorageHealth.checkFirstDataCreation();   // a tab in Safari: after weeks away it is gone
   if (saved && pushed) {
     showUndoToast(SAVED_CAP_TOAST_ID,
       'Saved. Your saved list keeps ' + (library.maxSaved || 100) + ', so “' + (pushed.title || 'the oldest') + '” came off.',

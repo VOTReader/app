@@ -26,7 +26,7 @@ export function useChapterBookmark(chapterBookmark) {
   if (!hlKey || typeof BookmarkStore === 'undefined') return null;
   const twin = twinPage(hlKey), bkm = BookmarkStore.ofPage(hlKey) || (twin && BookmarkStore.ofPage(twin));
 
-  // The gesture itself; the Safari 7-day gate runs it again once its warning is answered (fix list #1).
+  // The gesture itself; Safari's gate runs it again once its warning is answered (fix list #1).
   const create = () => {
     const id = (typeof bkmId === 'function') ? bkmId() : ('bkm_' + Date.now());
     BookmarkStore.add({ id, hlKey, label: chapterBookmark.label || 'Bookmark', thought: '', created: Date.now(), updated: Date.now() });

@@ -1,6 +1,6 @@
 /* What every songs screen shows for keeping songs (utils/song-keep.js). A refusal ("Not enough room: needs 380 MB, 212
    MB free.") stands under the control that asked. In a Safari tab on an iPhone it asks to add the app to the Home
-   Screen, as Safari would clear the songs within a week. */
+   Screen, as Safari clears the songs of a tab after weeks away. */
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { SongKeep, formatSongBytes, IOS_TAB_TEXT } from '../../utils/song-keep.js';

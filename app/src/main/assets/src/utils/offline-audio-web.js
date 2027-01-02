@@ -7,7 +7,7 @@
    address, with its key, title and time as headers. A saved one plays from <scope>/offline-audio/<tag>/<file>.mp3,
    which the service worker answers in byte ranges (Safari needs 206s). The rest streams straight from GitHub.
 
-   Not in a Safari TAB on an iPhone or iPad: Safari clears a site unused for about a week. On the Home Screen it is kept
+   Not in a Safari TAB on an iPhone or iPad: Safari clears a site he stays away from for weeks. On the Home Screen it is kept
    (song-keep.js: the same).
 
    Download only on Wi-Fi (download-gate.js): on mobile data the queue waits, and what is on its way starts again later.

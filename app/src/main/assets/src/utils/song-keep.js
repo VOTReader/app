@@ -8,7 +8,7 @@
    recordings, under their own address. The size is checked here once the file lands.
 
    Sizes come from the catalog's `b`. What cannot fit is refused before it begins, in words. In a Safari tab on an
-   iPhone nothing can be kept (cleared after about a week): the button says so.
+   iPhone nothing can be kept (cleared after weeks away): the button says so.
 
    The LIST of ids also goes into vot-audio-library (`songKept`) and so into a backup, the sound never: after a restore
    missing() names them, and the app offers to download them again. On the web a kept song keeps its words too

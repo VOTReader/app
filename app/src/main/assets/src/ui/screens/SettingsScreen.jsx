@@ -948,9 +948,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const here = deviceCopy('On this phone');
   const protection = (() => {
     if (storageInfo.status === 'loading') return { line: 'Checking…', pill: null };
-    // First of all: Safari clears a tab's data after a week away.
-    if (storageInfo.safariWeek) {
-      return { line: 'Safari keeps it for 7 days after your last visit. On your ' + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen') + ' it stays.', pill: '7 days' };
+    // First of all: Safari clears a tab's data after weeks away.
+    if (storageInfo.safariClears) {
+      return { line: 'Safari keeps it for up to 30 days after your last visit. On your ' + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen') + ' it stays.', pill: '30 days' };
     }
     // On the Home Screen or a Mac's Dock Safari clears nothing by itself, whatever estimate() says.
     if (StorageHealth.getPlatform() === 'safari-pwa' || storageInfo.status === 'unavailable') return { line: null, pill: here };
@@ -1643,7 +1643,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             ) : null}
             <DataRow label="Protection" desc={protection.line} value={protection.pill} pill find="browser clear kept notes nobody else persist persistence storage cleanup protect privacy private safe secure account login log sign password pin lock cookies tracking who sees">
               {showProtectButton ? <UiButton small className="ws2-pill-btn" onClick={() => { storageInfo.requestPersist(); }}>Protect now</UiButton> : null}
-              {storageInfo.safariWeek && installFlowNow() ? <UiButton small className="ws2-pill-btn" onClick={() => setInstallSteps(true)}>Show me how</UiButton> : null}
+              {storageInfo.safariClears && installFlowNow() ? <UiButton small className="ws2-pill-btn" onClick={() => setInstallSteps(true)}>Show me how</UiButton> : null}
             </DataRow>
             {installSteps ? <InstallSteps flow={/** @type {any} */ (installFlowNow())} onDone={() => setInstallSteps(false)} onClose={() => setInstallSteps(false)} /> : null}
           </SettingsSection>

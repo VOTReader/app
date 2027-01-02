@@ -217,7 +217,7 @@ describe('ensurePersistence (silent auto-grant)', () => {
     expect(StorageHealth.getReport().persisted).toBe(true);
   });
 
-  it.each([[PLATFORM.FIREFOX, 'it would ask the reader'], [PLATFORM.SAFARI_TAB, 'a yes there hides its 7 days']])('%s → does NOT silently persist: %s', async (platform, _why) => {
+  it.each([[PLATFORM.FIREFOX, 'it would ask the reader'], [PLATFORM.SAFARI_TAB, 'it says no there']])('%s → does NOT silently persist: %s', async (platform, _why) => {
     const api = mockStorage({ persisted: false, persistResult: true });
     StorageHealth._resetForTests({ platform, standalone: false, storageApi: api });
     await StorageHealth.assess();
@@ -227,7 +227,7 @@ describe('ensurePersistence (silent auto-grant)', () => {
 });
 
 /* ═══════════════════════════════════════════════════════════════════
-   checkFirstDataCreation (Safari 7-day gate)
+   checkFirstDataCreation (Safari's gate)
    ═══════════════════════════════════════════════════════════════════ */
 
 describe('checkFirstDataCreation', () => {
@@ -256,7 +256,7 @@ describe('checkFirstDataCreation', () => {
     });
   });
 
-  it('Safari PWA → shouldBlock false (PWA is safe from 7-day eviction)', () => {
+  it('Safari PWA → shouldBlock false (nothing is cleared there)', () => {
     StorageHealth._resetForTests({ platform: PLATFORM.SAFARI_PWA });
     expect(StorageHealth.checkFirstDataCreation().shouldBlock).toBe(false);
   });
@@ -309,7 +309,7 @@ describe('lw-data-9: a refused write is worded by its cause', () => {
   });
 });
 
-describe('safari 7-day gate: the first save is not lost (fix list #1)', () => {
+describe('Safari\'s gate: the first save is not lost (fix list #1)', () => {
   it('runs the blocked gesture once the warning is answered', () => {
     StorageHealth._resetForTests({ platform: PLATFORM.SAFARI_TAB, storageApi: mockStorage(), standalone: false });
     const resume = vi.fn();
