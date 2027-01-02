@@ -206,9 +206,9 @@ describe('a database saved by a newer VOTReader (v04-03)', () => {
    ═══════════════════════════════════════════════════════════════════ */
 
 describe('ensurePersistence (silent auto-grant)', () => {
-  it('Chromium + not persisted → silently calls persist() and flips to persisted', async () => {
+  it.each([PLATFORM.CHROME, PLATFORM.SAFARI_PWA])('%s, not persisted → silently calls persist() and flips to persisted', async (platform) => {
     const api = mockStorageGrantable({ persisted: false });
-    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: api });
+    StorageHealth._resetForTests({ platform, storageApi: api });
     await StorageHealth.assess();
     expect(StorageHealth.getReport().persisted).toBe(false);
 
@@ -217,9 +217,9 @@ describe('ensurePersistence (silent auto-grant)', () => {
     expect(StorageHealth.getReport().persisted).toBe(true);
   });
 
-  it('Firefox (prompt engine) → does NOT silently persist (would surprise the user)', async () => {
+  it.each([[PLATFORM.FIREFOX, 'it would ask the reader'], [PLATFORM.SAFARI_TAB, 'a yes there hides its 7 days']])('%s → does NOT silently persist: %s', async (platform, _why) => {
     const api = mockStorage({ persisted: false, persistResult: true });
-    StorageHealth._resetForTests({ platform: PLATFORM.FIREFOX, storageApi: api });
+    StorageHealth._resetForTests({ platform, standalone: false, storageApi: api });
     await StorageHealth.assess();
     await StorageHealth.ensurePersistence();
     expect(api.persist).not.toHaveBeenCalled();

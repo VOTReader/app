@@ -266,13 +266,15 @@ function _persistRequiresPrompt(platform) {
 }
 
 /**
- * Where persist() never asks, so that it may be tried unseen: Chromium. Not Safari: granted there, Settings would
- * reassure while the 7-day rule still holds. Not the phone app, where nothing is cleared.
+ * Where persist() never asks, so that it may be tried unseen: Chromium, and Safari's app on the Home Screen or in the
+ * Dock, whose storage WebKit then leaves out of its clearing when the phone runs full. Not a Safari tab: granted there,
+ * Settings would reassure while the 7-day rule still holds. Not the phone app, where nothing is cleared.
  * @param {string} platform
  * @returns {boolean}
  */
 function _persistIsSilent(platform) {
-  return platform === PLATFORM.CHROME || platform === PLATFORM.EDGE;
+  return platform === PLATFORM.CHROME || platform === PLATFORM.EDGE || platform === PLATFORM.SAFARI_PWA
+    || (platform === PLATFORM.SAFARI_TAB && _isStandalone());
 }
 
 /**
