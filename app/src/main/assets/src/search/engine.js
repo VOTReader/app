@@ -3325,10 +3325,12 @@ async function ofItsSubject(query, r, options) {
   /** @type {Map<string, any>} */ const all = new Map(), { titled, wordOf } = titles(row.name, row);
   const first = r.results.filter((/** @type {any} */ e) => sideOf(e.doc) === 'volumes').slice(0, 3).filter((/** @type {any} */ e) => titled(e) || wordOf(e, query));
   // (a verse told in his own words comes before the subject's: the first by its words and by its meaning too ("god puts lonely people in
-  // families"), or of the first three the one he has in mind ("my friends have forsaken me": Job 19:14))
+  // families"), after the first letter where he speaks of himself; or of the first three the one he has in mind, before everything
+  // ("my friends have forsaken me": Job 19:14))
+  const is = (/** @type {any} */ m, /** @type {any} */ e) => !!m && [-1, 0, 1].some((n) => docKey({ ...m, verseNum: m.verseNum + n }) === docKey(e.doc));
   const order = [...first, ...own.results, ...r.results], told = r.results.filter((/** @type {any} */ e) => e.doc.kind === 'verse').slice(0, 3)
-    .find((/** @type {any} */ e, /** @type {number} */ i) => (i ? [r.place] : r.meant || []).some((/** @type {any} */ m) => m && [-1, 0, 1].some((n) => docKey({ ...m, verseNum: m.verseNum + n }) === docKey(e.doc))));
-  if (told) order.splice(ofSelf(query) && sideOf(order[0].doc) === 'volumes' ? 1 : 0, 0, told);
+    .find((/** @type {any} */ e, /** @type {number} */ i) => (i ? [r.place] : r.meant || []).some((/** @type {any} */ m) => is(m, e)));
+  if (told) order.splice(!is(r.place, told) && ofSelf(query) && sideOf(order[0].doc) === 'volumes' ? 1 : 0, 0, told);
   for (const e of order) if (!all.has(docKey(e.doc))) all.set(docKey(e.doc), e);
   return { ...r, ...own, asked: { ...own.asked, heard: true }, passage: null, absent: [], lost: [], lacks: null, results: [...all.values()] };
 }
