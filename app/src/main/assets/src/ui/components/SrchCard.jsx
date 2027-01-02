@@ -182,7 +182,7 @@ function useFoundWords(entry) {
 }
 
 /** What they are called: under a verse of Matthew many are the Study Bible's own choice for it (as in ChapterLetters). @param {any} r @param {string} label @param {string} [kinds] */
-export const lettersFor = (r, label, kinds = 'Letters') => kinds + (/^matthew/.test((r && r.bookId) || '') ? ' for ' : ' that quote ') + label;
+export const lettersFor = (r, label, kinds = 'Letters') => kinds + (/^matthew/.test((r && r.bookId) || '') ? ' for ' : ' that cite ') + label;
 
 /** The letters that cite a reference, each opening at the citation. @param {{ letters: any[], onOpenCite: any }} props */
 export function CitingLetters({ letters, onOpenCite }) {
@@ -312,7 +312,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
           <ListGroup label="Also" className="srch-direct-also">
             {twin ? <ListRow noLead one title={twin.__label} value={open} onClick={() => onSelect(twin)} /> : null}
             {study ? <ListRow noLead one title="Matthew Study Bible" value={open} onClick={() => onSelect(study)} /> : null}
-            {/* FEAT1 (s-ref): "Letters that quote John 3:16 · 9"; the list opens under the group, in the results' card
+            {/* FEAT1 (s-ref): "Letters that cite John 3:16 · 9"; the list opens under the group, in the results' card
                 style, each card opening its letter at the citation (its first one, when it cites the passage twice). */}
             {nCites ? (
               <ListRow noLead one title={lettersFor(r, entry.__label || '', cites.kinds)} value={String(nCites)}

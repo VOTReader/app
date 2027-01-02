@@ -1,4 +1,4 @@
-/* What stands around the verse just chosen: the verses related to it, the letters that quote it, every other
+/* What stands around the verse just chosen: the verses related to it, the letters that cite it, every other
    translation, its Hebrew or Greek.
    One sheet with four lists; from a chapter's end and a footnote the letters alone. What he opens here has "Back to
    John 3:16", and Back opens the same list, as far down as it was. */
@@ -116,7 +116,7 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, chosen, wo
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
       <div className="select-sheet verse-sheet" ref={trapRef} data-focus-self="" role="dialog" aria-modal="true" aria-labelledby="verse-sheet-title">
         <SheetHandle onClose={onClose} />
-        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other ' + kinds.toLowerCase() : kinds) + (parts.some((p) => p.bookId.startsWith('matthew')) ? ' for ' : ' that quote ') + label : tab === 'compare' || (tab === 'words' && !run) ? compared : label}</h2></div>
+        <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other ' + kinds.toLowerCase() : kinds) + (parts.some((p) => p.bookId.startsWith('matthew')) ? ' for ' : ' that cite ') + label : tab === 'compare' || (tab === 'words' && !run) ? compared : label}</h2></div>
         {but !== undefined ? null : <Segmented label="Show" value={tab} onChange={onTab}
           options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: kinds === 'Studies' ? kinds : 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueAt(parts[0]) }]} />}
         {tab === 'words' ? <OriginalWords parts={run ? parts : original} run={run} offset={offset} chosen={chosen} word={word} tongue={tongueAt(parts[0])} onSearch={window.__goSearch ? search : null} /> : (

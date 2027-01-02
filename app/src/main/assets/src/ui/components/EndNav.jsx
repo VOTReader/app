@@ -2,7 +2,7 @@
    page; what stands on them, and where they go, is the page's own list (ui/pager/page-ends.js), and a tap turns the page as a
    swipe does. A side with nowhere to go draws nothing: the other card takes the row (the grid's auto-fit tracks collapse).
    Under them, once, what this is, for somebody a link brought here (WhatThisIs), then a page's own row (children: the letters
-   that quote a chapter): the row comes in when its file has, so nothing may stand under it. */
+   that cite a chapter): the row comes in when its file has, so nothing may stand under it. */
 import { PageContext } from '../pager/page-context.js';
 import { pageEnds } from '../pager/page-ends.js';
 import { tabNow, readingOf } from '../../utils/reading-list.js';

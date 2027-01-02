@@ -75,7 +75,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
   // A study not on the page yet: once it is, the card says which part of it the note names.
   useStudies(open && !!face.link && face.link.study);
 
-  // On the card, the other letters that quote it: what is known as it opens, so no button comes under the finger later.
+  // On the card, the other letters that cite it: what is known as it opens, so no button comes under the finger later.
   const others = React.useMemo(() => {
     const data = onLeave && ref ? /** @type {any} */ (window).VERSE_CITES : null;
     if (!data) return null;

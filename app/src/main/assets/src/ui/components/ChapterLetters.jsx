@@ -1,6 +1,6 @@
-/* ChapterLetters: the way from a chapter's end to the letters and studies that quote it, in the verse's sheet (VerseSheet), these
+/* ChapterLetters: the way from a chapter's end to the letters and studies that cite it, in the verse's sheet (VerseSheet), these
    alone. They are counted while the end is still below the screen, so the row stands there when the reader comes to it,
-   and where nothing quotes the chapter there is no row. */
+   and where nothing cites the chapter there is no row. */
 import { ensureVerseCites, lettersOf, citedBy } from '../../utils/scripture-web/verse-cites.js';
 import { usePageActive } from '../pager/page-context.js';
 import { ListGroup, ListRow } from './UiParts.jsx';
@@ -24,7 +24,7 @@ export function ChapterLetters({ bookId, chapter, label }) {
     io.observe(el);
     return () => { live = false; io.disconnect(); };
   }, [by, active]);   // eslint-disable-line react-hooks/exhaustive-deps -- one chapter for its life (keyed)
-  const title = by && by.kinds + (bookId.startsWith('matthew') ? ' for ' : ' that quote ') + label;   // many are the Matthew Study Bible's own choice for a verse, and do not quote it
+  const title = by && by.kinds + (bookId.startsWith('matthew') ? ' for ' : ' that cite ') + label;   // many are the Matthew Study Bible's own choice for a verse, and do not cite it
   return (
     <div className="chapter-letters" ref={ref}>
       {by && by.n ? (

@@ -92,7 +92,7 @@ BAR          ‹ back   Read tab   Search   Bookmark   Tabs   ⋯               
 HEAD         the line over the title, to the contents                                     HeroPlace
              Listen, Hear it sung                                                         AudioPlayButton, LetterSongs
 END          Mark as read › Footnotes › In your journal › Related Topics › Songs from     ReadingEndRow, FootnoteListSection,
-             this letter › On the website › Previous, Next › Letters that quote it        JournalHere, RelatedGroups, LetterSongs,
+             this letter › On the website › Previous, Next › Letters that cite it         JournalHere, RelatedGroups, LetterSongs,
                                                                                           EndNav, ChapterLetters
 
 OPENS OVER IT                        BY

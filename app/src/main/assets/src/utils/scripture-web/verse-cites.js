@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/verse-cites — Search's "Letters that quote John 3:16" (FEAT1, bundle-d)
+   scripture-web/verse-cites — Search's "Letters that cite John 3:16" (FEAT1, bundle-d)
 
    src/data/verse-cites.js (written by tools/gen-scripture-web.mjs in the same
    run as the graph asset) holds the graph's own votCites rows and mirrors and

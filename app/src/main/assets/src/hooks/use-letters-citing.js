@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   useLettersCiting — the letters that quote a verse, a passage or a chapter
+   useLettersCiting — the letters that cite a verse, a passage or a chapter
    ═══════════════════════════════════════════════════════════════════════
    One row per letter, from src/data/verse-cites.js: injected the first time
    somebody asks (a Bible reference found in Search, FEAT1; a verse chosen on
@@ -14,7 +14,7 @@ import { useStoreVersionByName } from './use-store-version.js';
 /** @typedef {{ bookId: string, chapter: number, verse?: number | null, verseEnd?: number | null }} CitedRef */
 
 /**
- * `letters` is null while the file loads and [] when no letter quotes the passage. `failed`: it did not come; `retry` asks again.
+ * `letters` is null while the file loads and [] when no letter cites the passage. `failed`: it did not come; `retry` asks again.
  * @param {CitedRef[] | null} refs the passage, a ref for each chapter it is in
  * @param {string} [but] a letter to leave out (lettersOf)
  */

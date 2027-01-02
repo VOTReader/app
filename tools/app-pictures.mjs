@@ -55,11 +55,11 @@ const WAYS = `
   Another book                        John 3 › Another book
   A verse                             @There was a man
   Related verses                      @There was a man › Related
-  Letters that quote it               /john-1 › @In the beginning › ~^\\d+.(letter|stud)
+  Letters that cite it                /john-1 › @In the beginning › ~^\\d+.(letter|stud)
   Compare                             @There was a man › Compare
   Greek                               @There was a man › ~Greek
   The end of a chapter                ↓
-  Letters that quote the chapter      ↓ › ~Letters and studies that quote
+  Letters that cite the chapter       ↓ › ~Letters and studies that cite
 /answers
   More questions                      More questions
   A commandment                       ~You Shall Have No Other gods
