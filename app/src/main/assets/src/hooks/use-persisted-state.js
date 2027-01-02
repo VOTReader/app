@@ -55,15 +55,16 @@ function withRegisteredPatches(union) {
  * from when only an update wrote it.
  */
 export const RESUME_STATE_KEY = 'vot-state-resume-after-update';
-/** Older than this and the record is not from the reload that just happened. */
+/** Older than this and the record is not from the reload that just happened: it counts only while nobody has written to
+    the store since (sameStored), for a tab he comes back to after days. */
 export const RESUME_STATE_MAX_AGE_MS = 120000;
 
 /**
- * Take the leave record, with its base (null when it has none). Null when there is no record, or it is malformed, too
- * old, or holds no object. The key is cleared in every case. JSON.parse(null) is null too, so a missing one is asked
- * for by itself.
+ * Take the leave record, with its base (null when it has none). Null when there is no record, or it is malformed, holds
+ * no object, or is old and has no base. The key is cleared in every case. JSON.parse(null) is null too, so a missing one
+ * is asked for by itself.
  * @param {{ keep?: boolean }} [opts] keep: read without clearing (header item 9)
- * @returns {{ state: Record<string, any>, base: Record<string, any> | null } | null}
+ * @returns {{ state: Record<string, any>, base: Record<string, any> | null, old: boolean } | null}
  */
 export function takeResumeRecord(opts) {
   let raw = null;
@@ -77,11 +78,17 @@ export function takeResumeRecord(opts) {
   let rec;
   try { rec = JSON.parse(raw); } catch (_e) { return null; }
   if (!rec || typeof rec !== 'object' || typeof rec.at !== 'number') return null;
-  if (Date.now() - rec.at > RESUME_STATE_MAX_AGE_MS) return null;
   const s = rec.state;
   if (!s || typeof s !== 'object') return null;
-  const b = rec.base;
-  return { state: s, base: b && typeof b === 'object' ? b : null };
+  const base = rec.base && typeof rec.base === 'object' ? rec.base : null;
+  const old = Date.now() - rec.at > RESUME_STATE_MAX_AGE_MS;
+  if (old && !base) return null;
+  return { state: s, base, old };
+}
+
+/** Does the store still say what this tab last saw land in it? @param {any} base @param {any} stored */
+export function sameStored(base, stored) {
+  return !!stored && Object.keys(base).every((k) => _same(base[k], stored[k]));
 }
 
 /**

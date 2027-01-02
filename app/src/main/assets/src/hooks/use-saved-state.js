@@ -53,7 +53,7 @@ import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 import { StateStore } from '../stores/state-store.js';
 import { JournalStore } from '../stores/journal-store.js';
 import { mergeStateStore } from '../stores/store-merge.js';
-import { takeResumeRecord, stateStoreUnloaded, markSavedStateRead } from './use-persisted-state.js';
+import { takeResumeRecord, sameStored, stateStoreUnloaded, markSavedStateRead } from './use-persisted-state.js';
 
 /**
  * Read once at mount; HydrationGate has loaded the store by then.
@@ -61,8 +61,9 @@ import { takeResumeRecord, stateStoreUnloaded, markSavedStateRead } from './use-
  * THE LEAVE RECORD comes first (use-persisted-state.js): what this tab wrote to sessionStorage as it was left, for its
  * last write may never have reached IndexedDB. Reading it clears it. It is MERGED (mergeStateStore): its screen and
  * tabs win, and the maps are joined against its base, what this tab last saw stored, so that a read mark made or
- * cleared in another tab stays so. Without a base every key of either side is kept. Then the same checks, and the first
- * write of usePersistedState makes it last.
+ * cleared in another tab stays so. Without a base every key of either side is kept. An old record (he comes back to the
+ * tab after days) counts only when nobody wrote to the store since. Then the same checks, and the first write of
+ * usePersistedState makes it last.
  * @returns {SavedState}
  */
 export function useSavedState() {
@@ -72,11 +73,12 @@ export function useSavedState() {
       // A mount before the store is loaded is thrown away (HydrationGate), so it leaves the record and the two one-time
       // flags below for the one after it.
       const unloaded = stateStoreUnloaded();
-      const resumed = takeResumeRecord({ keep: unloaded });
+      const rec = takeResumeRecord({ keep: unloaded });
       const stored = StateStore.get();
       // With the base only over a store that really loaded: a load that timed out gives {}, and every key would read as
       // deleted.
       const loaded = typeof StateStore.getState !== 'function' || StateStore.getState() === 'loaded';
+      const resumed = rec && (!rec.old || (loaded && sameStored(rec.base, stored))) ? rec : null;
       // { noGuard }: a clear the leaving page armed is not a wipe to refuse here.
       const raw = resumed ? mergeStateStore(loaded ? resumed.base : null, resumed.state, stored, { noGuard: true }) : stored;
       // Defensive copy — _validateTabState mutates in place, and the

@@ -823,6 +823,19 @@ describe('read at the start', () => {
       expect(sessionStorage.getItem(RESUME_STATE_KEY)).toBeNull();
     });
 
+    /* Corbin 2027-01-01: a tab he comes back to after days opens where he was. Safari loses the last write of a page
+       that goes, so the place stands in the record alone; it counts while nobody else has written since. */
+    it.each([['nobody wrote since: the record', 'genesis', 'bible-ch'], ['another tab wrote since: the store', 'exodus', 'home']])('an old record with its base, %s', (_what, last, screen) => {
+      const base = { tabs: [{ screen: 'home' }], activeTabIdx: 0, lastReadChapters: { genesis: 1 } };
+      StateStore._cache = /** @type {any} */ ({ ...structuredClone(base), lastReadChapters: { [last]: 1 } });
+      sessionStorage.setItem(RESUME_STATE_KEY, JSON.stringify({ at: Date.now() - 12 * 86400000, base, state: {
+        ...base, tabs: [{ screen: 'bible-ch', chapterNum: 5, bookId: 'genesis' }],
+      } }));
+      const { result } = renderHook(() => useSavedState());
+      expect(result.current.tabs[0].screen).toBe(screen);
+      expect(sessionStorage.getItem(RESUME_STATE_KEY)).toBeNull();
+    });
+
     /* Every pagehide now leaves a record (usePersistedState contract 8), so another
        tab's writes can land between this tab's leave and its boot. The record is
        unioned with the store: its session fields win, and no read mark is lost —
