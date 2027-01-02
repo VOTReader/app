@@ -520,7 +520,8 @@ function _failKind(err) {
   // A full disk fails as UnknownError in the phone app; only the app knows its free space.
   if (diskNearlyFull()) return 'full';
   if (_dbClosed || isEnded(err)) return 'closed';
-  return 'other';
+  // An iPhone that is itself full ends the write and gives no reason (iOS 18.6 with its disk filled, 01-02): runTx calls it AbortError.
+  return err && err.name === 'AbortError' && /^safari/.test(_getPlatform()) ? 'full' : 'other';
 }
 
 /** The whole storage of the site was cleared under the page (_setDatabaseClosed): a save that fails is nothing to tell. */

@@ -284,8 +284,8 @@ describe('checkFirstDataCreation', () => {
 
 /* lw-data-9: driven in Chrome, an evicted (browser-closed) database said "Storage is full". The cause is told apart. */
 describe('lw-data-9: a refused write is worded by its cause', () => {
-  const fail = async (err) => {
-    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+  const fail = async (err, platform = /** @type {any} */ (PLATFORM.CHROME)) => {
+    StorageHealth._resetForTests({ platform, storageApi: mockStorage() });
     await StorageHealth.assess();
     StorageHealth.onWriteFailure(err, 'vot-notes');
     return StorageHealth.getReport().writeFailKind;
@@ -293,6 +293,10 @@ describe('lw-data-9: a refused write is worded by its cause', () => {
   const named = (name) => Object.assign(new Error('x'), { name });
   it('quota: full', async () => {
     expect(await fail(named('QuotaExceededError'))).toBe('full');
+  });
+  it('an iPhone that is itself full ends the write without a word of why: full', async () => {
+    expect(await fail(named('AbortError'), PLATFORM.SAFARI_TAB)).toBe('full');
+    expect(await fail(named('AbortError')), 'another browser would have said').toBe('other');
   });
   // lw-data-10, driven on WebView 113 (the phone app) with the disk filled: the write failed as UnknownError, the
   // browser then closed the database, and the reader was told to back up, then to close and reopen (which opens on

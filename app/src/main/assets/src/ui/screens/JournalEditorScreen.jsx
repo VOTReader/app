@@ -1305,9 +1305,9 @@ export function JournalEditorScreen(props) {
     }).catch(function(err) {
       settle();
       if (!mountedRef.current && !photosInFlightRef.current) dropIfLeftBlank();
-      // Only a full phone is StorageHealth's business, not a picture that can't be read: it would say "storage may be
-      // full".
-      if (isQuotaError(err) && typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
+      // Only a write refused is StorageHealth's business, not a picture that can't be read: it would say "storage may be
+      // full". (AbortError: a full iPhone gives no reason.)
+      if ((isQuotaError(err) || (err && err.name === 'AbortError')) && typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
       // showToast needs an id, or it shows nothing.
       showToast({ id: 'vot-toast-journal-image-save', className: 'vot-toast', text: 'Couldn’t save that photo. Try again.', ariaLive: 'assertive' });
     });
