@@ -134,7 +134,7 @@ async function otherCorpusAfter(res, len) {
     install keeps the shell and the letters and leaves the rest to the page's fill ('the first install of all' below). */
 const AN_UPDATE = { active: {} };
 
-function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, clientCount = 1, resolveKeys = false, registration = AN_UPDATE, scriptPath = undefined, windows = null, connection = undefined, caches: sharedCaches = null, src = SW_SRC, noEtag = false } = {}) {
+function bootSW({ userAgent = undefined, fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, clientCount = 1, resolveKeys = false, registration = AN_UPDATE, scriptPath = undefined, windows = null, connection = undefined, caches: sharedCaches = null, src = SW_SRC, noEtag = false } = {}) {
   const handlers = {};
   const cacheModes = [];   // every mode the install precache actually requested
   const attempts = new Map();   // url -> how many times install fetched it
@@ -189,7 +189,7 @@ function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, cli
     clients: { claim: async () => { claimed.count += 1; }, matchAll: async () => fakeClients },
     registration,
     // connection: the worker's navigator.connection (Chrome exposes it in workers); unset, the worker cannot tell
-    navigator: { connection },
+    navigator: { connection, userAgent },
   };
   const run = new Function('self', 'caches', 'fetch', 'console', 'Request', 'crypto', 'hashed', src.replace(...QUICK));
   run(self, caches, fetchFn, { log() {}, warn: (...args) => warnLog.push(args), error() {} }, FakeRequest, webcrypto, hashed);
@@ -630,6 +630,21 @@ describe('service-worker fetch + activate runtime (TEST-2)', () => {
     expect(seen, 'nothing was asked of the network').toEqual([]);
     for (const at of ['privacy', 'offline']) { await go(at); expect(seen.pop(), at).toBe('/' + at); }
     expect((await go('john-3', 'cors')).status, 'the same name asked for by a page').toBe(503);
+  });
+
+  it('Safari may not store a page of the app, so it freezes none with a read of his data half done; nothing else is told so', async () => {
+    const safari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1';
+    const chrome = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36';
+    const answer = async (/** @type {string} */ userAgent, /** @type {string} */ at, mode = 'navigate') => {
+      const sw = bootSW({ userAgent, fetchImpl: async () => new Response('from the network') });
+      await (await sw.caches.open(CURRENT_CORE)).put('./index.html', new Response('the app', { headers: { 'Content-Type': 'text/html' } }));
+      const res = await fetchEvent(sw, { url: 'https://app.test/' + at, method: 'GET', mode });
+      return [await res.text(), res.headers.get('Content-Type'), res.headers.get('Cache-Control')];
+    };
+    expect(await answer(safari, 'john-3')).toEqual(['the app', 'text/html', 'no-store']);
+    expect(await answer(chrome, 'john-3')).toEqual(['the app', 'text/html', null]);
+    expect((await answer(safari, 'privacy'))[2], 'a page the network answers').toBe('no-store');
+    expect((await answer(safari, 'icon.png', 'cors'))[2], 'a picture').toBe(null);
   });
 
   it('serves offline.html when navigating offline with no cached shell', async () => {

@@ -1380,7 +1380,7 @@ self.addEventListener('fetch', (event) => {
   // card. Here the app opens at once, with no signal too; index.html's head reads the name.
   if (event.request.mode === 'navigate' && url.pathname.startsWith(SW_DIR) && PAGE_NAME.test(url.pathname.slice(SW_DIR.length))) {
     event.respondWith(LINK_ASK.test(url.search) ? Response.redirect(new URL(SW_DIR + url.search, url).href)
-      : asked(matchCurrent('./index.html', { ignoreSearch: true }).then((shell) => shell || coreFirst(event.request))));
+      : asked(matchCurrent('./index.html', { ignoreSearch: true }).then((shell) => shell || coreFirst(event.request))).then(notFrozen));
     return;
   }
 
@@ -1413,8 +1413,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(asked(coreFirst(event.request)));
+  const answer = asked(coreFirst(event.request));
+  event.respondWith(event.request.mode === 'navigate' ? answer.then(notFrozen) : answer);
 });
+
+/* Safari freezes a page he leaves, to have it ready for Back, with a read or a save half done in the database, and the
+   app's next page waits for that one for good ("Your data is still opening"). One it may not store it does not freeze:
+   Back loads the app anew, at his place. */
+function notFrozen(page) {
+  if (!page.ok || !/AppleWebKit\/(?!537)/.test(self.navigator.userAgent)) return page;
+  const headers = new Headers(page.headers);
+  headers.set('Cache-Control', 'no-store');
+  return new Response(page.body, { status: page.status, statusText: page.statusText, headers });
+}
 
 async function coreFirst(request) {
   const navigate = request.mode === 'navigate';
