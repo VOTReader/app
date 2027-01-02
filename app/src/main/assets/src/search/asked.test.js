@@ -146,7 +146,7 @@ it('"I want to die" is answered with hope', () => {
   setWorth(SHIPPED);
   const units = (/** @type {string} */ q) => (/** @type {any} */ (subjectOf(q)) || { texts: [] }).texts.map((/** @type {string[]} */ t) => t[0]);
   expect(units('suicide')).toContain('v2/twice-murdered');
-  for (const q of ['i want to die', 'I want to kill myself', 'i want to commit suicide', 'suicidal thoughts', 'i hate my life', 'life is not worth living',
+  for (const q of ['i want to die', 'I want to kill myself', 'i want to commit suicide', 'suicidal thoughts', 'i hate my life', 'life is not worth living', 'im thinking about ending it',
     'i am so in debt i want to die', 'my husband left me after twenty years and i want to die']) expect([q, /** @type {any} */ (saidOf(q) || {}).name]).toEqual([q, 'hope']);
   for (const [q, name] of [['i got the job', 'work'], ['i have a job', 'work'], ['i feel like job', 'why God allows suffering']]) expect([q, /** @type {any} */ (saidOf(q) || {}).name]).toEqual([q, name]);
   for (const q of ['i want to die', 'my son is suicidal', 'my daughter tried to kill herself']) expect([q, units(q).length > 0, units(q).includes('v2/twice-murdered')]).toEqual([q, true, false]);
