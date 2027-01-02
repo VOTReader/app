@@ -1,7 +1,7 @@
 /* The app's own notices above every screen (storage, install, a merge's result, the tour). Their order here is the
    order they stack in. */
 
-import { OPEN_YOUR_DATA_EVENT, openYourData } from '../../utils/your-data-link.js';
+import { OPEN_YOUR_DATA_EVENT } from '../../utils/your-data-link.js';
 import { InstallBanner, InstallPopup } from './InstallCard.jsx';
 import { MergeResultSheet } from './MergeResultSheet.jsx';
 import { restoreJournalDrafts } from '../screens/JournalEditorScreen.jsx';
@@ -29,7 +29,6 @@ export function AppShellOverlays({
     <>
       <StorageHealthBanner />
       <Safari7DayModal />
-      <IosPwaWelcomeCard onBringOver={() => openYourData()} />
       {/* The install popup comes up by itself on Home when the browser can install the app (Corbin 2026-11-20). */}
       <InstallPopup screen={screen} />
       <InstallBanner />

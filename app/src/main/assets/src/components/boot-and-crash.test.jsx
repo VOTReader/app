@@ -26,7 +26,7 @@ const G = {
   ErrorBoundary, PlatformBridge: { isAndroid: false }, showToast: vi.fn(),
   SelectionToolbar: () => <Maybe name="toolbar" />, NoteSheet: () => <Maybe name="note sheet" />, BookmarkPopover: () => <Maybe name="bookmark sheet" />,
   AnnotationActionChip: Nothing, LinkSidebar: Nothing, LinkPicker: Nothing, NotebookPickerSheet: Nothing, MultiNotePopover: Nothing, BookmarkCreateSheet: Nothing,
-  StorageHealthBanner: () => <Maybe name="storage banner" />, TourOverlay: () => <Maybe name="tour" />, Safari7DayModal: Nothing, IosPwaWelcomeCard: Nothing,
+  StorageHealthBanner: () => <Maybe name="storage banner" />, TourOverlay: () => <Maybe name="tour" />, Safari7DayModal: Nothing,
 };
 
 beforeEach(() => {

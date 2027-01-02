@@ -102,7 +102,7 @@ import { LinkIcon } from './components/LinkIcon.jsx';
 import { AudioPlayerBar } from './components/AudioPlayerBar.jsx';
 import { TabBar } from './components/TabBar.jsx';
 import { StorageHealthBanner } from './components/StorageHealthBanner.jsx';
-import { Safari7DayModal, IosPwaWelcomeCard } from './components/SafariFlows.jsx';
+import { Safari7DayModal } from './components/SafariFlows.jsx';
 import { AppShellOverlays } from './components/AppShellOverlays.jsx';
 import { AppShellSheets } from './components/AppShellSheets.jsx';
 import { AnnotationDomSync } from './components/AnnotationDomSync.jsx';
@@ -260,7 +260,7 @@ Object.assign(window, {
   SettingsRow, SelectField, FontPickerRow, VolumeLetterIndex, HistoryEntryCard,
   NoteRow, LinkCard, LinkIcon,
   AudioPlayerBar, TabBar,
-  StorageHealthBanner, Safari7DayModal, IosPwaWelcomeCard,
+  StorageHealthBanner, Safari7DayModal,
   AppShellOverlays, AppShellSheets, AnnotationDomSync,
   // Screens
   LetterView, WtlbEntryView, BibleChapterView, ChapterView,

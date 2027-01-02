@@ -25,10 +25,13 @@ export const moveTitle = () => 'Move to a new ' + (deviceWord() === 'phone' ? 'p
 export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = false, onBackUp, onSend, onRestore }) {
   const it = deviceWord() === 'phone' ? 'phone' : 'device';
   const done = backedUp ? <p className="move-step-done"><UiIcon name="check" size="sm" />Backed up today</p> : null;
+  const platform = typeof StorageHealth !== 'undefined' ? StorageHealth.getPlatform() : '';
   const steps = empty ? [
-    // The old one's own row: it opens this sheet there, with the button that phone has.
-    ['On the old ' + it, <>In Settings, under Your data, tap “{moveTitle()}”.</>, null],
-    ['On this ' + it, 'Save the file you sent, then pick it.',
+    // Opened from its icon, Safari's app sees nothing of what was made in the tab: that is brought over the same way.
+    platform === 'safari-pwa' ? ['In Safari, or on the old ' + it, 'In Settings, under Your data, tap Back up now.', null]
+      // The old one's own row: it opens this sheet there, with the button that phone has.
+      : ['On the old ' + it, <>In Settings, under Your data, tap “{moveTitle()}”.</>, null],
+    ['On this ' + it, platform === 'safari-pwa' ? 'Save the file here, then pick it.' : 'Save the file you sent, then pick it.',
       <UiButton key="restore" kind="primary" icon="reset" disabled={busy} onClick={onRestore}>Restore from a backup</UiButton>],
   ] : onSend ? [
     ['On this ' + it, 'Send yourself one file of everything you made and set, by email or Google Drive.',
@@ -53,9 +56,7 @@ export function MovePhoneSheet({ open, onClose, empty, backedUp = false, busy = 
           </li>
         ))}
       </ol>
-      {empty && typeof StorageHealth !== 'undefined' && StorageHealth.getPlatform() === 'safari-tab' && deviceWord() !== 'computer' ? (
-        <p className="move-note">Is VOTReader on your Home Screen? Open it there. Safari can’t see what you saved in it, and keeps its own for up to 30 days after your last visit.</p>
-      ) : null}
+      {empty && platform === 'safari-tab' && deviceWord() !== 'computer' ? <p className="move-note">Is VOTReader on your Home Screen? Open it there.</p> : null}
       <p className="move-note">Downloads are not in the file. Download them again {empty ? 'here' : 'there'}.</p>
     </ActionSheet>
   );
