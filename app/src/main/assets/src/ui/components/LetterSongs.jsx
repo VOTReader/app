@@ -149,7 +149,7 @@ export function LetterListenRow({ volKey, letter, collectionLabel, showSongs = t
   // Offline: only what is on the phone can sound (online, playableNow is always true).
   const listenOff = recorded && !readingHere && !AudioPlayer.playableNow(volKey, letter.id);
   const singOff = songs.length > 0 && !online && !songHere && !songs.some((s) => SongKeep.isKept(s.id));
-  const offLine = listenOff && !singOff ? deviceCopy('You’re offline. This isn’t on this phone.') : offlineLine(listenOff, singOff);
+  const offLine = offlineLine(listenOff, singOff);
   // ra4: "Resume · N min left" when the tap picks the reading up part-way. Loaded and paused here, the tap
   // un-pauses at the bar's own clock (the player's resume thresholds still apply); otherwise the player says
   // what a Listen would resume.
@@ -213,8 +213,8 @@ export function LetterWebLinks({ letter }) {
  * @param {boolean} listenOff @param {boolean} singOff @returns {string}
  */
 export function offlineLine(listenOff, singOff) {
-  if (listenOff && singOff) return deviceCopy('You’re offline. This reading and its songs aren’t on this phone.');
-  if (listenOff) return deviceCopy('You’re offline. This reading isn’t on this phone.');
+  if (listenOff && singOff) return deviceCopy('You’re offline. The recording and songs of this letter aren’t on this phone.');
+  if (listenOff) return deviceCopy('You’re offline. This recording isn’t on this phone.');
   if (singOff) return deviceCopy('You’re offline. The songs of this letter aren’t on this phone.');
   return '';
 }

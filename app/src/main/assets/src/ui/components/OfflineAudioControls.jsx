@@ -267,7 +267,7 @@ export function NotOnPhone() {
   return (
     <>
       <div className="hero-play-row is-off"><NotOnPhonePill /></div>
-      <p className="hero-offline-line" role="status">{deviceCopy('You’re offline. This isn’t on this phone.')}</p>
+      <p className="hero-offline-line" role="status">{deviceCopy('You’re offline. This recording isn’t on this phone.')}</p>
     </>
   );
 }
