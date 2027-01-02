@@ -104,13 +104,14 @@ function tests(cwd, words) {
   const red = first.filter((/** @type {any} */ f) => f.status === 'failed').map(name);
   // once more, a few at a time, each in a process of its own: what was only the busy PC passes now
   const again = red.length ? vitest(own, red, { VOT_VITEST_PLAIN: '1', VOT_VITEST_WORKERS: '3' }).filter((/** @type {any} */ f) => f.status === 'failed') : [];
+  const twice = red.filter((f) => !again.some((g) => name(g) === f));
   let bad = 0;
   for (const f of again) {
     const t = f.assertionResults.filter((/** @type {any} */ a) => a.status === 'failed'); bad += t.length || 1;
     console.log('\nFAILED ' + name(f));
     for (const a of t.length ? t : [{ fullName: 'did not start', failureMessages: [f.message] }]) console.log('   ' + a.fullName + '\n      ' + String(a.failureMessages[0]).split('\n')[0].slice(0, 200));
   }
-  console.log(`\n${first.reduce((/** @type {number} */ n, /** @type {any} */ f) => n + f.assertionResults.length, 0)} old tests, ${Math.round((Date.now() - began) / 1000)} s: ${bad ? bad + ' fail, in ' + again.length + ' files' : 'all pass'}`);
+  console.log(`\n${first.reduce((/** @type {number} */ n, /** @type {any} */ f) => n + f.assertionResults.length, 0)} old tests, ${Math.round((Date.now() - began) / 1000)} s: ${bad ? bad + ' fail, in ' + again.length + ' files' : 'all pass'}${twice.length ? '; at the second try only: ' + twice.join(', ') : ''}`);
   return bad ? 1 : 0;
 }
 

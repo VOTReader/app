@@ -260,8 +260,9 @@ describe('damage, copies, restore', () => {
       expect(stats.totalWordsRead).toBe(300000);
       expect(stats.wordsByDay).toEqual({ '2026-10-05': 10, '2026-09-24': 900 });
       expect(stats.progress).toEqual({ a: { t: 5, w: 1 }, b: { t: 2, w: 3 } });
-      const pos = mergeForRestore('vot-audio-positions', { v: 1, positions: { x: { t: 9 } } }, { v: 1, positions: { x: { t: 1 }, y: { t: 2 } } });
-      expect(pos.positions).toEqual({ x: { t: 9 }, y: { t: 2 } });
+      // the newer place in a recording, not the one further in: he had begun it anew (sweep v084)
+      const pos = mergeForRestore('vot-audio-positions', { v: 1, positions: { x: { t: 300, at: 2000 } } }, { v: 1, positions: { x: { t: 2400, at: 1000 }, y: { t: 2 } } });
+      expect(pos.positions).toEqual({ x: { t: 300, at: 2000 }, y: { t: 2 } });
     });
 
     it('Keep as is clears the finding and snapshots the smaller library at once', async () => {
@@ -271,6 +272,17 @@ describe('damage, copies, restore', () => {
       expect(await DataSafety.acceptCurrent({ sink })).toBe('snapshotted');
       expect(StorageHealth.getReport().dataMissing).toBeNull();
       expect(sink.files.size).toBe(1);
+    });
+
+    // id-datasafe 4: a tap before the stores were loaded took the question away and saved nothing.
+    it('Keep as is before every store has loaded keeps the finding and saves nothing', async () => {
+      await seed({ 'vot-annotations': ANN, 'vot-notes': NOTES, 'vot-links': LINKS, 'vot-state': STATE });
+      const sink = memorySink(), finding = { name: 'x', at: 0, then: {}, now: {} };
+      StorageHealth.setDataMissing(finding);
+      stores[0]._resetForTests();                   // pending
+      expect(await DataSafety.acceptCurrent({ sink })).toBe('not-loaded');
+      expect(StorageHealth.getReport().dataMissing).toEqual(finding);
+      expect(sink.files.size).toBe(0);
     });
 
     it('a restore whose write fails lifts the fence, changes nothing and keeps the finding', async () => {
