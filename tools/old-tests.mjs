@@ -103,7 +103,9 @@ function tests(cwd, words) {
   const began = Date.now(), first = vitest(own, files), name = (/** @type {any} */ f) => String(f.name).replace(/\\/g, '/').slice(own.replace(/\\/g, '/').length + 1);
   const red = first.filter((/** @type {any} */ f) => f.status === 'failed').map(name);
   // once more, a few at a time, each in a process of its own: what was only the busy PC passes now
-  const again = red.length ? vitest(own, red, { VOT_VITEST_PLAIN: '1', VOT_VITEST_WORKERS: '3' }).filter((/** @type {any} */ f) => f.status === 'failed') : [];
+  const second = red.length ? vitest(own, red, { VOT_VITEST_PLAIN: '1', VOT_VITEST_WORKERS: '3' }) : [];
+  // one that says nothing the second time has not passed: another run had emptied the checkout, and 521 that failed read "all pass"
+  const again = red.map((f) => second.find((/** @type {any} */ g) => name(g) === f) || { name: join(own, f), status: 'failed', assertionResults: [], message: 'not there for the second try' }).filter((/** @type {any} */ f) => f.status === 'failed');
   const twice = red.filter((f) => !again.some((g) => name(g) === f));
   let bad = 0;
   for (const f of again) {
