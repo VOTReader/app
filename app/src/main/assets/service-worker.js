@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-e3fc6c5412';
+const CACHE_VERSION = 'v1.0.2-1a0be917b4';
 const CORPUS_VERSION = 'c103'; // c102->c103 (2027-01-01): fix(words): a Hebrew or Greek root is written as people say it: "shem", not "shame". Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = '1f3f5fb3ca5e';
+const WORKER_FINGERPRINT = 'e424c9d05021';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -239,9 +239,9 @@ const ASSET_INTEGRITY = {
   './': 'b81ac4ecc194c66cb944d300038cd740c240cebedc89a4c8cea8460367b92cc0',
   './dist/app.min.css': '08f7f3c519d41fdbd69c54f57ab311ac86218cfd5fab536d92d072b7269d3bce',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '8805311373b5427dc4984559c6e10be205025b8c07ead0224b0fe05b5757b7a8',
+  './dist/bundle-b.js': '998839dbbfeac45cfbac2bc4536948c416a6ecdbf965a2b06631219547371cfe',
   './dist/bundle-c.js': 'a9cc750ae708d530d4022fbdbe34ac89b9c4d069405830df2f3819bac3659190',
-  './dist/bundle-d.js': 'de9fb465b87877947e93a01c47dd6fd8baa9764978ca9f0521afbbe867f809dc',
+  './dist/bundle-d.js': '838e10f4ff7ea3983e0488584a623e93e9f66ca96c4c73057f082f56da686310',
   './dist/bundle-w.js': '35518a88723442c403507e309c8532e3a6552a661ae3d867c6f19c1ba1e90230',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
