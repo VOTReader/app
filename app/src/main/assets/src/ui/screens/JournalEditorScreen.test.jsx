@@ -353,6 +353,15 @@ describe('the parts of an entry', () => {
     expect(words()).toEqual(['one two', ' three']);
   });
 
+  it('the words he chose are made bold, all of them where he drew a handle on', async () => {
+    library(entry([p('a', 'Words of his own')])); open();
+    act(() => box(1).focus());
+    // An iPhone tells it at the field, and by this event alone.
+    for (const to of [8, 12]) act(() => { box(1).setSelectionRange(6, to); box(1).dispatchEvent(new Event('selectionchange', { bubbles: true })); });
+    tap(/^bold$/i); await leave();
+    expect(words()).toEqual(['Words **of his** own']);
+  });
+
   it.each([
     ['dragged by its handle', () => {
       const at = (i) => 150 + 100 * i;

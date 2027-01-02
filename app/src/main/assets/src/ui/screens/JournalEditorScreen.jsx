@@ -1371,6 +1371,16 @@ export function JournalEditorScreen(props) {
       return prev && prev.idx === idx && prev.start === s && prev.end === e ? prev : { idx: idx, start: s, end: e };
     });
   }
+  // An iPhone tells of chosen words, and of a handle drawn on, by `selectionchange` alone and at the field itself, where
+  // React's onSelect does not hear it.
+  useEffect(function() {
+    function chosen() {
+      var at = activeTextareaRef.current;
+      if (at && at.el && at.el === document.activeElement) trackCaret(at.idx, at.el);
+    }
+    document.addEventListener('selectionchange', chosen);
+    return function() { document.removeEventListener('selectionchange', chosen); };
+  }, []);
   function blurText(idx, e) {
     trackCaret(idx, e.target);
     // Focus moving onto the B / I row keeps it; anywhere else ends it.
@@ -1591,7 +1601,6 @@ export function JournalEditorScreen(props) {
               onChange={function(e) { changeText(idx, b, e.target.value); trackCaret(idx, e.target); }}
               onKeyDown={function(e) { textKeyDown(idx, e); }}
               onFocus={function(e) { focusTextarea(idx, e.target); }}
-              onSelect={function(e) { trackCaret(idx, e.target); }}
               onKeyUp={function(e) { trackCaret(idx, e.target); }}
               onClick={function(e) { trackCaret(idx, e.target); }}
               onBlur={function(e) { blurText(idx, e); }}
@@ -1616,7 +1625,6 @@ export function JournalEditorScreen(props) {
                 aria-label="Quoted text"
                 onChange={function(e) { patchBlock(idx, { text: e.target.value }); trackCaret(idx, e.target); }}
                 onFocus={function(e) { focusTextarea(idx, e.target); }}
-                onSelect={function(e) { trackCaret(idx, e.target); }}
                 onKeyUp={function(e) { trackCaret(idx, e.target); }}
                 onClick={function(e) { trackCaret(idx, e.target); }}
                 onBlur={function(e) { blurText(idx, e); }}
