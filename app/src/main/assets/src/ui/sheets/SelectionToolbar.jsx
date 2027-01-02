@@ -82,6 +82,10 @@ function focusKeepingWords(el) {
 /** The focus to one of the sheet's own buttons; not on an iPhone, where the words and their handles go with it (below). @param {any} el */
 const focusOff = (el) => { if (el && !appleTouch(window)) focusKeepingWords(el); };
 
+/** An iPad's own menu (Copy, Look Up ...) stands over or under words chosen by hand, 15 to 59 px from them, and it lay on
+ *  the sheet's first or last row: the sheet beside the words leaves it that room. @param {DOMRect} r */
+const withItsMenu = (r) => (appleTouch(window) ? { top: r.top - 52, bottom: r.bottom + 52, left: r.left, right: r.right } : r);
+
 /** AOGCG O6: the Answers topic paragraph a selection starts in, or null off Answers.
     @param {any} selInfo
     @returns {{ id: string, index: number } | null} */
@@ -752,7 +756,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const rect = pick && pick.on ? pick.on.getBoundingClientRect() : all;
       const room = hasRoom(), held = room && pick?.held, vh = window.innerHeight - (room ? barRoom() : 0);
       if (!rect || (!rect.width && !rect.height)) return;
-      const stands = room && !held && standsClear(all, h);
+      const stands = room && !held && standsClear(pick ? all : withItsMenu(all), h);
       if (stands && !(pick && rect.bottom > vh)) return;   // a tapped verse the foot of the window cuts comes up whole
       const block = findHlContainer(range.endContainer);
       const lh = block ? parseFloat(getComputedStyle(block).lineHeight) : NaN;
@@ -846,7 +850,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   useNearWords(toolbarRef, visible, () => {
     const sel = window.getSelection();
     const r = sel && !sel.isCollapsed && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
-    return r && (r.width || r.height) ? r : null;
+    return r && (r.width || r.height) ? (pickRef.current ? r : withItsMenu(r)) : null;   // a tapped verse has no such menu
   }, () => { const h = pickRef.current?.held; return h === true || (!!h && unmoved(h)); });
 
 
